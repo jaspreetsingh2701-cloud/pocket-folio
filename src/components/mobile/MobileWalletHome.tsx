@@ -24,6 +24,7 @@ export function MobileWalletHome({ selectedFields, onOpen, onGrabSet, onNewForm,
             <span className="wallet-card-hint">{card.fields.length} saved details</span>
           </button>
         })}
+        <div className="wallet-pocket-front" aria-hidden="true" />
       </section>
       <section className="grab-panel">
         <div className="grab-heading"><div><Sparkles size={17} /><h2>Grab a set</h2></div><p>One tap picks everything a form asks for.</p></div>
