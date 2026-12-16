@@ -1,130 +1,42 @@
 # Architecture
 
-## Product shape
-
-Pocket Folio is one TypeScript application delivered as:
-- Web app: React + Vite.
-- Android app: the same web application packaged with Capacitor.
-
-Use one repository and one shared UI/business-logic codebase. Add platform-specific adapters only where browser and Android capabilities differ. No separate React Native or Flutter application.
-
-## High-level flow
+## Application
+One React + TypeScript + Vite app serves Web and Android through Capacitor. Keep domain logic shared; isolate platform-specific storage and native features behind adapters.
 
 ```text
-React UI (Web / Capacitor Android)
-   |
-Feature state and use cases
-   |
-Repositories and platform adapters
-   |
-Local encrypted vault
-   |-----------------------------|
-IndexedDB (Web)       Capacitor SQLite (Android)
-   |
-Web Crypto / reviewed crypto library
-   |
-Encrypted export / import file
+React UI → Features / domain → Repository interfaces
+                              ├─ Web: IndexedDB
+                              └─ Android: SQLCipher
+Local crypto → Encrypted export / import
 ```
 
-UI components must not issue storage queries or implement cryptographic operations. Feature code uses repository interfaces. Cryptographic and storage boundaries must prevent plaintext from entering persistent storage or exported files.
+No backend, cloud storage, account system, or automatic sync in the initial release.
 
-## Technology direction
+## Boundaries
+- **UI:** presentation and interaction only.
+- **Domain:** entities, validation, and use cases; platform-independent.
+- **Data:** repositories, local database adapters, migrations, backup serialization.
+- **Security:** encryption, key derivation/wrapping, recovery, and lock lifecycle.
 
-- React + TypeScript + Vite.
-- Capacitor for Android packaging and native plugin access.
-- Tailwind CSS, React Router, Zustand, React Hook Form, and Zod where useful.
-- IndexedDB (via Dexie) for Web persistence.
-- Android app-private SQLite, encrypted with SQLCipher through a reviewed Capacitor-compatible integration.
-- Web Crypto API for browser cryptographic primitives, with a reviewed Argon2id implementation/library where needed.
-- No backend or cloud dependency in the initial release. Cross-device transfer uses encrypted export/import.
+Keep dependencies and abstractions small. UI components must not query databases or implement cryptography.
 
-Keep the dependency set small. Confirm package maintenance, platform support, and exact versions before implementation.
+## Local storage
+- Web: IndexedDB through Dexie.
+- Android: app-private SQLite with SQLCipher through a reviewed Capacitor integration.
+- Encrypt user-controlled content before persistence.
+- Keep plaintext in memory only while unlocked; clear it on lock.
 
-## Application boundaries
+## Key lifecycle
+Generate a random 256-bit DEK per vault. Encrypt records and attachments with reviewed authenticated encryption and unique nonces. Derive a password KEK with Argon2id to wrap the DEK.
 
-### Presentation
-Responsive React pages, components, navigation, and interaction state. Keep the Web and Android experience visually consistent.
+Generate a separate high-entropy recovery key. Derive a recovery KEK with HKDF-SHA-256 and vault-specific context to wrap the same DEK independently. Store wrappers and KDF metadata, never the password or recovery secret.
 
-### Domain
-Platform-independent entities, validation rules, use cases, and repository contracts. No React, Capacitor, database, or network dependencies.
+Android may offer optional device-local biometric unlock using Android Keystore. It is not a recovery mechanism.
 
-### Data
-Repository implementations, local database adapters, encrypted record serialization, encrypted backup import/export services, and migrations.
+## Encrypted export/import
+Use one versioned file format on Web and Android. Export encrypted records, attachments, wrapped-key envelopes, and required format/KDF metadata. Never include plaintext secrets or keys.
 
-### Security
-Narrow services for password KDF, AEAD, key wrapping, recovery, lock lifecycle, and platform key protection. Plaintext should exist only in memory for the shortest practical period.
+Import must authenticate and validate the entire file before changing storage. Restore transactionally and require explicit confirmation before replacing an existing vault. Preserve IDs and relationships.
 
-## Suggested source layout
-
-```text
-src/
-  app/
-  components/
-  features/
-    onboarding/
-    authentication/
-    dashboard/
-    vault/
-    categories/
-    custom-fields/
-    information-sets/
-    form-builder/
-    documents/
-    settings/
-    backup/
-  lib/
-    crypto/
-    recovery/
-    validation/
-    errors/
-  storage/
-    repositories/
-    web/
-    android/
-    migrations/
-  backup/
-    client/
-    protocol/
-  styles/
-  types/
-android/                 # Capacitor-generated native project
-docs/
-capacitor.config.ts
-vite.config.ts
-```
-
-Avoid unnecessary layers and abstractions for a small application.
-
-## Local vault and key lifecycle
-
-Generate one random 256-bit DEK per vault. Encrypt all user-controlled values and document contents with an established AEAD construction and unique nonces. Derive a password KEK with Argon2id to wrap the DEK. Generate a separate high-entropy recovery key and use a domain-separated HKDF-derived KEK to create an independent recovery wrapper for the same DEK.
-
-The master password and recovery key never leave the client. Store only salts, KDF parameters, encrypted wrappers, and version metadata. Android may additionally keep a device-specific DEK wrapper protected by Android Keystore for optional biometric unlock. Web key handling has weaker platform guarantees and must be documented separately.
-
-## Recovery
-
-The recovery key is generated client-side once and shown for the user to save offline. Confirm that the user has saved it before completing vault setup. The local vault and encrypted export contain only the recovery-wrapped DEK, never the recovery secret.
-
-On recovery, the client unwraps the DEK locally, verifies it, and allows the user to set a new master password by creating a new password wrapper. Account authentication recovery is separate from vault recovery. Losing both master password and recovery key means permanent loss of access.
-
-## Encrypted export and import
-
-Export serializes the vault into a versioned portable format and encrypts the complete payload before writing the file. Include encrypted records, attachments, required wrapped-key envelopes, schema/format versions, and integrity metadata. Never include plaintext passwords, recovery secrets, KEKs, or DEKs.
-
-Import validates the file format, authenticates/decrypts locally using the master password or recovery key, and validates the complete payload before changing local storage. Restore transactionally; require explicit user choice before replacing an existing vault. Preserve stable IDs and relationships. Keep format migrations versioned and tested.
-
-## Storage boundaries
-
-Web local persistence uses IndexedDB through a small adapter. Android uses app-private SQLite with SQLCipher. Keep repositories independent of the concrete storage engine.
-
-The encrypted export file is the only supported cross-device transfer mechanism in the initial release. The user chooses how to transfer it; Pocket Folio does not upload it.
-
-## Lock lifecycle
-
-Lock on explicit action, inactivity, and configured background transitions. Clear decrypted state and protect routes on lock. Do not persist plaintext in browser storage, local database, logs, or backup staging.
-
-## Error handling and tests
-
-Use typed errors for locked vault, invalid password, invalid recovery key, authentication failure, storage quota, migration failure, corruption, backup validation and import conflict.
-
-Test crypto round trips, wrong key, tampering, nonce strategy, password rewrap, recovery, key rotation, local persistence, offline operation, backup validation, cross-platform restore, interrupted imports, and migration compatibility. Use synthetic fixtures only.
+## Testing
+Test crypto round trips, wrong keys, tampering, recovery, password changes, local persistence, offline use, cross-platform restore, interrupted imports, and migrations. Use synthetic data only.
