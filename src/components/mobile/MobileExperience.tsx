@@ -38,6 +38,7 @@ export function MobileExperience() {
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(wallets)
   const [savedForms, setSavedForms] = useState<FormTemplate[]>([])
+  const [editingForm, setEditingForm] = useState<FormTemplate | null>(null)
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [returnToAllCards, setReturnToAllCards] = useState(false)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
@@ -216,9 +217,18 @@ export function MobileExperience() {
   }
 
   const saveForm = (form: FormTemplate) => {
-    setSavedForms((current) => [...current, form])
+    setSavedForms((current) => current.some((item) => item.id === form.id)
+      ? current.map((item) => item.id === form.id ? form : item)
+      : [...current, form])
+    setEditingForm(null)
     setScreen('Home')
     notify(`${form.name} saved`)
+  }
+
+  const deleteSavedForm = (form: FormTemplate) => {
+    if (!window.confirm(`Delete the saved form “${form.name}”? This will not delete any vault fields.`)) return
+    setSavedForms((current) => current.filter((item) => item.id !== form.id))
+    notify(`${form.name} deleted`)
   }
 
   const clearPickedFields = () => {
@@ -341,9 +351,9 @@ export function MobileExperience() {
         ) : screen === 'AllCards' ? (
           <MobileAllCards cards={cards} onOpen={(wallet) => openWallet(wallet, true)} onAdd={() => openCardEditor()} />
         ) : screen === 'Forms' ? (
-          <MobileForms fields={allFields} onNotify={notify} onSave={saveForm} onBack={() => setScreen('Home')} />
+          <MobileForms fields={allFields} initialForm={editingForm ?? undefined} onNotify={notify} onSave={saveForm} onBack={() => { setEditingForm(null); setScreen('Home') }} />
         ) : (
-          <MobileWalletHome userName={profileName} cards={cards} savedForms={savedForms} selectedFields={pickedFields} onOpen={openWallet} onGrabSet={grabSet} onGrabSavedForm={grabSavedForm} onNewForm={() => setScreen('Forms')} onShowAllCards={() => setScreen('AllCards')} onAddCard={() => openCardEditor()} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} />
+          <MobileWalletHome userName={profileName} cards={cards} savedForms={savedForms} selectedFields={pickedFields} onOpen={openWallet} onGrabSet={grabSet} onGrabSavedForm={grabSavedForm} onEditSavedForm={(form) => { setEditingForm(form); setScreen('Forms') }} onDeleteSavedForm={deleteSavedForm} onNewForm={() => { setEditingForm(null); setScreen('Forms') }} onShowAllCards={() => setScreen('AllCards')} onAddCard={() => openCardEditor()} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} />
         )}
 
         {notice && <div className="mobile-toast" role="status"><Check size={16} />{notice}</div>}

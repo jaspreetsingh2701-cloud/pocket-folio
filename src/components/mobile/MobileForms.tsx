@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { ArrowLeft, Check, Plus, X } from 'lucide-react'
 import type { FormTemplate, WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; onNotify: (message: string) => void; onSave: (form: FormTemplate) => void; onBack: () => void }
+interface Props { fields: WalletField[]; initialForm?: FormTemplate; onNotify: (message: string) => void; onSave: (form: FormTemplate) => void; onBack: () => void }
 
-export function MobileForms({ fields, onNotify, onSave, onBack }: Props) {
-  const [name, setName] = useState('')
-  const [picked, setPicked] = useState<string[]>(() => fields.filter((field) => ['Full name', 'Mobile'].includes(field.label)).map((field) => field.id))
+export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: Props) {
+  const [name, setName] = useState(() => initialForm?.name ?? '')
+  const [picked, setPicked] = useState<string[]>(() => initialForm?.fieldIds ?? fields.filter((field) => ['Full name', 'Mobile'].includes(field.label)).map((field) => field.id))
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
-  const [customQuestions, setCustomQuestions] = useState<WalletField[]>([])
+  const [customQuestions, setCustomQuestions] = useState<WalletField[]>(() => initialForm?.customFields ?? [])
   const toggle = (fieldId: string) => setPicked((current) => current.includes(fieldId) ? current.filter((item) => item !== fieldId) : [...current, fieldId])
   const addQuestion = () => {
     if (!question.trim() || !answer.trim()) { onNotify('Enter a question and answer first'); return }
@@ -22,13 +22,13 @@ export function MobileForms({ fields, onNotify, onSave, onBack }: Props) {
   const saveForm = () => {
     if (!name.trim()) { onNotify('Enter a form name'); return }
     if (!picked.length && !customQuestions.length) { onNotify('Choose at least one field'); return }
-    const id = globalThis.crypto?.randomUUID?.() ?? `form-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const id = initialForm?.id ?? (globalThis.crypto?.randomUUID?.() ?? `form-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     onSave({ id, name: name.trim(), fieldIds: picked, customFields: customQuestions })
   }
   return (
     <main className="mobile-content forms-screen">
       <section className="form-builder-card">
-        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><h1>Build your form</h1></div>
+        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><h1>{initialForm ? 'Edit saved form' : 'Build your form'}</h1></div>
         <label className="form-label form-name"><input aria-label="Form name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Form name, e.g. Visa application" /></label>
         <div className="form-section-title">Tap the vault fields it needs</div>
         <div className="field-chip-grid">{fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div>
@@ -37,7 +37,7 @@ export function MobileForms({ fields, onNotify, onSave, onBack }: Props) {
         <button className="add-question" onClick={addQuestion}><Plus size={16} /> Add question</button>
         {customQuestions.map((field) => <div className="custom-question-row" key={field.id}><span><strong>{field.label}</strong><small>{field.value}</small></span><button aria-label={`Remove ${field.label}`} onClick={() => setCustomQuestions((current) => current.filter((item) => item.id !== field.id))}><X size={15} /></button></div>)}
         <div className="choose-fields-hint">Choose at least one field</div>
-        <button className="save-form-button" onClick={saveForm}>Save form <span>{picked.length + customQuestions.length} fields</span></button>
+        <button className="save-form-button" onClick={saveForm}>{initialForm ? 'Save changes' : 'Save form'} <span>{picked.length + customQuestions.length} fields</span></button>
       </section>
     </main>
   )
