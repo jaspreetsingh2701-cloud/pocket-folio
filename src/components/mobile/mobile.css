@@ -133,3 +133,14 @@
 
 
 
+
+
+/* Final narrow-phone tuning after legacy responsive rules. */
+@media(max-width:380px){
+  .wallet-stack{height:248px}
+  .wallet-card{height:116px;min-height:116px;padding:12px 14px}
+  .wallet-card:nth-child(2){top:42px}
+  .wallet-card:nth-child(3){top:84px}
+  .wallet-card:nth-child(4){top:126px}
+  .wallet-pocket-front{top:185px}
+}
