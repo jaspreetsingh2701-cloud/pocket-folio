@@ -359,3 +359,7 @@
 .mobile-backup-message,.mobile-backup-error{margin:9px 0 0;font-size:10px;line-height:1.45}
 .mobile-backup-message{color:#28734c}.mobile-backup-error{color:#b42318}
 .mobile-backup-footnote{margin-top:10px;font-size:9px}
+
+
+.profile-lock-button{width:100%;height:46px;margin-top:10px;border:1px solid #d8c9f3;border-radius:14px;background:transparent;color:#5b32a6;font-size:12px;font-weight:700}
+.profile-lock-button:focus-visible{outline:3px solid #8c6bd1;outline-offset:3px}
