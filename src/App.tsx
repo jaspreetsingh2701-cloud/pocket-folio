@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DashboardPage } from './components/DashboardPage'
+import { MobileExperience } from './components/mobile/MobileExperience'
 import { InformationPage } from './components/InformationPage'
 import { Sidebar } from './components/Sidebar'
 import { Toast } from './components/Toast'
@@ -21,6 +22,8 @@ function App() {
     || ['Personal', 'Finance', 'Work', 'Identity', 'Documents'].includes(active)
 
   return (
+    <>
+    <MobileExperience />
     <div className="app-shell">
       <Sidebar active={active} isOpen={menuOpen} onNavigate={navigate} onNotify={notify} onClose={() => setMenuOpen(false)} />
       <main className="main-area">
@@ -33,6 +36,7 @@ function App() {
       </main>
       <Toast message={message} />
     </div>
+    </>
   )
 }
 
