@@ -21,3 +21,13 @@ export function saveEncryptedAppData(data: MobileAppData, session: VaultSession)
 export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>
 
 export function clearLegacyAppData(storage?: Storage): Promise<void>
+
+export function exportEncryptedBackup(session: VaultSession): Promise<string>
+export function parseEncryptedBackup(serialized: string): {
+  format: 'pocket-folio-encrypted-backup'
+  formatVersion: 1
+  createdAt: string
+  vault: VaultDescriptor
+  records: Array<Record<string, unknown>>
+}
+export function restoreEncryptedBackup(serialized: string, session: VaultSession): Promise<VaultDescriptor>
