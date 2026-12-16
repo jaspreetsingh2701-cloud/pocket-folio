@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { loadForms, loadWallets, saveForms, saveWallets } from './mobileStorage.js'
+import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage.js'
 
 const starterWallets = [{ id: 'id', title: 'ID', owner: 'Sample', tone: 'sky', fields: [] }]
 const validWallet = { id: 'work', title: 'Work', owner: 'Sample', tone: 'pink', fields: [{ id: 'company', label: 'Company', value: 'Example' }] }
@@ -64,4 +64,18 @@ test('handles unavailable or throwing storage without crashing', () => {
   assert.deepEqual(loadForms(throwingStorage), [])
   assert.equal(saveWallets(throwingStorage, [validWallet]), false)
   assert.equal(saveForms(undefined, [validForm]), false)
+})
+
+test('loads and saves a trimmed profile name', () => {
+  const storage = createStorage()
+  assert.equal(loadProfileName(storage), '')
+  assert.equal(saveProfileName(storage, '  Alex   Morgan  '), true)
+  assert.equal(loadProfileName(storage), 'Alex Morgan')
+})
+
+test('rejects empty profile names and handles blocked storage', () => {
+  const storage = createStorage()
+  assert.equal(saveProfileName(storage, '   '), false)
+  assert.equal(saveProfileName(undefined, 'Alex'), false)
+  assert.equal(loadProfileName({ getItem() { throw new Error('blocked') } }), '')
 })

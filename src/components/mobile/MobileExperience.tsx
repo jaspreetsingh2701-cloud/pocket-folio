@@ -8,9 +8,10 @@ import { MobileForms } from './MobileForms'
 import { MobileProfile } from './MobileProfile'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
+import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
-import { loadForms, loadWallets, saveForms, saveWallets } from './mobileStorage'
+import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
 function getLocalStorage(): Storage | undefined {
@@ -26,6 +27,7 @@ function makeId() {
 }
 
 export function MobileExperience() {
+  const [profileName, setProfileName] = useState(() => loadProfileName(getLocalStorage()))
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
   const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
@@ -51,6 +53,16 @@ export function MobileExperience() {
   useEffect(() => {
     saveForms(getLocalStorage(), savedForms)
   }, [savedForms])
+
+  const completeWelcome = (name: string) => {
+    setProfileName(name)
+    saveProfileName(getLocalStorage(), name)
+    setCards((current) => current.map((wallet) => ({
+      ...wallet,
+      owner: name,
+      fields: wallet.fields.map((field) => field.id === 'full-name' ? { ...field, value: name } : field),
+    })))
+  }
 
   const notify = (message: string) => {
     setNotice(message)
@@ -178,9 +190,10 @@ export function MobileExperience() {
   return (
     <div className="mobile-experience">
       <div className={`mobile-shell${showProfile ? ' profile-mode' : ''}`}>
+        {!profileName ? <MobileWelcome onContinue={completeWelcome} /> : <>
         <header className={`mobile-header${showProfile ? ' profile-open' : ''}`}>
           <button className="mobile-wordmark" onClick={goHome} aria-label="Go to wallet home">
-            <span>{showProfile ? 'One-page profile' : 'Jaspreet’s pocket'}</span>
+            <span>{showProfile ? 'One-page profile' : `${profileName}’s pocket`}</span>
           </button>
           {showProfile
             ? <button className="mobile-all-in-one profile-close" onClick={() => setShowProfile(false)}>Close</button>
@@ -202,10 +215,11 @@ export function MobileExperience() {
         ) : screen === 'Forms' ? (
           <MobileForms fields={allFields} onNotify={notify} onSave={saveForm} onBack={() => setScreen('Home')} />
         ) : (
-          <MobileWalletHome cards={cards} savedForms={savedForms} selectedFields={pickedFields} onOpen={openWallet} onGrabSet={grabSet} onGrabSavedForm={grabSavedForm} onNewForm={() => setScreen('Forms')} onShowAllCards={() => setScreen('AllCards')} onAddCard={() => openCardEditor()} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} />
+          <MobileWalletHome userName={profileName} cards={cards} savedForms={savedForms} selectedFields={pickedFields} onOpen={openWallet} onGrabSet={grabSet} onGrabSavedForm={grabSavedForm} onNewForm={() => setScreen('Forms')} onShowAllCards={() => setScreen('AllCards')} onAddCard={() => openCardEditor()} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} />
         )}
 
         {notice && <div className="mobile-toast" role="status"><Check size={16} />{notice}</div>}
+        </>}
       </div>
     </div>
   )
