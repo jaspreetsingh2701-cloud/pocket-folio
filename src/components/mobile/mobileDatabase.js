@@ -178,8 +178,9 @@ function buildEncryptedRecords(data, session, dataKey) {
   })))
 }
 
-export async function saveVaultDescriptor(vault) {
-  if (!vault || typeof vault.id !== 'string' || vault.version !== 1) {
+export async function saveVaultDescriptor(vault, session) {
+  assertUnlockedSession(session)
+  if (!vault || typeof vault.id !== 'string' || vault.version !== 1 || session.vaultId !== vault.id) {
     throw new Error('Invalid vault descriptor')
   }
   const database = await openDatabase()
