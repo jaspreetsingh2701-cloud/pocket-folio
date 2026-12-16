@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
+import { VaultAccess } from './VaultAccess'
 import { Check } from 'lucide-react'
 import { MobileAllCards } from './MobileAllCards'
 import { MobileCardEditor } from './MobileCardEditor'
@@ -12,7 +14,7 @@ import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage'
-import { loadAppData, saveAppData } from './mobileDatabase'
+import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
 function getLocalStorage(): Storage | undefined {
@@ -30,6 +32,9 @@ function makeId() {
 export function MobileExperience() {
   const [profileName, setProfileName] = useState(() => loadProfileName(getLocalStorage()))
   const [storageReady, setStorageReady] = useState(false)
+  const [vault, setVault] = useState<VaultDescriptor | null>(null)
+  const [vaultSession, setVaultSession] = useState<VaultSession | null>(null)
+  const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
   const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
@@ -48,36 +53,46 @@ export function MobileExperience() {
   const pickedFields = [...allFields.filter((field) => selectedFields.includes(field.id)), ...selectedCustomFields]
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
-  useEffect(() => {
-    let active = true
-    loadAppData({ storage: getLocalStorage(), defaultWallets: wallets })
-      .then((data) => {
-        if (!active) return
-        setCards(data.wallets)
-        setSavedForms(data.forms)
-        setProfileName(data.profileName)
-        setStorageReady(true)
-      })
-      .catch((error: unknown) => {
-        console.error('Pocket Folio could not open local IndexedDB storage.', error)
-        if (active) setStorageReady(true)
-      })
-    return () => { active = false }
-  }, [])
+  const handleVaultUnlocked = async (descriptor: VaultDescriptor, session: VaultSession, isNewVault: boolean) => {
+    setStorageReady(false)
+    setVaultError('')
+    try {
+      let data
+      if (isNewVault) {
+        data = await loadAppData({ storage: getLocalStorage(), defaultWallets: wallets })
+        await saveEncryptedAppData(data, session)
+        await saveVaultDescriptor(descriptor, session)
+        await clearLegacyAppData(getLocalStorage())
+      } else {
+        data = await loadEncryptedAppData(session)
+        await saveVaultDescriptor(descriptor, session)
+      }
+      setCards(data.wallets)
+      setSavedForms(data.forms)
+      setProfileName(data.profileName)
+      setVault(descriptor)
+      setVaultSession(session)
+      setStorageReady(true)
+    } catch (error) {
+      session.lock()
+      console.error('Pocket Folio could not unlock encrypted local data.', error)
+      setVaultError('The vault could not be opened. Your existing data has not been removed.')
+      setStorageReady(false)
+    }
+  }
 
   useEffect(() => {
-    if (!storageReady) return
-    saveAppData({ wallets: cards, forms: savedForms, profileName }).catch((error: unknown) => {
-      console.error('Pocket Folio could not persist local data.', error)
-      saveWallets(getLocalStorage(), cards)
-      saveForms(getLocalStorage(), savedForms)
-      if (profileName) saveProfileName(getLocalStorage(), profileName)
-    })
-  }, [cards, savedForms, profileName, storageReady])
+    if (!storageReady || !vaultSession || !vault) return
+    saveEncryptedAppData({ wallets: cards, forms: savedForms, profileName }, vaultSession)
+      .then(() => saveVaultDescriptor(vault, vaultSession))
+      .catch((error: unknown) => {
+        console.error('Pocket Folio could not persist encrypted data.', error)
+        setVaultError('Changes could not be saved securely. Please keep the app open and try again.')
+      })
+  }, [cards, savedForms, profileName, storageReady, vault, vaultSession])
 
   const completeWelcome = (name: string) => {
     setProfileName(name)
-    saveProfileName(getLocalStorage(), name)
     setCards((current) => current.map((wallet) => ({
       ...wallet,
       owner: name,
@@ -207,6 +222,10 @@ export function MobileExperience() {
   }
 
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
+
+  if (!vaultSession || !storageReady) {
+    return <div className="mobile-experience"><div className="mobile-shell"><VaultAccess onUnlocked={handleVaultUnlocked} />{vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}</div></div>
+  }
 
   return (
     <div className="mobile-experience">
