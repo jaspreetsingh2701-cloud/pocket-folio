@@ -22,4 +22,33 @@ React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (And
 ## Status
 The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup download and file-based restore are available in the mobile profile. Native Android storage and attachment backup are still pending.
 
+## Android development
+
+### Prerequisites
+- Node.js supported by the project
+- pnpm
+- Android Studio with an Android SDK
+- A configured Android emulator or USB-debugging-enabled device
+
+### First-time setup
+```bash
+pnpm install
+pnpm build
+pnpm exec cap add android
+pnpm exec cap sync android
+```
+
+### Everyday development
+After changing the React app:
+
+```bash
+pnpm android:sync
+pnpm android:open
+```
+
+Use Android Studio to run the app on an emulator or connected device.
+
+### Current platform limitations
+The Android shell currently uses the shared React experience. Native Android encrypted storage, SQLCipher, Android Keystore integration, and biometric unlock are separate upcoming milestones. Do not treat IndexedDB as the native Android secure-storage implementation.
+
 **Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.
