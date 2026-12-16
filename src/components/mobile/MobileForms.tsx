@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Plus, Sparkles } from 'lucide-react'
-import { quickSets, wallets } from './mobileData'
+import { quickSets } from './mobileData'
 
 interface Props { onGrabSet: (name: string) => void; onNotify: (message: string) => void }
 
