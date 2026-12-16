@@ -2,6 +2,7 @@ import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { quickSets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 
 interface Props {
+  userName: string
   selectedFields: WalletField[]
   cards: Wallet[]
   savedForms: FormTemplate[]
@@ -15,11 +16,12 @@ interface Props {
   onClear: () => void
 }
 
-export function MobileWalletHome({ selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
+export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
   const visibleCards = cards.slice(0, 6)
 
   return (
     <main className="mobile-content mobile-home">
+      <section className="mobile-greeting"><span>YOUR PERSONAL VAULT</span><h1>Everything in<br />its place.</h1><p>{userName}, your important details are always within reach.</p></section>
       <section className={`wallet-stack cards-${visibleCards.length}`} aria-label="Your wallets">
         {visibleCards.map((card) => {
           return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
