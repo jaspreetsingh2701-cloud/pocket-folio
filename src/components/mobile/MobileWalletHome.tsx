@@ -1,4 +1,4 @@
-import { ArrowRight, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { quickSets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 
 interface Props {
@@ -9,6 +9,8 @@ interface Props {
   onOpen: (wallet: Wallet) => void
   onGrabSet: (name: string) => void
   onGrabSavedForm: (form: FormTemplate) => void
+  onEditSavedForm: (form: FormTemplate) => void
+  onDeleteSavedForm: (form: FormTemplate) => void
   onNewForm: () => void
   onShowAllCards: () => void
   onAddCard: () => void
@@ -16,7 +18,7 @@ interface Props {
   onClear: () => void
 }
 
-export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
+export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onEditSavedForm, onDeleteSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
   const visibleCards = cards.slice(0, 6)
 
   return (
@@ -33,7 +35,7 @@ export function MobileWalletHome({ userName, selectedFields, cards, savedForms, 
       <section className="grab-panel">
         <div className="grab-heading"><div><Sparkles size={17} /><h2>Grab a set</h2></div><p>One tap picks everything a form asks for.</p></div>
         <div className="quick-set-grid">{quickSets.map((set) => <button key={set.name} onClick={() => onGrabSet(set.name)}>{set.name}</button>)}</div>
-        {savedForms.length > 0 && <div className="saved-sets"><div className="section-heading"><h2>Saved forms</h2></div><p>Reuse a form’s fields and saved answers.</p>{savedForms.map((form) => <button key={form.id} onClick={() => onGrabSavedForm(form)}>{form.name}<span>{form.fieldIds.length + form.customFields.length} fields</span></button>)}</div>}
+        {savedForms.length > 0 && <div className="saved-sets"><div className="section-heading"><h2>Saved forms</h2></div><p>Reuse a form’s fields and saved answers.</p>{savedForms.map((form) => <div className="saved-form-row" key={form.id}><button className="saved-form-use" onClick={() => onGrabSavedForm(form)}>{form.name}<span>{form.fieldIds.length + form.customFields.length} fields</span></button><button className="saved-form-action" onClick={() => onEditSavedForm(form)} aria-label={`Edit ${form.name}`}><Pencil size={14} /></button><button className="saved-form-action" onClick={() => onDeleteSavedForm(form)} aria-label={`Delete ${form.name}`}><Trash2 size={14} /></button></div>)}</div>}
         <button className="new-form-button" onClick={onNewForm}><Plus size={17} /> New form</button>
         <div className="wallet-management-actions">
           <button onClick={onAddCard}><Plus size={16} /> Add a card</button>
