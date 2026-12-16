@@ -13,7 +13,7 @@ import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
-import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage'
+import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
@@ -57,7 +57,7 @@ export function MobileExperience() {
     setStorageReady(false)
     setVaultError('')
     try {
-      let data
+      let data: MobileAppData
       if (isNewVault) {
         data = await loadAppData({ storage: getLocalStorage(), defaultWallets: wallets })
         await saveEncryptedAppData(data, session)
