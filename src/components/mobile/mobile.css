@@ -385,3 +385,19 @@
 .history-add-form input,.history-add-form select{width:100%;height:40px;padding:0 10px;border:1px solid #e4dced;border-radius:10px;background:#fff;color:#211044;font:inherit;font-size:12px}
 .history-add-form .save-form-button:disabled{opacity:.5;cursor:not-allowed}
 .vault-back-button{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+
+/* Nested card groups and reorder affordances */
+.nested-card-section{margin:18px 0 8px;padding:14px;border:1px solid #ffffff45;border-radius:16px;background:#ffffff30}
+.nested-card-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#2d1a4c;font-size:12px}
+.nested-card-heading button{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #ffffff80;border-radius:10px;background:#fff;color:#4e3478;font-size:11px;font-weight:800}
+.nested-card-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;margin-top:7px;padding:10px 12px;border:1px solid #ffffff80;border-radius:12px;background:#ffffffb8;color:#24143e;text-align:left}
+.nested-card-row span{display:grid;gap:3px}.nested-card-row strong{font-size:12px}.nested-card-row small,.nested-card-empty{font-size:10px;color:#695a7c}
+.nested-card-empty{margin:8px 0 2px}
+.all-cards-hint{margin:0 0 12px;color:#e1d7f2;font-size:11px;line-height:1.5}
+.all-card-row-wrap{position:relative;display:flex;align-items:center;gap:8px}.all-card-row-wrap.is-dragging{opacity:.45}.all-card-row-wrap .all-card-row{flex:1;min-width:0}
+.card-drag-handle{display:grid;place-items:center;width:34px;height:44px;color:#e5dcf3;cursor:grab;touch-action:none}
+
+/* Custom field editor controls */
+.field-editor-screen .form-label select,.field-editor-screen .form-label textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid #e3d9f0;border-radius:14px;background:#fff;color:#211044;font:inherit;font-size:13px;outline-offset:2px}
+.field-editor-screen .form-label textarea{min-height:88px;resize:vertical;line-height:1.45}
+.field-editor-screen .field-value-input input[type="checkbox"]{width:22px;height:22px;min-height:22px;accent-color:#5b32a6}

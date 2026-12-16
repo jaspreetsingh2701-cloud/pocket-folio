@@ -1,9 +1,13 @@
 export type WalletId = string
 
+export type WalletFieldType = 'input' | 'textarea' | 'radio' | 'checkbox' | 'date' | 'number'
+
 export interface WalletField {
   id: string
   label: string
   value: string
+  type?: WalletFieldType
+  options?: string[]
   sensitive?: boolean
 }
 
@@ -14,6 +18,7 @@ export interface Wallet {
   fields: WalletField[]
   tone: string
   employmentHistory?: EmploymentRecord[]
+  subcards?: Wallet[]
 }
 
 export interface EmploymentRecord {
@@ -48,9 +53,15 @@ export const wallets: Wallet[] = [
     { id: 'voter-id', label: 'Voter card ID number', value: 'ABC1234567', sensitive: true },
     { id: 'address', label: 'Address', value: '12 Lake View Road, Pune' },
   ] },
-  { id: 'work', title: 'Work', owner: 'Aarav Sharma', tone: 'pink', employmentHistory: [
-    { company: 'Northwind Labs', joiningDate: '10 Jun 2020', exitDate: '28 Feb 2023', lastWorkingDay: '28 Feb 2023', memberId: 'EXM/0002/0001', currentEmployer: false, workLocation: 'Pune', address: 'Pune, Maharashtra', hasUan: true, designationOnExit: 'Senior Engineer', lastDrawnSalary: '₹12,40,000' },
-  ], fields: [
+  { id: 'pay', title: 'Pay', owner: 'Aarav Sharma', tone: 'yellow', fields: [
+    { id: 'ctc', label: 'Total CTC', value: '₹21,50,000', sensitive: true },
+    { id: 'fixed', label: 'Fixed', value: '₹18,00,000', sensitive: true },
+    { id: 'variable', label: 'Variable', value: '₹3,50,000', sensitive: true },
+  ] },
+  { id: 'pf', title: 'EPF', owner: 'Aarav Sharma', tone: 'mint', fields: [
+    { id: 'uan', label: 'UAN', value: '1000 2000 3000', sensitive: true },
+  ] },
+  { id: 'work', title: 'Work', owner: 'Aarav Sharma', tone: 'pink', fields: [
     { id: 'company', label: 'Company', value: 'Bluepeak Systems' },
     { id: 'current-employer', label: 'Current employer', value: 'Yes' },
     { id: 'joining-date', label: 'Joining date', value: '6 Mar 2023' },
@@ -61,14 +72,8 @@ export const wallets: Wallet[] = [
     { id: 'member-id', label: 'Member ID', value: 'EXM/0003/0001', sensitive: true },
     { id: 'designation-on-exit', label: 'Designation on Exit', value: 'Lead Engineer' },
     { id: 'last-drawn-salary', label: 'Last drawn salary', value: '₹21,50,000', sensitive: true },
-  ] },
-  { id: 'pay', title: 'Pay', owner: 'Aarav Sharma', tone: 'yellow', fields: [
-    { id: 'ctc', label: 'Total CTC', value: '₹21,50,000', sensitive: true },
-    { id: 'fixed', label: 'Fixed', value: '₹18,00,000', sensitive: true },
-    { id: 'variable', label: 'Variable', value: '₹3,50,000', sensitive: true },
-  ] },
-  { id: 'pf', title: 'EPF', owner: 'Aarav Sharma', tone: 'mint', fields: [
-    { id: 'uan', label: 'UAN', value: '1000 2000 3000', sensitive: true },
+  ], employmentHistory: [
+    { company: 'Northwind Labs', joiningDate: '10 Jun 2020', exitDate: '28 Feb 2023', lastWorkingDay: '28 Feb 2023', memberId: 'EXM/0002/0001', currentEmployer: false, workLocation: 'Pune', address: 'Pune, Maharashtra', hasUan: true, designationOnExit: 'Senior Engineer', lastDrawnSalary: '₹12,40,000' },
   ] },
 ]
 

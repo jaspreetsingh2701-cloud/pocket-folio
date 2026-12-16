@@ -13,15 +13,20 @@ interface Props {
   onEditField: (field: WalletField) => void
   onAddField: () => void
   onViewEmploymentHistory: () => void
+  subcards?: Wallet[]
+  onAddSubcard?: () => void
+  onOpenSubcard?: (wallet: Wallet) => void
+  isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
       <div className={`detail-card wallet-${wallet.tone}`}>
-        <div className="detail-top"><strong>{wallet.title}</strong><div><button className="detail-edit-card" onClick={onEditCard}>Edit card</button><button onClick={onBack}>Put back</button></div></div>
+        <div className="detail-top"><strong>{wallet.title}</strong><div>{!isSubcard && <button className="detail-edit-card" onClick={onEditCard}>Edit card</button>}<button onClick={onBack}>Put back</button></div></div>
         <p className="detail-owner">{wallet.owner}</p>
+        {!isSubcard && <section className="nested-card-section"><div className="nested-card-heading"><strong>{wallet.id === 'work' ? 'Employment records' : 'Inside this card'}</strong>{onAddSubcard && <button onClick={onAddSubcard}><Plus size={14} /> Add</button>}</div>{subcards.length ? subcards.map((card) => <button className={`nested-card-row wallet-${card.tone}`} key={card.id} onClick={() => onOpenSubcard?.(card)}><span><strong>{card.title}</strong><small>{card.fields.length} saved fields</small></span><Plus size={16} /></button>) : <p className="nested-card-empty">Create a subcard to group related details.</p>}</section>}
         <p className="detail-prompt">Tap what you need</p>
         <div className="detail-fields">{fields.filter((field) => field.id !== 'member-id' || fields.find((item) => item.id === 'has-uan')?.value === 'Yes').map((field) => {
           const picked = selectedFields.includes(field.id)
@@ -34,8 +39,8 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
           </div>
         })}</div>
         <div className="detail-management-actions">
-          {wallet.id !== 'id' && wallet.id !== 'pay' && wallet.id !== 'pf' && wallet.id !== 'work' && <button onClick={onAddField}><Plus size={15} /> Add value</button>}
-          {wallet.id === 'work' && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
+          <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
+          {wallet.id === 'work' && !isSubcard && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
         </div>
       </div>
       {selectedCount > 0 && <div className="picked-bar"><strong>{selectedCount} picked</strong><button onClick={onClear}>Clear</button><button className="picked-copy" onClick={onCopy}><Copy size={14} /> Copy all</button></div>}
