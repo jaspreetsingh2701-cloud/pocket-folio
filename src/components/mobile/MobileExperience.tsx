@@ -251,7 +251,7 @@ export function MobileExperience() {
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onCopy={() => copyFields(allFields)} onViewEmploymentHistory={openEmploymentHistory} />
+          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'EmploymentHistory' ? (
