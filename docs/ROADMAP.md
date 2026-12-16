@@ -1,92 +1,43 @@
-# Implementation Roadmap
+# Roadmap
 
-## M0 — Foundation and architecture
-- [ ] Verify Flutter/Dart toolchain and supported versions.
-- [ ] Initialize Flutter app for Android, iOS, and Web.
-- [ ] Configure linting, formatting, and generated-code workflow.
-- [ ] Add Riverpod and GoRouter.
-- [ ] Add Drift and verify native/web persistence spike.
-- [ ] Define platform adapters and error model.
-- [ ] Prototype encryption and key wrapping on native and web.
-- [ ] Add CI checks and smoke tests.
-- [ ] Confirm documentation against implementation.
+## M0 — App foundation
+- [ ] Create React + TypeScript + Vite app.
+- [ ] Add Capacitor Android project.
+- [ ] Set up lint, typecheck, tests, and CI.
+- [ ] Build responsive navigation and design tokens.
 
-**Exit criteria:** app builds on Web and Android; local persistence survives restart; cryptographic proof of concept passes on each supported platform. iOS build should be verified on a macOS runner/development environment.
+**Done when:** the same app runs on Web and Android.
 
-## M1 — Vault security foundation
-- [ ] First-run vault initialization.
-- [ ] Master password and password KDF.
-- [ ] DEK generation and wrapping.
-- [ ] Native biometric wrapping path where supported.
-- [ ] Lock/unlock lifecycle and inactivity lock.
-- [ ] Security failure states and tests.
+## M1 — Local vault and security
+- [ ] Add IndexedDB and Android SQLCipher adapters.
+- [ ] Implement DEK, AEAD, password wrapper, and recovery-key wrapper.
+- [ ] Add vault setup, unlock, recovery, and lock lifecycle.
 
-**Exit criteria:** locked vault cannot expose protected screens or plaintext; wrong password and tampering fail closed.
+**Done when:** offline data is encrypted; wrong keys and tampering fail safely; recovery works.
 
-## M2 — Dashboard and vault CRUD
-- [ ] Dashboard with default categories.
-- [ ] Add/edit/delete fields and values.
-- [ ] Mask/reveal sensitive values.
-- [ ] Copy values.
-- [ ] Search and filtering.
-- [ ] Empty/loading/error states.
+## M2 — Core vault
+- [ ] Categories and field CRUD.
+- [ ] Custom fields, masking, reveal, copy, and search.
+- [ ] Reusable sets and form templates.
 
-**Exit criteria:** a user can securely manage basic personal and professional fields offline.
+**Done when:** users can manage and reuse information offline.
 
-## M3 — Dynamic custom fields
-- [ ] Field metadata model.
-- [ ] Field type renderer and editor.
-- [ ] Validation configuration.
-- [ ] Custom categories.
-- [ ] Reordering and field visibility.
-- [ ] Repeatable record-group model.
+## M3 — Encrypted portability
+- [ ] Define a versioned export format.
+- [ ] Export encrypted records, attachments, and key wrappers.
+- [ ] Validate and restore backups transactionally on both platforms.
 
-**Exit criteria:** custom fields are created and rendered without database schema changes.
+**Done when:** a backup created on Web restores on Android and vice versa.
 
-## M4 — Information sets
-- [ ] Create/rename/delete sets.
-- [ ] Select existing fields.
-- [ ] Reorder set fields.
-- [ ] Copy selected set values.
-- [ ] Handle missing/empty values.
+## M4 — Documents and profile export
+- [ ] Encrypted attachments.
+- [ ] One-page profile preview and PDF export.
+- [ ] Large-file and storage-quota handling.
 
-**Exit criteria:** same field can be reused across multiple sets without duplicated values.
-
-## M5 — Form builder
-- [ ] Create templates.
-- [ ] Add vault-field references.
-- [ ] Add standalone questions.
-- [ ] Custom labels, ordering, required state, validation.
-- [ ] Save and edit templates.
-
-**Exit criteria:** templates can be reused without mutating the source vault field definitions.
-
-## M6 — Documents and export
-- [ ] Encrypted attachment storage.
-- [ ] Attachment associations.
-- [ ] One-page profile preview.
-- [ ] PDF export.
-- [ ] Versioned encrypted backup.
-- [ ] Restore and integrity validation.
-
-**Exit criteria:** user can export selected information and perform a verified encrypted backup/restore cycle.
-
-## M7 — Quality and release
-- [ ] Unit, widget, integration, and security suites.
-- [ ] Migration and corruption tests.
-- [ ] Web browser/storage matrix.
-- [ ] Native device matrix.
-- [ ] Accessibility review.
-- [ ] Performance and memory review.
-- [ ] Threat-model review and remediation.
-- [ ] Release documentation.
-
-**Exit criteria:** release criteria in SECURITY.md and PRODUCT.md are met.
+## M5 — Quality and release
+- [ ] Unit, integration, component, and end-to-end tests.
+- [ ] Security review, accessibility, and performance checks.
+- [ ] Browser/device testing and Google Play release preparation.
 
 ## Working rules
-
-- Deliver one milestone in small, reviewable pull requests.
-- Prefer tests with each feature.
-- Update docs when behavior or architecture changes.
-- Never use real personal information in fixtures.
-- Do not add cloud services without an explicit product decision.
+Keep PRs small. Local vault and encrypted export/import are the initial scope; cloud sync is deferred. Use synthetic data only.

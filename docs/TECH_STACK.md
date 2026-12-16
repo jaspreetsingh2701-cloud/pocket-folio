@@ -1,64 +1,27 @@
 # Technology Stack
 
-## Selected direction
+| Area | Choice |
+|---|---|
+| UI | React + TypeScript |
+| Build | Vite |
+| Android | Capacitor |
+| Styling / routing | Tailwind CSS, React Router |
+| State / forms | Zustand, React Hook Form, Zod |
+| Web storage | IndexedDB + Dexie |
+| Android storage | SQLite + SQLCipher |
+| Cryptography | Web Crypto + reviewed libraries |
+| KDF / recovery | Argon2id, HKDF-SHA-256 |
+| Native key protection | Android Keystore (optional biometric unlock) |
+| Tests | Vitest, React Testing Library, Playwright |
+| CI | GitHub Actions |
 
-| Layer | Technology | Notes |
-|---|---|---|
-| Cross-platform UI | Flutter | Android, iOS, Web |
-| Language | Dart | Null safety |
-| UI system | Material 3 + Pocket Folio tokens | Custom component system |
-| State and DI | Riverpod | Reactive feature state |
-| Navigation | GoRouter | Route guards |
-| Local database | Drift | Typed SQL and migrations |
-| Native persistence | SQLite | App-private local database |
-| Web persistence | Drift Web backend | Validate OPFS/IndexedDB backend support |
-| Authentication | Master password | Local unlock; no server account |
-| Biometrics | local_auth + platform key adapter | Native only where supported |
-| Cryptography | Reviewed AEAD and KDF libraries | Verify platform availability and maintenance |
-| PDF | pdf / printing | Later milestone |
-| Tests | flutter_test / integration_test | Unit, widget, integration |
-| CI | GitHub Actions | Analyze, test, build |
+## Security decisions
+Use a random 256-bit DEK per vault. Wrap it independently with a password-derived KEK and a recovery-key-derived KEK. Encrypt records and attachments with authenticated encryption and unique nonces.
 
-## Package selection policy
+Generate the recovery key randomly, show it once, and ask the user to store it offline. It restores the vault if the master password is lost.
 
-Pin compatible package versions after checking:
-- Current stable release.
-- Flutter and Dart SDK constraints.
-- Android, iOS, and Web support.
-- Maintenance and security history.
-- Transitive dependencies and license.
-- Web persistence behavior and browser compatibility.
-- Cryptographic algorithm/API support.
+## Data portability
+No backend, cloud account, or automatic sync in the initial release. Web and Android share a versioned encrypted export/import format. Validate backups before transactional restore.
 
-Do not assume one plugin has identical security semantics on native and Web.
-
-## Expected packages to evaluate
-
-### Runtime
-- flutter_riverpod
-- go_router
-- drift
-- drift_flutter
-- sqlite3 (platform support as required by selected Drift setup)
-- local_auth
-- cryptography or another reviewed cryptography package
-- path_provider (native file paths)
-- pdf
-- printing
-
-### Development
-- flutter_lints
-- build_runner
-- drift_dev
-- riverpod_generator (if generated providers are selected)
-- mocktail
-
-Do not add all candidates blindly. M0 should verify package compatibility, use only what is needed, and record actual versions in pubspec.lock.
-
-## Platform caveats
-
-- Web database backend and persistence must be verified in supported browsers.
-- Native secure key storage does not translate directly to Web.
-- WebCrypto and origin security require a dedicated key-management implementation and strict CSP.
-- Biometrics are not a general Web feature and must be treated as optional native capability.
-- PDF/file APIs and paths differ across platforms.
+## Implementation notes
+Verify package maintenance, security history, licenses, and Web/Capacitor compatibility before choosing libraries. Browser storage can be cleared; Android SQLCipher and Keystore require native configuration and device testing.

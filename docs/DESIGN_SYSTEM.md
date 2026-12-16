@@ -1,79 +1,30 @@
 # Design System
 
-## Design direction
+## Direction
+A calm, premium personal utility: minimal, crisp, accessible, and quick to use. Keep information easy to scan and privacy states obvious.
 
-Pocket Folio should feel like a premium, calm, personal utility: minimal, crisp, reassuring, and quick to use.
+## Principles
+- Data first; clear labels and readable values.
+- Mask sensitive values by default.
+- Consistent spacing, restrained colour, and low visual noise.
+- Predictable reveal, copy, edit, and delete interactions.
+- Responsive layouts for phone, tablet, and desktop.
+- Accessible contrast, keyboard support, semantic labels, and touch targets.
 
-Use the supplied visual references as inspiration:
-- Stacked information cards on the home screen.
-- Distinct category treatments for Identity, Work, Pay, and PF.
-- Pull-out/reveal interactions for card details.
-- A clear "Grab a Set" interaction.
-- A compact custom field builder.
-- A clean one-page profile/export preview.
+## Tokens
+Centralize colour, typography, spacing, radii, elevation, focus, and light/dark themes. Define category and semantic colours as tokens; avoid per-screen magic values.
 
-Do not reproduce reference screens mechanically. Improve consistency, accessibility, and responsive behavior.
-
-## Design principles
-
-1. Data first: field labels and values should be easy to scan.
-2. Privacy visible: masked sensitive values by default.
-3. Low visual noise: consistent spacing and restrained colour.
-4. Predictable interactions: reveal, copy, edit, and delete controls behave consistently.
-5. Accessible: adequate contrast, semantic labels, keyboard support on web, and scalable text.
-6. Responsive: layouts adapt rather than simply stretching a phone screen.
-
-## Theme tokens
-
-Create centralized tokens for:
-- Primary purple and supporting lavender.
-- Neutral background/surface/text/border colours.
-- Semantic category colours for ID, Work, Pay, and PF.
-- Success, warning, error, and informational colours.
-- Typography sizes/weights/line heights.
-- Spacing scale.
-- Card radius, input radius, elevation, and focus ring.
-- Light and dark themes.
-
-Exact token values should be selected from the visual references during M0/M2 and stored centrally. Avoid inline magic numbers and arbitrary per-screen colours.
-
-## Responsive behavior
-
-| Width/context | Navigation | Layout |
+## Layout
+| Context | Navigation | Layout |
 |---|---|---|
-| Phone | Bottom navigation | Single-column cards and sheets |
-| Tablet | Navigation rail | Adaptive two-column content |
-| Desktop/web | Sidebar | Main content with optional detail pane |
-| Narrow browser | Compact navigation | Reflowed single-column layout |
+| Phone | Bottom navigation | Single column |
+| Tablet | Navigation rail | Adaptive columns |
+| Desktop | Sidebar | Content with optional detail pane |
 
-Use Flutter adaptive layout primitives and breakpoints centralized in the design system.
+Use responsive CSS breakpoints and shared layout components.
 
-## Core components
+## Components
+AppScaffold, AppNavigation, CategoryCard, VaultField, SensitiveValue, RevealControl, CopyButton, SearchField, FieldEditor, SetCard, EmptyState, and ConfirmDialog.
 
-- AppScaffold
-- AppNavigation
-- CategoryCard
-- VaultFieldTile
-- SensitiveValue
-- CopyValueButton
-- RevealValueControl
-- EmptyState
-- SearchField
-- FieldEditor
-- FieldTypeSelector
-- SetCard
-- SetFieldPicker
-- ConfirmDeleteDialog
-- LockScreen
-
-## Motion
-
-Use short, purposeful transitions. Card pull-out/reveal should communicate hierarchy and state, not delay access. Respect reduced-motion preferences where available.
-
-## Accessibility
-
-- Provide semantic labels for icon-only controls.
-- Support keyboard navigation and focus visibility on Web.
-- Do not communicate category or security state using colour alone.
-- Maintain usable touch targets.
-- Ensure masked/revealed states are announced meaningfully to assistive technology.
+## Motion and accessibility
+Use short, purposeful transitions and respect reduced-motion preferences. Label icon-only controls, preserve visible focus, support keyboard navigation, and announce masked/revealed state changes.

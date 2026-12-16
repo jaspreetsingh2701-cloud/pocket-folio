@@ -1,155 +1,42 @@
 # Architecture
 
-## Architectural style
-
-Pocket Folio uses a feature-first Flutter structure with clear presentation, domain, and data boundaries. The app is local-first and has no backend dependency in the initial release.
-
-## High-level flow
+## Application
+One React + TypeScript + Vite app serves Web and Android through Capacitor. Keep domain logic shared; isolate platform-specific storage and native features behind adapters.
 
 ```text
-Flutter UI
-   |
-Riverpod state / feature controllers
-   |
-Domain entities and use cases
-   |
-Feature repositories (interfaces)
-   |
-Repository implementations
-   |----------------------------|
-Drift DAOs                 Security services
-   |                       |
-SQLite / Web storage       Key management + AEAD
-   |
-Local device/browser storage
+React UI → Features / domain → Repository interfaces
+                              ├─ Web: IndexedDB
+                              └─ Android: SQLCipher
+Local crypto → Encrypted export / import
 ```
 
-UI code must not issue SQL directly or implement cryptographic operations. Domain code must not depend on Flutter widgets or platform plugins.
+No backend, cloud storage, account system, or automatic sync in the initial release.
 
-## Layers
+## Boundaries
+- **UI:** presentation and interaction only.
+- **Domain:** entities, validation, and use cases; platform-independent.
+- **Data:** repositories, local database adapters, migrations, backup serialization.
+- **Security:** encryption, key derivation/wrapping, recovery, and lock lifecycle.
 
-### Presentation
-Flutter pages, widgets, routes, and Riverpod providers/notifiers. Responsible for rendering state and forwarding user actions.
+Keep dependencies and abstractions small. UI components must not query databases or implement cryptography.
 
-### Domain
-Entities, repository contracts, validation rules, and use cases. Keep domain logic platform-independent.
+## Local storage
+- Web: IndexedDB through Dexie.
+- Android: app-private SQLite with SQLCipher through a reviewed Capacitor integration.
+- Encrypt user-controlled content before persistence.
+- Keep plaintext in memory only while unlocked; clear it on lock.
 
-### Data
-Repository implementations, Drift DAOs, database mappings, and local file adapters.
+## Key lifecycle
+Generate a random 256-bit DEK per vault. Encrypt records and attachments with reviewed authenticated encryption and unique nonces. Derive a password KEK with Argon2id to wrap the DEK.
 
-### Core platform services
-Database initialization, cryptography, key management, authentication/biometrics, secure storage adapters, file storage, and lifecycle/lock coordination.
+Generate a separate high-entropy recovery key. Derive a recovery KEK with HKDF-SHA-256 and vault-specific context to wrap the same DEK independently. Store wrappers and KDF metadata, never the password or recovery secret.
 
-## Proposed feature-first source layout
+Android may offer optional device-local biometric unlock using Android Keystore. It is not a recovery mechanism.
 
-```text
-lib/
-  main.dart
-  app/
-    app.dart
-    bootstrap.dart
-    router.dart
-    app_providers.dart
-  core/
-    database/
-      app_database.dart
-      tables/
-      daos/
-      migrations/
-    security/
-      encryption_service.dart
-      key_management_service.dart
-      authentication_service.dart
-      secure_storage_service.dart
-    files/
-    theme/
-    widgets/
-    errors/
-    utils/
-  features/
-    onboarding/
-    authentication/
-    dashboard/
-    vault/
-    categories/
-    custom_fields/
-    information_sets/
-    form_builder/
-    documents/
-    profile_export/
-    settings/
-  shared/
-    validators/
-    extensions/
-    models/
-```
+## Encrypted export/import
+Use one versioned file format on Web and Android. Export encrypted records, attachments, wrapped-key envelopes, and required format/KDF metadata. Never include plaintext secrets or keys.
 
-Feature internals should follow a consistent pattern where useful:
+Import must authenticate and validate the entire file before changing storage. Restore transactionally and require explicit confirmation before replacing an existing vault. Preserve IDs and relationships.
 
-```text
-feature/
-  data/
-  domain/
-    entities/
-    repositories/
-    usecases/
-  presentation/
-    pages/
-    widgets/
-    providers/
-```
-
-Avoid creating empty layers or one-class abstractions without a clear reason. Keep simple features simple.
-
-## State management
-
-Riverpod is the dependency-injection and state-management layer. Providers expose repository-backed state. Use explicit command/use-case methods for writes. Do not keep decrypted sensitive values in long-lived global providers; keep reveal state short-lived and clear it on lock/background transitions.
-
-## Routing
-
-GoRouter owns navigation. Authentication/vault state gates protected routes. A locked vault must not leave sensitive screens accessible through browser history or native navigation.
-
-## Persistence
-
-Use Drift as the database access layer:
-- Native platforms: SQLite database in the app-private support directory.
-- Web: Drift's supported web storage backend; evaluate OPFS availability and IndexedDB fallback using the selected Drift version and browser matrix.
-- Use schema migrations and transactions.
-- Enable and verify foreign-key constraints.
-- Keep database initialization behind a single application bootstrap path.
-
-The repository abstraction isolates features from the persistence implementation.
-
-## Encryption boundary
-
-Repositories pass plaintext only to a narrow encryption/decryption service at the point required. Persist ciphertext, nonce, authentication tag (if represented separately by the selected library), and version metadata. Prefer an AEAD API that returns a combined authenticated ciphertext representation where appropriate.
-
-Use associated data to bind ciphertext to record identity and purpose, preventing ciphertext substitution across records. Define a format/version envelope to support future key rotation and algorithm migration.
-
-## Platform-specific adapters
-
-Use interfaces for:
-- Key management.
-- Biometric authentication.
-- Secure key wrapping.
-- Local file storage.
-- Web persistence capability detection.
-
-Native and web implementations may differ. Do not pretend browser storage has the same security guarantees as Android Keystore or Apple Keychain.
-
-## No backend
-
-No API client, server authentication, remote database, analytics pipeline, crash payload containing user data, or cloud sync is required for the initial architecture.
-
-## Error handling
-
-Use typed application errors for locked vault, invalid password, storage unavailable/quota exceeded, migration failure, corruption/authentication failure, unsupported biometric capability, and backup incompatibility. Avoid exposing secrets or ciphertext in error logs.
-
-## Testing boundaries
-
-- Unit-test domain rules and validators.
-- Test repositories against a temporary database.
-- Test migrations from previous schema versions.
-- Test cryptographic round trips, tampering, wrong-key failure, nonce uniqueness strategy, and key wrapping/unwrapping.
-- Widget-test locked/unlocked navigation and reveal/mask behavior.
-- Integration-test persistence on each target platform.
+## Testing
+Test crypto round trips, wrong keys, tampering, recovery, password changes, local persistence, offline use, cross-platform restore, interrupted imports, and migrations. Use synthetic data only.
