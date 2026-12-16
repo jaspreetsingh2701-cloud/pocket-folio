@@ -20,6 +20,7 @@ export function MobileProfile({ fields, session, onRestore, onViewEmploymentHist
       {groups.map((group) => <section className="profile-group" key={group.title}><h2>{group.title}</h2><div className="profile-fields">{group.ids.map((id) => {
         const field = fields.find((item) => item.id === id)
         if (!field) return null
+        if (field.id === 'member-id' && fields.find((item) => item.id === 'has-uan')?.value !== 'Yes') return null
         const value = field.sensitive && !revealed ? field.value.replace(/\S(?=.{4})/g, '•') : field.value
         return <div className="profile-field" key={field.id}><small>{field.label}</small><strong>{value}</strong></div>
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
