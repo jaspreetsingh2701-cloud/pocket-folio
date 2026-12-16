@@ -4,15 +4,10 @@ import { Capacitor } from '@capacitor/core'
 import App from './App'
 import './styles.css'
 
-const isLocalDevelopmentHost =
-  import.meta.env.DEV &&
-  (window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1')
-
 if (
   !Capacitor.isNativePlatform() &&
   'serviceWorker' in navigator &&
-  (import.meta.env.PROD || isLocalDevelopmentHost)
+  (import.meta.env.PROD || window.isSecureContext)
 ) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
