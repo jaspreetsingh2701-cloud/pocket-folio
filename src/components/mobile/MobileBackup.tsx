@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
+import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { Download, FileUp, ShieldCheck } from 'lucide-react'
-import { unlockVault, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { exportEncryptedBackup, parseEncryptedBackup, restoreEncryptedBackup } from './mobileDatabase'
 
 interface Props {
