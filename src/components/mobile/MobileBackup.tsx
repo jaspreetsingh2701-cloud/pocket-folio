@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
+import { unlockVault, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { Download, FileUp, ShieldCheck } from 'lucide-react'
 import { exportEncryptedBackup, parseEncryptedBackup, restoreEncryptedBackup } from './mobileDatabase'
 
@@ -65,12 +65,13 @@ export function MobileBackup({ session, onRestored }: Props) {
     setBusy(true)
     setError('')
     setMessage('')
-    let importedSession: VaultSession | null = null
+    let importedSession: VaultSession | undefined
     let restoreCommitted = false
     try {
       importedSession = await unlockVault(backupVault, password)
       if (!window.confirm('Replace the vault currently on this device with the selected backup? This cannot be undone.')) {
         importedSession.lock()
+        importedSession = undefined
         return
       }
       const restoredVault = await restoreEncryptedBackup(serialized, importedSession)
