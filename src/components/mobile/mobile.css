@@ -341,3 +341,21 @@
 .vault-text-button { margin-top: 1rem; padding: .5rem 0; border: 0; background: none; color: #55584c; text-decoration: underline; cursor: pointer; }
 .vault-access-error { margin: 1rem 0 0; color: #b42318; font-size: .85rem; }
 .vault-access-footnote { margin: 1.3rem 0 0; font-size: .75rem; }
+
+
+/* Encrypted backup and restore controls */
+.mobile-backup{margin-top:12px;padding:16px;border:1px solid #e8e2f1;border-radius:17px;background:#fff;color:#211044}
+.mobile-backup-heading{display:flex;align-items:flex-start;gap:9px;color:#5b32a6}
+.mobile-backup-heading h2{margin:0;font:800 14px Manrope,sans-serif;color:#211044}
+.mobile-backup-heading p{margin:4px 0 12px;color:#746b84;font-size:10px;line-height:1.45}
+.mobile-backup-action{width:100%;min-height:43px;margin-top:8px;padding:0 12px;border:0;border-radius:12px;background:#211044;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;font-weight:700;cursor:pointer}
+.mobile-backup-action.secondary{background:#eee8f8;color:#342052}
+.mobile-backup-action input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.mobile-backup-restore{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #eee9f5}
+.mobile-backup-restore p,.mobile-backup-footnote{margin:0;color:#746b84;font-size:10px;line-height:1.5}
+.mobile-backup-restore label{font-size:10px;font-weight:700}
+.mobile-backup-restore input{height:42px;padding:0 11px;border:1px solid #ddd5ea;border-radius:10px;background:#fff;color:#211044}
+.mobile-backup-restore button{height:42px;border:0;border-radius:11px;background:#d9ff42;color:#211044;font-size:11px;font-weight:800}
+.mobile-backup-message,.mobile-backup-error{margin:9px 0 0;font-size:10px;line-height:1.45}
+.mobile-backup-message{color:#28734c}.mobile-backup-error{color:#b42318}
+.mobile-backup-footnote{margin-top:10px;font-size:9px}

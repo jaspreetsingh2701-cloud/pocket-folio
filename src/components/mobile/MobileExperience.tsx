@@ -216,6 +216,16 @@ export function MobileExperience() {
     setScreen('EmploymentHistory')
   }
 
+  const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
+    const data = await loadEncryptedAppData(session)
+    setCards(data.wallets)
+    setSavedForms(data.forms)
+    setProfileName(data.profileName)
+    setVault(descriptor)
+    setVaultSession(session)
+    setStorageReady(true)
+  }
+
   const openProfile = () => {
     setSelectedWalletId(null)
     setShowProfile(true)
@@ -241,7 +251,7 @@ export function MobileExperience() {
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} onCopy={() => copyFields(allFields)} onViewEmploymentHistory={openEmploymentHistory} />
+          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'EmploymentHistory' ? (

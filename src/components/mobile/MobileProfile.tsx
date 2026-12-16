@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Eye, EyeOff, Share2 } from 'lucide-react'
+import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
+import { MobileBackup } from './MobileBackup'
+import { Eye, EyeOff } from 'lucide-react'
 import type { WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; onCopy: () => void; onViewEmploymentHistory: () => void }
+interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'pan', 'aadhaar', 'mobile', 'address'] },
@@ -11,7 +13,7 @@ const groups = [
   { title: 'PF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ fields, onCopy, onViewEmploymentHistory }: Props) {
+export function MobileProfile({ fields, session, onRestore, onViewEmploymentHistory }: Props) {
   const [revealed, setRevealed] = useState(false)
   return (
     <main className="mobile-content profile-screen">
@@ -22,7 +24,7 @@ export function MobileProfile({ fields, onCopy, onViewEmploymentHistory }: Props
         return <div className="profile-field" key={field.id}><small>{field.label}</small><strong>{value}</strong></div>
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
-      <button className="profile-primary" onClick={onCopy}><Share2 size={17} /> Export as PDF</button>
+      <MobileBackup session={session} onRestored={onRestore} />
     </main>
   )
 }

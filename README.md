@@ -20,6 +20,6 @@ React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (And
 - [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 ## Status
-The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup serialization, validation, and transactional restore APIs are implemented; user-facing backup controls and native Android storage are still pending.
+The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup download and file-based restore are available in the mobile profile. Native Android storage and attachment backup are still pending.
 
 **Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.
