@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { decryptJson, encryptJson } from './crypto.js'
+import {
+  confirmVaultRecoveryKey,
+  createVaultSetup,
+  recoverVaultWithNewPassword,
+  unlockVault,
+} from './vaultLifecycle.js'
+
+test('creates a pending vault and requires recovery-key confirmation', async () => {
+  const setup = await createVaultSetup('a strong master password')
+  assert.equal(setup.vault.version, 1)
+  assert.equal(setup.vault.passwordEnvelope.kind, 'password')
+  assert.equal(setup.vault.recovery.wrappedKey.kind, 'recovery')
+  await assert.rejects(
+    confirmVaultRecoveryKey(setup, 'incorrect recovery key'),
+    /Unable to unlock vault/,
+  )
+  const confirmed = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
+  assert.equal(confirmed.vault.id, setup.vault.id)
+  assert.equal(confirmed.session.isUnlocked, true)
+})
+
+test('unlocks with the password and locks the in-memory session', async () => {
+  const setup = await createVaultSetup('master password')
+  const unlocked = await unlockVault(setup.vault, 'master password')
+  const record = await encryptJson({ value: 'test' }, unlocked.getDataKey(), {
+    vaultId: setup.vault.id,
+    recordId: 'record-1',
+  })
+  assert.deepEqual(await decryptJson(record, setup.session.getDataKey()), { value: 'test' })
+  unlocked.lock()
+  assert.equal(unlocked.isUnlocked, false)
+  assert.throws(() => unlocked.getDataKey(), /Vault is locked/)
+})
+
+test('rejects a wrong password and malformed vault metadata', async () => {
+  const setup = await createVaultSetup('master password')
+  await assert.rejects(unlockVault(setup.vault, 'wrong password'), /Unable to unlock vault/)
+  await assert.rejects(
+    unlockVault({ ...setup.vault, id: 'different-vault-id' }, 'master password'),
+    /metadata does not match/,
+  )
+})
+
+test('recovers with the recovery key and replaces only password access', async () => {
+  const setup = await createVaultSetup('old password')
+  const recovered = await recoverVaultWithNewPassword(
+    setup.vault,
+    setup.recoveryKey,
+    'new password',
+  )
+  await assert.rejects(unlockVault(recovered.vault, 'old password'), /Unable to unlock vault/)
+  const unlocked = await unlockVault(recovered.vault, 'new password')
+  const record = await encryptJson({ preserved: true }, setup.session.getDataKey(), {
+    vaultId: setup.vault.id,
+    recordId: 'record-2',
+  })
+  assert.deepEqual(await decryptJson(record, unlocked.getDataKey()), { preserved: true })
+  assert.deepEqual(recovered.vault.recovery, setup.vault.recovery)
+})
