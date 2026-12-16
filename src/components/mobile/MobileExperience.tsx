@@ -11,7 +11,7 @@ import { MobileProfile } from './MobileProfile'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWelcome } from './MobileWelcome'
-import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
@@ -198,7 +198,7 @@ export function MobileExperience() {
     setScreen('WalletDetail')
   }
 
-  const addEmploymentRecord = (record: import('./mobileData').EmploymentRecord) => {
+  const addEmploymentRecord = (record: EmploymentRecord) => {
     setCards((current) => current.map((wallet) => wallet.id === 'work'
       ? { ...wallet, employmentHistory: [...(wallet.employmentHistory ?? []), record] }
       : wallet))
