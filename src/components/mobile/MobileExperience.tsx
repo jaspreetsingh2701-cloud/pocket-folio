@@ -12,6 +12,7 @@ import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage'
+import { loadAppData, saveAppData } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
 function getLocalStorage(): Storage | undefined {
@@ -28,6 +29,7 @@ function makeId() {
 
 export function MobileExperience() {
   const [profileName, setProfileName] = useState(() => loadProfileName(getLocalStorage()))
+  const [storageReady, setStorageReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
   const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
