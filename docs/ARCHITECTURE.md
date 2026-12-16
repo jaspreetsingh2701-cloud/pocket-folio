@@ -26,7 +26,7 @@ Web Crypto / reviewed crypto library
 Encrypted export / import file
 ```
 
-UI components must not issue storage queries or implement cryptographic operations. Feature code uses repository interfaces. The sync service must never receive plaintext vault data or usable encryption keys.
+UI components must not issue storage queries or implement cryptographic operations. Feature code uses repository interfaces. Cryptographic and storage boundaries must prevent plaintext from entering persistent storage or exported files.
 
 ## Technology direction
 
@@ -49,7 +49,7 @@ Responsive React pages, components, navigation, and interaction state. Keep the 
 Platform-independent entities, validation rules, use cases, and repository contracts. No React, Capacitor, database, or network dependencies.
 
 ### Data
-Repository implementations, local database adapters, encrypted record serialization, sync API client, and migrations.
+Repository implementations, local database adapters, encrypted record serialization, encrypted backup import/export services, and migrations.
 
 ### Security
 Narrow services for password KDF, AEAD, key wrapping, recovery, lock lifecycle, and platform key protection. Plaintext should exist only in memory for the shortest practical period.
@@ -82,7 +82,7 @@ src/
     web/
     android/
     migrations/
-  sync/
+  backup/
     client/
     protocol/
   styles/
@@ -103,7 +103,7 @@ The master password and recovery key never leave the client. Store only salts, K
 
 ## Recovery
 
-The recovery key is generated client-side once and shown for the user to save offline. Confirm that the user has saved it before completing vault setup. The server stores only the recovery-wrapped DEK, never the recovery secret.
+The recovery key is generated client-side once and shown for the user to save offline. Confirm that the user has saved it before completing vault setup. The local vault and encrypted export contain only the recovery-wrapped DEK, never the recovery secret.
 
 On recovery, the client unwraps the DEK locally, verifies it, and allows the user to set a new master password by creating a new password wrapper. Account authentication recovery is separate from vault recovery. Losing both master password and recovery key means permanent loss of access.
 
@@ -121,10 +121,10 @@ The encrypted export file is the only supported cross-device transfer mechanism 
 
 ## Lock lifecycle
 
-Lock on explicit action, inactivity, and configured background transitions. Clear decrypted state and protect routes on lock. Do not persist plaintext in browser storage, local database, logs, or sync queues.
+Lock on explicit action, inactivity, and configured background transitions. Clear decrypted state and protect routes on lock. Do not persist plaintext in browser storage, local database, logs, or backup staging.
 
 ## Error handling and tests
 
-Use typed errors for locked vault, invalid password, invalid recovery key, authentication failure, storage quota, migration failure, corruption, sync authorization, revision conflict, and offline state.
+Use typed errors for locked vault, invalid password, invalid recovery key, authentication failure, storage quota, migration failure, corruption, backup validation and import conflict.
 
-Test crypto round trips, wrong key, tampering, nonce strategy, password rewrap, recovery, key rotation, local persistence, offline operation, sync authorization, replay/version handling, concurrent edits, and tombstone propagation. Use synthetic fixtures only.
+Test crypto round trips, wrong key, tampering, nonce strategy, password rewrap, recovery, key rotation, local persistence, offline operation, backup validation, cross-platform restore, interrupted imports, and migration compatibility. Use synthetic fixtures only.
