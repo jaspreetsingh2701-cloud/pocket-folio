@@ -15,7 +15,6 @@
 | Android persistence | SQLite + SQLCipher | App-private encrypted database |
 | Cryptography | Web Crypto + reviewed crypto library | AEAD, HKDF, Argon2id |
 | Native key protection | Android Keystore via reviewed Capacitor integration | Device-local biometric unlock |
-| Backend candidate | Supabase | Auth, Postgres metadata, ciphertext storage only |
 | Tests | Vitest, React Testing Library, Playwright | Unit, component, end-to-end |
 | CI | GitHub Actions | Lint, typecheck, tests, build |
 
@@ -29,11 +28,9 @@
 - Use authenticated encryption with unique nonces and versioned envelopes.
 - Account authentication is separate from vault unlock and recovery.
 
-## Synchronization
+## Encrypted portability
 
-Use optional E2EE synchronization. Clients encrypt before upload and decrypt after download. Backend stores ciphertext, opaque IDs, wrapped key envelopes, and minimal revision/version metadata only. Use optimistic concurrency, idempotent operations, tombstones, and explicit same-record conflict resolution.
-
-Supabase is a backend candidate, not a security boundary. Configure strict row-level authorization and test it. Do not rely on Row Level Security as a substitute for client-side encryption.
+Use a versioned encrypted export/import format shared by Web and Android. Encrypt locally with authenticated encryption and a fresh nonce. Include encrypted vault data, attachments, required wrapped-key envelopes, KDF metadata, format version, and integrity protection. Import validates and authenticates the complete backup before a transactional restore. Require explicit confirmation before replacing an existing vault.
 
 ## Package selection policy
 
@@ -45,4 +42,4 @@ Before implementation, verify current stable versions, platform compatibility, m
 - Browser storage can be cleared or evicted; provide encrypted export/restore and clear warnings.
 - Android SQLCipher and Keystore integration require native configuration and device testing; Capacitor's WebView is not itself a secure vault.
 - Biometrics are optional and device-local; never use biometric data as an encryption key.
-- E2EE sync does not prevent server-side deletion, denial of service, or metadata exposure.
+- Exported backups are portable but can be copied or lost; users must protect backup files and retain their master password or recovery key.
