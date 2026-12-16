@@ -12,7 +12,7 @@ Pocket Folio is a private personal information vault. Store information once, or
 - Android application packaged from the shared web application using Capacitor and distributed through Google Play.
 - One repository and shared product codebase.
 
-## Privacy and sync model
+## Privacy and portability
 
 Each installation has an encrypted local vault and works offline. There is no cloud account, backend, or automatic synchronization in the initial release. Users move data between installations using a portable encrypted export file and import it on the destination device.
 
@@ -40,7 +40,7 @@ Users define labels, types, validation, required state, sensitivity, help text, 
 Sets are named collections of references to existing fields (for example KYC, Job Application, and PF Transfer). Templates combine existing vault-field references with standalone questions. Reuse field IDs; do not duplicate values.
 
 ### Documents and export
-Store attachments encrypted locally and in sync payloads. Support selected profile/PDF export and versioned encrypted backup. Backup restore must be tested before production use.
+Store attachments encrypted locally and inside versioned encrypted backups. Support selected profile/PDF export and encrypted backup/restore. Backup restore must be tested before production use.
 
 ### Encrypted portability
 Export creates a versioned encrypted vault file. Import validates its format and integrity before restoring. The user must authenticate the backup with the master password or recovery key. Import must never silently overwrite an existing vault.
