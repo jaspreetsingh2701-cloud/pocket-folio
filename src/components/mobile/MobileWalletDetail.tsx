@@ -24,7 +24,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
   return (
     <main className="mobile-content detail-screen">
       <div className={`detail-card wallet-${wallet.tone}`}>
-        <div className="detail-top"><strong>{wallet.title}</strong><div><button className="detail-edit-card" onClick={onEditCard}>Edit card</button><button onClick={onBack}>Put back</button></div></div>
+        <div className="detail-top"><strong>{wallet.title}</strong><div>{!isSubcard && <button className="detail-edit-card" onClick={onEditCard}>Edit card</button>}<button onClick={onBack}>Put back</button></div></div>
         <p className="detail-owner">{wallet.owner}</p>
         {!isSubcard && <section className="nested-card-section"><div className="nested-card-heading"><strong>{wallet.id === 'work' ? 'Employment records' : 'Inside this card'}</strong>{onAddSubcard && <button onClick={onAddSubcard}><Plus size={14} /> Add</button>}</div>{subcards.length ? subcards.map((card) => <button className={`nested-card-row wallet-${card.tone}`} key={card.id} onClick={() => onOpenSubcard?.(card)}><span><strong>{card.title}</strong><small>{card.fields.length} saved fields</small></span><Plus size={16} /></button>) : <p className="nested-card-empty">Create a subcard to group related details.</p>}</section>}
         <p className="detail-prompt">Tap what you need</p>
