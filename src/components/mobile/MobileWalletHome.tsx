@@ -1,5 +1,5 @@
 import { ArrowUpRight, Plus, Sparkles } from 'lucide-react'
-import { quickSets, wallets, type WalletField } from './mobileData'
+import { quickSets, wallets, type Wallet, type WalletField } from './mobileData'
 
 interface Props {
   selectedFields: WalletField[]
