@@ -1,5 +1,6 @@
 const CARD_STORAGE_KEY = 'pocket-folio-cards-v2'
 const FORM_STORAGE_KEY = 'pocket-folio-forms-v1'
+const PROFILE_NAME_KEY = 'pocket-folio-profile-name-v1'
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -69,4 +70,24 @@ export function loadForms(storage) {
 
 export function saveForms(storage, forms) {
   return saveCollection(storage, FORM_STORAGE_KEY, forms, isFormTemplate)
+}
+
+export function loadProfileName(storage) {
+  try {
+    const name = storage?.getItem(PROFILE_NAME_KEY)
+    return typeof name === 'string' ? name.trim().slice(0, 40) : ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveProfileName(storage, name) {
+  const cleanedName = typeof name === 'string' ? name.trim().replace(/\\s+/g, ' ').slice(0, 40) : ''
+  if (!cleanedName) return false
+  try {
+    storage?.setItem(PROFILE_NAME_KEY, cleanedName)
+    return Boolean(storage)
+  } catch {
+    return false
+  }
 }
