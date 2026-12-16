@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { categories, recentItems } from '../data/dashboard'
+import { recentItems } from '../data/dashboard'
 import { CategoriesPanel } from './CategoriesPanel'
 import { PrivacyBanner } from './PrivacyBanner'
 import { PrivacyTipCard } from './PrivacyTipCard'
@@ -46,7 +46,6 @@ export function DashboardPage({ search, onNavigate, onNotify }: DashboardPagePro
         <PrivacyTipCard onExplore={() => onNotify('Privacy guide coming soon.')} />
       </div>
       <footer className="page-footer"><span>© 2026 Pocket Folio</span><span><i /> Your data stays on this device</span><span>Made for peace of mind <span className="heart">♥</span></span></footer>
-      <span className="sr-only" aria-live="polite">{categories.length} categories available</span>
     </div>
   )
 }
