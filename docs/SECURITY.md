@@ -14,6 +14,13 @@ This is a proposed design, not an audit or certification. Device compromise, mal
 
 Use established cryptographic libraries; never implement custom primitives or reuse nonces. Authentication failures must fail closed.
 
+## Implemented crypto foundation (not a complete vault)
+- `src/security/crypto.js` provides AES-256-GCM record encryption, authenticated record/vault context, DEK wrapping, and HKDF-SHA-256 recovery-key wrapping.
+- Recovery keys are generated from 256 bits of secure randomness. Recovery wrapping uses a fresh 128-bit salt and vault-specific HKDF context.
+- Envelopes are versioned. Authentication failures fail closed with generic errors.
+- The crypto module is not yet connected to IndexedDB. Existing app records remain plaintext until the storage integration milestone is complete.
+- Password-based Argon2id derivation, password wrapper setup, vault unlock/lock lifecycle, recovery UI, and native Android crypto are not implemented yet. Do not store real sensitive information or describe this build as a secure vault.
+
 ## Recovery
 Show the recovery key once in a human-storable format with typo detection. Require confirmation that it was saved offline.
 
