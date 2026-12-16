@@ -275,3 +275,129 @@ export async function clearLegacyAppData(storage) {
     try { storage?.removeItem(key) } catch { /* Storage may be unavailable or read-only. */ }
   }
 }
+
+
+const BACKUP_FORMAT = 'pocket-folio-encrypted-backup'
+const BACKUP_VERSION = 1
+const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+const MAX_BACKUP_RECORDS = 10000
+
+function assertBackupDescriptor(vault) {
+  if (!vault || vault.version !== 1 || typeof vault.id !== 'string'
+    || vault.id.length < 8 || vault.id.length > 128
+    || vault.passwordEnvelope?.wrappedKey?.vaultId !== vault.id
+    || vault.recovery?.wrappedKey?.vaultId !== vault.id
+    || vault.recovery?.wrappedKey?.kind !== 'recovery'
+    || typeof vault.recovery?.salt !== 'string') {
+    throw new Error('Backup contains an invalid vault descriptor')
+  }
+}
+
+async function validateBackupRecords(records, session) {
+  if (!Array.isArray(records) || records.length === 0 || records.length > MAX_BACKUP_RECORDS) {
+    throw new Error('Backup contains an invalid record collection')
+  }
+  const dataKey = assertUnlockedSession(session)
+  const seen = new Set()
+  const values = await Promise.all(records.map(async (record) => {
+    if (!record || record.vaultId !== session.vaultId || typeof record.recordId !== 'string'
+      || record.recordId.length > 256 || seen.has(record.recordId)) {
+      throw new Error('Backup contains an invalid or duplicate record')
+    }
+    seen.add(record.recordId)
+    const value = await decryptJson(record, dataKey)
+    return { recordId: record.recordId, value }
+  }))
+  const wallets = []
+  const forms = []
+  let profileFound = false
+  for (const { recordId, value } of values) {
+    if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
+      && recordId === `wallet:${value.id}`) wallets.push(value)
+    else if (recordId.startsWith('form:') && assertEncryptedForm(value)
+      && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:name' && typeof value === 'string' && !profileFound) profileFound = true
+    else throw new Error('Backup contains an invalid or mismatched record')
+  }
+  if (!profileFound) throw new Error('Backup is missing the profile record')
+}
+
+export async function exportEncryptedBackup(session) {
+  assertUnlockedSession(session)
+  const database = await openDatabase()
+  let descriptor
+  let records
+  try {
+    const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readonly')
+    const vaultRequest = transaction.objectStore(STORES.vaults).get('active')
+    const recordsRequest = transaction.objectStore(STORES.encryptedRecords).getAll()
+    const [savedVault, savedRecords] = await Promise.all([
+      requestResult(vaultRequest), requestResult(recordsRequest), transactionDone(transaction),
+    ]).then((results) => [results[0], results[1]])
+    descriptor = savedVault?.descriptor
+    records = savedRecords
+  } finally {
+    database.close()
+  }
+  assertBackupDescriptor(descriptor)
+  if (descriptor.id !== session.vaultId) throw new Error('Unlocked session does not match the active vault')
+  await validateBackupRecords(records, session)
+  const archive = {
+    format: BACKUP_FORMAT,
+    formatVersion: BACKUP_VERSION,
+    createdAt: new Date().toISOString(),
+    vault: descriptor,
+    records,
+  }
+  const serialized = JSON.stringify(archive)
+  if (new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
+    throw new Error('Backup exceeds the supported size limit')
+  }
+  return serialized
+}
+
+export function parseEncryptedBackup(serialized) {
+  if (typeof serialized !== 'string' || !serialized
+    || new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
+    throw new Error('Backup file is empty or exceeds the 50 MB limit')
+  }
+  let archive
+  try { archive = JSON.parse(serialized) } catch {
+    throw new Error('Backup file is not valid JSON')
+  }
+  if (!archive || archive.format !== BACKUP_FORMAT || archive.formatVersion !== BACKUP_VERSION) {
+    throw new Error('Unsupported backup format or version')
+  }
+  assertBackupDescriptor(archive.vault)
+  if (!Array.isArray(archive.records) || archive.records.length === 0
+    || archive.records.length > MAX_BACKUP_RECORDS) {
+    throw new Error('Backup contains an invalid record collection')
+  }
+  return archive
+}
+
+/**
+ * Restore only after the archive has been authenticated with a session unlocked
+ * from its own descriptor. All crypto and validation completes before the
+ * read-write transaction begins; descriptor and records then commit together.
+ */
+export async function restoreEncryptedBackup(serialized, session) {
+  const archive = parseEncryptedBackup(serialized)
+  assertUnlockedSession(session)
+  if (archive.vault.id !== session.vaultId) {
+    throw new Error('Unlock the vault contained in this backup before restoring it')
+  }
+  await validateBackupRecords(archive.records, session)
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readwrite')
+    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: archive.vault })
+    const recordStore = transaction.objectStore(STORES.encryptedRecords)
+    recordStore.clear()
+    archive.records.forEach((record) => recordStore.put(record))
+    await transactionDone(transaction)
+  } finally {
+    database.close()
+  }
+  return archive.vault
+}
