@@ -37,7 +37,7 @@ export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: P
         <button className="add-question" onClick={addQuestion}><Plus size={16} /> Add question</button>
         {customQuestions.map((field) => <div className="custom-question-row" key={field.id}><span><strong>{field.label}</strong><small>{field.value}</small></span><button aria-label={`Remove ${field.label}`} onClick={() => setCustomQuestions((current) => current.filter((item) => item.id !== field.id))}><X size={15} /></button></div>)}
         <div className="choose-fields-hint">Choose at least one field</div>
-        <button className="save-form-button" onClick={saveForm}{initialForm ? 'Save changes' : 'Save form'} <span>{picked.length + customQuestions.length} fields</span></button>
+        <button className="save-form-button" onClick={saveForm}>{initialForm ? 'Save changes' : 'Save form'} <span>{picked.length + customQuestions.length} fields</span></button>
       </section>
     </main>
   )
