@@ -48,6 +48,15 @@ export function MobileExperience() {
   const [editingField, setEditingField] = useState<WalletField | null>(null)
   const [notice, setNotice] = useState('')
   const lockInProgressRef = useRef(false)
+  const persistQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const persistVaultData = useCallback((data: MobileAppData, descriptor: VaultDescriptor, session: VaultSession) => {
+    const operation = persistQueueRef.current.catch(() => undefined).then(async () => {
+      await saveEncryptedAppData(data, session)
+      await saveVaultDescriptor(descriptor, session)
+    })
+    persistQueueRef.current = operation
+    return operation
+  }, [])
 
   const selectedWallet = cards.find((wallet) => wallet.id === selectedWalletId) ?? null
   const allFields = useMemo(() => cards.flatMap((wallet) => wallet.fields), [cards])
@@ -84,13 +93,12 @@ export function MobileExperience() {
 
   useEffect(() => {
     if (!storageReady || !vaultSession || !vault) return
-    saveEncryptedAppData({ wallets: cards, forms: savedForms, profileName }, vaultSession)
-      .then(() => saveVaultDescriptor(vault, vaultSession))
+    persistVaultData({ wallets: cards, forms: savedForms, profileName }, vault, vaultSession)
       .catch((error: unknown) => {
         console.error('Pocket Folio could not persist encrypted data.', error)
         setVaultError('Changes could not be saved securely. Please keep the app open and try again.')
       })
-  }, [cards, savedForms, profileName, storageReady, vault, vaultSession])
+  }, [cards, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
 
   const completeWelcome = (name: string) => {
     setProfileName(name)
@@ -239,8 +247,7 @@ export function MobileExperience() {
     if (!vaultSession || !vault || lockInProgressRef.current) return
     lockInProgressRef.current = true
     try {
-      await saveEncryptedAppData({ wallets: cards, forms: savedForms, profileName }, vaultSession)
-      await saveVaultDescriptor(vault, vaultSession)
+      await persistVaultData({ wallets: cards, forms: savedForms, profileName }, vault, vaultSession)
       vaultSession.lock()
       setVaultSession(null)
       setStorageReady(false)
@@ -258,7 +265,7 @@ export function MobileExperience() {
     } finally {
       lockInProgressRef.current = false
     }
-  }, [vaultSession, vault, cards, savedForms, profileName])
+  }, [vaultSession, vault, cards, savedForms, profileName, persistVaultData])
 
   useEffect(() => {
     if (!vaultSession || !storageReady) return
