@@ -1,36 +1,44 @@
-import { ArrowLeft, Check, Copy, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { BriefcaseBusiness, Check, Copy, Pencil, Plus } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
 
 interface Props {
   wallet: Wallet
   selectedFields: string[]
+  selectedCount: number
   onToggle: (field: WalletField) => void
   onBack: () => void
   onCopy: () => void
+  onClear: () => void
+  onEditCard: () => void
+  onEditField: (field: WalletField) => void
+  onAddField: () => void
+  onViewEmploymentHistory: () => void
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, onToggle, onBack, onCopy }: Props) {
-  const [revealed, setRevealed] = useState<string[]>([])
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
       <div className={`detail-card wallet-${wallet.tone}`}>
-        <div className="detail-top"><button onClick={onBack} aria-label="Put back"><ArrowLeft size={20} /> Put back</button><strong>{wallet.id}</strong></div>
+        <div className="detail-top"><strong>{wallet.title}</strong><div><button className="detail-edit-card" onClick={onEditCard}>Edit card</button><button onClick={onBack}>Put back</button></div></div>
         <p className="detail-owner">{wallet.owner}</p>
         <p className="detail-prompt">Tap what you need</p>
         <div className="detail-fields">{fields.map((field) => {
           const picked = selectedFields.includes(field.id)
-          const isRevealed = revealed.includes(field.id)
-          const masked = field.sensitive && !isRevealed ? field.value.replace(/\S(?=.{4})/g, '•') : field.value
-          return <button key={field.id} className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
-            <span><small>{field.label}</small><strong>{masked}</strong></span>
-            {picked ? <Check size={19} /> : <Plus size={18} />}
-          </button>
+          return <div key={field.id} className="detail-field-row">
+            <button className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
+              <span><small>{field.label}</small><strong>{field.value}</strong></span>
+              {picked ? <Check size={19} /> : <Plus size={18} />}
+            </button>
+            <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
+          </div>
         })}</div>
-        <p className="privacy-hint">Sensitive values stay masked in this preview.</p>
+        <div className="detail-management-actions">
+          <button onClick={onAddField}><Plus size={15} /> Add value</button>
+          {wallet.id === 'work' && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
+        </div>
       </div>
-      <div className="detail-actions"><button onClick={() => setRevealed(fields.filter((field) => field.sensitive).map((field) => field.id))}>Reveal here</button><button className="detail-copy" onClick={onCopy}><Copy size={16} /> Copy picked</button></div>
+      {selectedCount > 0 && <div className="picked-bar"><strong>{selectedCount} picked</strong><button onClick={onClear}>Clear</button><button className="picked-copy" onClick={onCopy}><Copy size={14} /> Copy all</button></div>}
     </main>
   )
 }
