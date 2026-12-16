@@ -90,7 +90,7 @@ export function MobileExperience() {
   const selectedWallet = selectedSubcardId
     ? parentWallet?.subcards?.find((wallet) => wallet.id === selectedSubcardId) ?? null
     : parentWallet
-  const allFields = useMemo(() => cards.flatMap((wallet) => wallet.fields), [cards])
+  const allFields = useMemo(() => cards.flatMap((wallet) => [...wallet.fields, ...(wallet.subcards ?? []).flatMap((child) => child.fields)]), [cards])
   const pickedFields = [...allFields.filter((field) => selectedFields.includes(field.id)), ...selectedCustomFields]
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
