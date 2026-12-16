@@ -12,3 +12,10 @@ export function loadAppData(options: {
 }): Promise<MobileAppData>
 
 export function saveAppData(data: MobileAppData): Promise<void>
+
+import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle.js'
+
+export function saveVaultDescriptor(vault: VaultDescriptor, session: VaultSession): Promise<void>
+export function loadVaultDescriptor(): Promise<VaultDescriptor | null>
+export function saveEncryptedAppData(data: MobileAppData, session: VaultSession): Promise<void>
+export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>

@@ -1,6 +1,8 @@
+import { decryptJson, encryptJson } from '../../security/crypto.js'
+
 const DATABASE_NAME = 'pocket-folio'
-const DATABASE_VERSION = 1
-const STORES = { wallets: 'wallets', forms: 'forms', settings: 'settings' }
+const DATABASE_VERSION = 2
+const STORES = { wallets: 'wallets', forms: 'forms', settings: 'settings', vaults: 'vaults', encryptedRecords: 'encryptedRecords' }
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -19,6 +21,12 @@ function openDatabase() {
       }
       if (!database.objectStoreNames.contains(STORES.settings)) {
         database.createObjectStore(STORES.settings, { keyPath: 'key' })
+      }
+      if (!database.objectStoreNames.contains(STORES.vaults)) {
+        database.createObjectStore(STORES.vaults, { keyPath: 'id' })
+      }
+      if (!database.objectStoreNames.contains(STORES.encryptedRecords)) {
+        database.createObjectStore(STORES.encryptedRecords, { keyPath: 'recordId' })
       }
     }
     request.onsuccess = () => resolve(request.result)
@@ -129,4 +137,122 @@ export async function saveAppData({ wallets, forms, profileName }) {
   } finally {
     database.close()
   }
+}
+
+
+// Encrypted repository APIs. The legacy loadAppData/saveAppData APIs above
+// remain for compatibility and still store plaintext; new vault flows must use
+// these APIs exclusively after a vault has been created and unlocked.
+
+function assertUnlockedSession(session) {
+  if (!session || session.isUnlocked !== true || typeof session.getDataKey !== 'function'
+    || typeof session.vaultId !== 'string') {
+    throw new Error('An unlocked vault session is required')
+  }
+  return session.getDataKey()
+}
+
+function assertEncryptedWallet(value) {
+  return isWallet(value) && value.fields.every((field) =>
+    field.sensitive === undefined || typeof field.sensitive === 'boolean')
+}
+
+function assertEncryptedForm(value) {
+  return isForm(value) && value.customFields.every((field) =>
+    field && typeof field.id === 'string' && typeof field.label === 'string'
+      && typeof field.value === 'string')
+}
+
+function buildEncryptedRecords(data, session, dataKey) {
+  if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
+    || !Array.isArray(data.forms) || !data.forms.every(assertEncryptedForm)
+    || typeof data.profileName !== 'string') {
+    throw new Error('Invalid vault data; nothing was saved')
+  }
+  const records = [
+    ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: wallet })),
+    ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
+    { recordId: 'profile:name', value: data.profileName },
+  ]
+  return Promise.all(records.map(async ({ recordId, value }) => ({
+    ...await encryptJson(value, dataKey, { vaultId: session.vaultId, recordId }),
+  })))
+}
+
+export async function saveVaultDescriptor(vault, session) {
+  assertUnlockedSession(session)
+  if (!vault || typeof vault.id !== 'string' || vault.version !== 1 || session.vaultId !== vault.id) {
+    throw new Error('Invalid vault descriptor')
+  }
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(STORES.vaults, 'readwrite')
+    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
+    await transactionDone(transaction)
+  } finally {
+    database.close()
+  }
+}
+
+export async function loadVaultDescriptor() {
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(STORES.vaults, 'readonly')
+    const request = transaction.objectStore(STORES.vaults).get('active')
+    const [saved] = await Promise.all([requestResult(request), transactionDone(transaction)])
+    return saved?.descriptor ?? null
+  } finally {
+    database.close()
+  }
+}
+
+export async function saveEncryptedAppData(data, session) {
+  const dataKey = assertUnlockedSession(session)
+  // Complete all crypto work before opening the transaction: IndexedDB
+  // transactions can become inactive while awaiting Web Crypto operations.
+  const encryptedRecords = await buildEncryptedRecords(data, session, dataKey)
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(STORES.encryptedRecords, 'readwrite')
+    const store = transaction.objectStore(STORES.encryptedRecords)
+    store.clear()
+    encryptedRecords.forEach((record) => store.put(record))
+    await transactionDone(transaction)
+  } finally {
+    database.close()
+  }
+}
+
+export async function loadEncryptedAppData(session) {
+  const dataKey = assertUnlockedSession(session)
+  const database = await openDatabase()
+  let encryptedRecords
+  try {
+    const transaction = database.transaction(STORES.encryptedRecords, 'readonly')
+    const request = transaction.objectStore(STORES.encryptedRecords).getAll()
+    const results = await Promise.all([requestResult(request), transactionDone(transaction)])
+    encryptedRecords = results[0]
+  } finally {
+    database.close()
+  }
+
+  const values = await Promise.all(encryptedRecords.map(async (record) => {
+    if (!record || typeof record.recordId !== 'string') {
+      throw new Error('Encrypted vault contains an invalid record')
+    }
+    const value = await decryptJson(record, dataKey)
+    return { recordId: record.recordId, value }
+  }))
+  const wallets = []
+  const forms = []
+  let profileName = ''
+  for (const { recordId, value } of values) {
+    if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
+      && recordId === `wallet:${value.id}`) wallets.push(value)
+    else if (recordId.startsWith('form:') && assertEncryptedForm(value)
+      && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:name' && typeof value === 'string') profileName = value
+    else throw new Error('Encrypted vault contains an invalid or mismatched record')
+  }
+  return { wallets, forms, profileName }
 }
