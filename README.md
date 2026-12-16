@@ -2,45 +2,24 @@
 
 **Your information. Your device. Your control.**
 
-Pocket Folio is a privacy-first personal information vault for organizing and reusing personal and professional information.
+A privacy-first vault for storing and reusing personal and professional information.
 
-## Product principles
+## Decisions
+- One React + TypeScript codebase for Web and Android (Capacitor).
+- Local-first and usable offline; encrypt data before local persistence.
+- A master password unlocks the vault; a separate recovery key restores it.
+- No cloud, accounts, backend, or automatic sync in the initial release.
+- Transfer data between devices with encrypted export/import.
 
-- **One codebase:** React + TypeScript for Web and Android.
-- **Local-first:** create, unlock, view, and edit the vault offline.
-- **Private by design:** encrypt vault data before local persistence.
-- **Recoverable:** a user-held recovery key can restore access if the master password is forgotten.
-- **Portable:** move data between Web and Android using encrypted export/import; no cloud service is required.
-
-## Current status
-
-The repository currently contains product and engineering documentation. The application scaffold has not yet been created.
-
-## Planned technology
-
-| Area | Choice |
-|---|---|
-| UI | React + TypeScript + Vite |
-| Android | Capacitor |
-| Web storage | IndexedDB + Dexie |
-| Android storage | SQLite + SQLCipher |
-| State / forms | Zustand, React Hook Form, Zod |
-| Cryptography | AEAD, Argon2id, HKDF-SHA-256 |
-| Recovery | Random high-entropy recovery key |
-| Data transfer | Versioned encrypted export/import |
-| Tests | Vitest, React Testing Library, Playwright |
+## Technology
+React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (Android), and reviewed cryptographic libraries.
 
 ## Documentation
+- [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md)
+- [Security](docs/SECURITY.md) · [Design system](docs/DESIGN_SYSTEM.md)
+- [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-- [Product scope](docs/PRODUCT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database design](docs/DATABASE.md)
-- [Security model](docs/SECURITY.md)
-- [Design system](docs/DESIGN_SYSTEM.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Technology stack](docs/TECH_STACK.md)
-- [Contributing](CONTRIBUTING.md)
+## Status
+Documentation and architecture decisions only; the application scaffold has not been created.
 
-## Privacy notice
-
-Never add real identity, financial, employment, family, or other personal information to source control, test fixtures, screenshots, issue descriptions, or logs. Use synthetic data only.
+**Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.
