@@ -33,7 +33,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       anchor.download = `pocket-folio-backup-${new Date().toISOString().slice(0, 10)}.pfolio`
       anchor.click()
       URL.revokeObjectURL(url)
-      setMessage('Encrypted backup downloaded. Store it somewhere private.')
+      setMessage('Encrypted backup exported. Store it somewhere private.')
     } catch {
       setError('Could not create a backup. Keep the app open and try again.')
     } finally {
@@ -90,7 +90,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       setBackupVault(null)
       setPassword('')
       setRecoveryKey('')
-      setMessage('Backup restored successfully.')
+      setMessage('Encrypted backup imported successfully.')
     } catch {
       importedSession?.lock()
       setError(restoreCommitted
@@ -106,22 +106,22 @@ export function MobileBackup({ session, onRestored }: Props) {
   return (
     <section className="mobile-backup" aria-labelledby="backup-heading">
       <div className="mobile-backup-heading"><ShieldCheck size={18} /><div><h2 id="backup-heading">Encrypted backup</h2><p>Move your vault between devices without cloud sync.</p></div></div>
-      <button className="mobile-backup-action" onClick={exportBackup} disabled={busy}><Download size={16} />{busy ? 'Please wait…' : 'Download encrypted backup'}</button>
-      <label className="mobile-backup-action secondary"><FileUp size={16} />Choose backup file<input type="file" accept=".pfolio,.json,application/json" onChange={selectBackup} disabled={busy} /></label>
+      <button className="mobile-backup-action" onClick={exportBackup} disabled={busy}><Download size={16} />{busy ? 'Please wait…' : 'Export encrypted backup'}</button>
+      <label className="mobile-backup-action secondary"><FileUp size={16} />Import encrypted backup<input type="file" accept=".pfolio,.json,application/json" onChange={selectBackup} disabled={busy} /></label>
       {backupVault && <div className="mobile-backup-restore">
-        <p>Backup found. Unlock it with the credential saved for this vault.</p>
+        <p>Encrypted backup selected. Enter the credential used when this backup was created.</p>
         <div className="mobile-backup-methods" role="group" aria-label="Backup unlock method">
           <button type="button" aria-pressed={unlockMethod === 'password'} onClick={() => { setUnlockMethod('password'); setError('') }}>Master password</button>
           <button type="button" aria-pressed={unlockMethod === 'recovery'} onClick={() => { setUnlockMethod('recovery'); setError('') }}>Recovery key</button>
         </div>
         {unlockMethod === 'password' ? <>
-          <label htmlFor="backup-password">Backup master password</label>
+          <label htmlFor="backup-password">Backup password</label>
           <input id="backup-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </> : <>
           <label htmlFor="backup-recovery-key">Backup recovery key</label>
           <input id="backup-recovery-key" type="password" autoComplete="off" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} />
         </>}
-        <button onClick={restoreBackup} disabled={busy || !hasCredential}>{busy ? 'Restoring…' : 'Unlock and restore backup'}</button>
+        <button onClick={restoreBackup} disabled={busy || !hasCredential}>{busy ? 'Restoring…' : 'Unlock and import backup'}</button>
       </div>}
       {message && <p className="mobile-backup-message" role="status">{message}</p>}
       {error && <p className="mobile-backup-error" role="alert">{error}</p>}
