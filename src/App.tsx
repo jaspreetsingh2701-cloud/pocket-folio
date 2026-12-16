@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DashboardPage } from './components/DashboardPage'
+import { InformationPage } from './components/InformationPage'
 import { Sidebar } from './components/Sidebar'
 import { Toast } from './components/Toast'
 import { TopBar } from './components/TopBar'
@@ -16,6 +17,9 @@ function App() {
     setMenuOpen(false)
   }
 
+  const isInformationPage = active === 'All information'
+    || ['Personal', 'Finance', 'Work', 'Identity', 'Documents'].includes(active)
+
   return (
     <div className="app-shell">
       <Sidebar active={active} isOpen={menuOpen} onNavigate={navigate} onNotify={notify} onClose={() => setMenuOpen(false)} />
@@ -23,7 +27,9 @@ function App() {
         <TopBar active={active} search={search} onSearchChange={setSearch} onOpenMenu={() => setMenuOpen(true)} onNotify={notify} />
         {active === 'Overview'
           ? <DashboardPage search={search} onNavigate={navigate} onNotify={notify} />
-          : <div className="page-content"><section className="panel placeholder-panel"><h1>{active}</h1><p>This area is part of the next UI milestone. Your dashboard is ready to explore.</p></section></div>}
+          : isInformationPage
+            ? <InformationPage key={active} search={search} activeCategory={active} onNotify={notify} />
+            : <div className="page-content"><section className="panel placeholder-panel"><h1>{active}</h1><p>This area is planned for a future UI milestone.</p></section></div>}
       </main>
       <Toast message={message} />
     </div>
