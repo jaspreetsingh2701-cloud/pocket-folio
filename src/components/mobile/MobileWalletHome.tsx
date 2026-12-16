@@ -1,5 +1,5 @@
 import { ArrowUpRight, Plus, Sparkles } from 'lucide-react'
-import { quickSets, type Wallet, type WalletField } from './mobileData'
+import { quickSets, wallets, type WalletField } from './mobileData'
 
 interface Props {
   selectedFields: WalletField[]
@@ -11,23 +11,17 @@ interface Props {
 }
 
 export function MobileWalletHome({ selectedFields, onOpen, onGrabSet, onNewForm, onCopy, onClear }: Props) {
-  const cards = [
-    { id: 'ID', tone: 'sky', owner: 'Aarav Sharma' },
-    { id: 'Work', tone: 'pink', owner: 'Aarav Sharma' },
-    { id: 'Pay', tone: 'yellow', owner: 'Aarav Sharma' },
-    { id: 'PF', tone: 'mint', owner: 'Aarav Sharma' },
-  ] as const
+  const cards = wallets
 
   return (
     <main className="mobile-content mobile-home">
       <div className="mobile-greeting"><span>YOUR PERSONAL VAULT</span><h1>Everything, in<br />its place.</h1><p>Your important details, always within reach.</p></div>
       <section className="wallet-stack" aria-label="Your wallets">
         {cards.map((card) => {
-          const wallet = { ...card, fields: [] } as unknown as Wallet
-          return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(wallet)}>
+          return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
             <span className="wallet-card-top"><strong>{card.id}</strong><span>Pull out <ArrowUpRight size={17} /></span></span>
             <span className="wallet-card-owner">{card.owner}</span>
-            <span className="wallet-card-hint">Your {card.id.toLowerCase()} details</span>
+            <span className="wallet-card-hint">{card.fields.length} saved details</span>
           </button>
         })}
       </section>
