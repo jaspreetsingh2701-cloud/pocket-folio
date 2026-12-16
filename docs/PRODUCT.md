@@ -2,98 +2,75 @@
 
 ## Vision
 
-Pocket Folio is a private pocket-sized information vault. A person stores information once, organizes it into categories, and reuses it when completing everyday forms or preparing personal and professional profiles.
+Pocket Folio is a private personal information vault. Store information once, organize it into categories, and reuse it for everyday forms and personal/professional profiles.
 
 **Product promise:** Store information once. Organize it anywhere. Reuse it whenever needed.
 
-## Target platforms
+## Platforms and delivery
 
-- Android
-- iOS
-- Web
+- Web application built with React and TypeScript.
+- Android application packaged from the shared web application using Capacitor and distributed through Google Play.
+- One repository and shared product codebase.
 
-The first release is local-only. Each installation owns its own vault. There is no automatic synchronization between devices.
+## Privacy and sync model
+
+Each installation has an encrypted local vault and works offline. Optional account-based synchronization lets the user's Web and Android installations share the same vault.
+
+Synchronization is end-to-end encrypted: clients encrypt before upload and decrypt after download. The service stores ciphertext and minimum metadata only; it must never receive plaintext vault content, master password, recovery key, KEK, or DEK.
+
+The master password unlocks the vault. A separate, randomly generated recovery key can restore access to the DEK and allow the user to set a new master password. The recovery key is shown once and must be stored safely offline. Losing both the master password and recovery key means permanent loss of vault access.
 
 ## Core user journeys
 
-1. Create a local vault and establish a master password.
-2. Optionally enable biometric unlock on a supported native device.
-3. Create or edit categories and fields.
-4. View, reveal, mask, search, and copy saved values.
-5. Create information sets that reference existing fields.
-6. Create form templates using existing vault fields and standalone questions.
-7. Attach documents and export selected information.
-8. Create and restore an encrypted backup.
+1. Create a local vault and set a master password.
+2. Save and confirm the generated recovery key.
+3. Optionally create an account and enable encrypted sync.
+4. Optionally enable device-local biometric unlock on supported Android devices.
+5. Create, edit, search, mask, reveal, and copy fields.
+6. Organize fields into categories and reusable information sets.
+7. Create form templates and attach documents.
+8. Export selected information and create/restore encrypted backups.
+9. Access the same vault on Web and Android after unlocking and synchronizing.
 
 ## Product modules
 
-### Vault
-The primary store for personal and professional information. Users can create, edit, search, reveal, mask, and copy field values.
-
-### Categories
-Organize fields into built-in or user-created categories. Suggested defaults: Identity, Personal, Contact, Work, Pay, PF, Education, Family.
+### Vault and categories
+Store personal and professional fields in built-in or user-created categories such as Identity, Personal, Contact, Work, Pay, PF, Education, and Family.
 
 ### Custom fields
-Users define fields with a label, type, validation, required state, sensitivity, help text, placeholder, display order, and visibility settings.
+Users define labels, types, validation, required state, sensitivity, help text, placeholders, display order, and visibility. Initial types: text, multiline, number, email, phone, date, currency, dropdown, checkbox, address, sensitive text, and document reference.
 
-Initial field types:
-- Text
-- Multiline text
-- Number
-- Email
-- Phone
-- Date
-- Currency
-- Dropdown
-- Checkbox
-- Address
-- Sensitive text
-- File/document reference
+### Information sets and form builder
+Sets are named collections of references to existing fields (for example KYC, Job Application, and PF Transfer). Templates combine existing vault-field references with standalone questions. Reuse field IDs; do not duplicate values.
 
-### Information sets
-Named collections of references to existing fields (for example KYC, Job Application, and PF Transfer). A field can appear in multiple sets without duplicating its value.
+### Documents and export
+Store attachments encrypted locally and in sync payloads. Support selected profile/PDF export and versioned encrypted backup. Backup restore must be tested before production use.
 
-### Form builder
-Reusable templates containing existing vault-field references and independent questions. Templates define presentation order, custom labels, required state, and validation.
-
-### Documents
-Locally stored encrypted attachments. The UI may associate documents with fields or records.
-
-### Export and backup
-Generate a selected one-page profile/PDF and encrypted backup. Backup restore must be tested before the app is considered suitable for storing important data.
-
-### Security
-Master password, optional native biometric unlock, lock lifecycle, inactivity timeout, key management, and safe recovery guidance.
+### Account and encrypted sync
+Account authentication authorizes access to ciphertext. It does not unlock the vault. Sync is optional, works across the user's devices, and must support offline edits, revision checks, deletion tombstones, and visible conflict resolution.
 
 ## MVP scope
 
-The first usable MVP includes:
-- Local vault initialization.
-- Master password unlock.
-- Optional biometric unlock on supported native platforms.
-- Built-in categories.
-- Field CRUD and custom fields.
-- Sensitive value masking/reveal.
-- Copy and search.
-- Reusable information sets.
-- Local persistence on mobile and web.
-- Security and database tests.
+- Responsive Web + Android application from one React/TypeScript codebase.
+- Local vault initialization, master-password unlock, and recovery-key generation/confirmation.
+- Built-in categories, field CRUD, custom fields, masking/reveal, copy, and search.
+- Encrypted local persistence on both platforms.
+- Basic encrypted backup/export and restore.
+- Account authentication and E2EE sync may follow the reliable local vault foundation; do not delay the core offline experience for sync.
 
-Form builder, document management, PDF export, and encrypted backup follow after the core vault is reliable.
+## Out of scope initially
 
-## Out of scope for initial release
-
-- Backend, account registration, and cloud storage.
-- Cross-device sync.
+- Server-side decryption or processing of vault content.
 - Automatic browser form detection/filling.
-- Third-party data sharing or analytics containing user information.
-- Multi-user/shared vaults.
+- Shared or multi-user vaults.
+- Social features or third-party data sharing.
+- Server-side password reset that bypasses the recovery key.
 
-## Product acceptance principles
+## Acceptance principles
 
-- No network connection is required to create, unlock, view, or edit the local vault.
-- Data survives application restarts and normal device/browser restarts.
-- Sensitive values are encrypted at rest.
-- The master password is never stored.
-- The same field can be reused in several sets/templates.
-- Users receive clear warnings about browser storage deletion and password recovery limits.
+- Create, unlock, view, and edit locally without internet.
+- Sensitive values are encrypted at rest and before upload.
+- Master password, recovery key, KEK, and DEK are never sent to the service.
+- Recovery works on a second device using the recovery key and authenticated encrypted vault data.
+- Concurrent edits are not silently lost.
+- Users understand browser storage loss, device compromise, and recovery limitations.
