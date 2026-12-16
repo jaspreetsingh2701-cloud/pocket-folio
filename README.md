@@ -20,6 +20,6 @@ React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (And
 - [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 ## Status
-Documentation and architecture decisions only; the application scaffold has not been created.
+UI-first React + TypeScript scaffold and dashboard prototype are in progress. Current dashboard uses mock data; persistence and security are not implemented.
 
 **Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.
