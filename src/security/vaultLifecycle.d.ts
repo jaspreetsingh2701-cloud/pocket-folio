@@ -22,7 +22,6 @@ export interface VaultSession {
 export interface PendingVaultSetup {
   recoveryKey: string
   vault: VaultDescriptor
-  session: VaultSession
 }
 
 export function createVaultSetup(password: string): Promise<PendingVaultSetup>
