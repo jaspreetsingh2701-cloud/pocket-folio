@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Pocket Folio",
+  "short_name": "Pocket Folio",
+  "description": "Your personal information, organised in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#25104b",
+  "theme_color": "#32136b",
+  "icons": [
+    {
+      "src": "/pocket-folio-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
