@@ -25,7 +25,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
         <div className="detail-top"><strong>{wallet.title}</strong><div><button className="detail-edit-card" onClick={onEditCard}>Edit card</button><button onClick={onBack}>Put back</button></div></div>
         <p className="detail-owner">{wallet.owner}</p>
         <p className="detail-prompt">Tap what you need</p>
-        <div className="detail-fields">{fields.map((field) => {
+        <div className="detail-fields">{fields.filter((field) => field.id !== 'member-id' || fields.find((item) => item.id === 'has-uan')?.value === 'Yes').map((field) => {
           const picked = selectedFields.includes(field.id)
           return <div key={field.id} className="detail-field-row">
             <button className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
