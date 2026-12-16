@@ -20,7 +20,9 @@ Use established cryptographic libraries; never implement custom primitives or re
 - Envelopes are versioned. Authentication failures fail closed with generic errors.
 - The crypto module is not yet connected to IndexedDB. Existing app records remain plaintext until the storage integration milestone is complete.
 - `src/security/passwordKdf.js` derives a password wrapping key with Argon2id v1.3 (64 MiB, 3 iterations, parallelism 1), a fresh 16-byte salt, and a 256-bit output. It wraps/unwraps the DEK using the existing authenticated AES-GCM envelope. The versioned password envelope records only KDF parameters and salt, never the password or derived key.
-- Password wrapping is a cryptographic primitive only. It is not yet connected to vault setup, unlock/lock UI, IndexedDB encryption, recovery flows, or native Android crypto. Do not store real sensitive information or describe this build as a secure vault.
+- `src/security/vaultLifecycle.js` now composes the password and recovery wrappers into pending setup, recovery-key confirmation, password unlock, recovery-based password replacement, and an in-memory lockable session. The descriptor must not be persisted until recovery-key confirmation succeeds.
+- The lifecycle module is not yet connected to the app UI or IndexedDB. Existing application records remain plaintext at rest. The session lock drops the module's reference to its `CryptoKey`; JavaScript cannot guarantee physical zeroization of all copies or revoke references already handed to callers.
+- No native Android crypto or encrypted export/import is included. Do not store real sensitive information or describe this build as a secure vault.
 
 ## Recovery
 Show the recovery key once in a human-storable format with typo detection. Require confirmation that it was saved offline.

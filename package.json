@@ -11,7 +11,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --test src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js"
+    "test": "node --test src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js src/security/vaultLifecycle.test.js"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
