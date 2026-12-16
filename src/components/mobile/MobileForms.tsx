@@ -1,28 +1,44 @@
 import { useState } from 'react'
-import { Check, Plus, Sparkles } from 'lucide-react'
-import { quickSets } from './mobileData'
+import { ArrowLeft, Check, Plus, X } from 'lucide-react'
+import type { FormTemplate, WalletField } from './mobileData'
 
-interface Props { onGrabSet: (name: string) => void; onNotify: (message: string) => void }
+interface Props { fields: WalletField[]; onNotify: (message: string) => void; onSave: (form: FormTemplate) => void; onBack: () => void }
 
-const customFields = ['Full name', 'PAN', 'Aadhaar', 'Mobile', 'Address', 'Company', 'Joining date', 'Previous company', 'Last working day', 'Total CTC', 'Basic per month', 'HRA per month', 'Previous CTC', 'UAN', 'Old member ID', 'New member ID', 'IFSC']
-
-export function MobileForms({ onGrabSet, onNotify }: Props) {
+export function MobileForms({ fields, onNotify, onSave, onBack }: Props) {
   const [name, setName] = useState('')
-  const [picked, setPicked] = useState<string[]>(['Full name', 'Mobile'])
+  const [picked, setPicked] = useState<string[]>(() => fields.filter((field) => ['Full name', 'Mobile'].includes(field.label)).map((field) => field.id))
   const [question, setQuestion] = useState('')
-  const toggle = (field: string) => setPicked((current) => current.includes(field) ? current.filter((item) => item !== field) : [...current, field])
+  const [answer, setAnswer] = useState('')
+  const [customQuestions, setCustomQuestions] = useState<WalletField[]>([])
+  const toggle = (fieldId: string) => setPicked((current) => current.includes(fieldId) ? current.filter((item) => item !== fieldId) : [...current, fieldId])
+  const addQuestion = () => {
+    if (!question.trim() || !answer.trim()) { onNotify('Enter a question and answer first'); return }
+    const id = globalThis.crypto?.randomUUID?.() ?? `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    setCustomQuestions((current) => [...current, { id, label: question.trim(), value: answer.trim() }])
+    setQuestion('')
+    setAnswer('')
+    onNotify('Question added to this form')
+  }
+  const saveForm = () => {
+    if (!name.trim()) { onNotify('Enter a form name'); return }
+    if (!picked.length && !customQuestions.length) { onNotify('Choose at least one field'); return }
+    const id = globalThis.crypto?.randomUUID?.() ?? `form-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    onSave({ id, name: name.trim(), fieldIds: picked, customFields: customQuestions })
+  }
   return (
     <main className="mobile-content forms-screen">
-      <div className="mobile-greeting"><span>MAKE IT REUSABLE</span><h1>Build your<br />form.</h1><p>Choose the details you need, once.</p></div>
       <section className="form-builder-card">
-        <label className="form-label">Form name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Visa application" /></label>
-        <div className="form-section-title">Tap the vault fields it needs <small>{picked.length} selected</small></div>
-        <div className="field-chip-grid">{customFields.map((field) => <button key={field} className={picked.includes(field) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field)}>{picked.includes(field) && <Check size={14} />}{field}</button>)}</div>
-        <label className="form-label custom-question">Add your own question<input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="e.g. Passport number" /></label>
-        <button className="add-question" onClick={() => { if (!question.trim()) { onNotify('Enter a question first'); return } onNotify(`“${question}” added to this draft`); setQuestion('') }}><Plus size={16} /> Add question</button>
-        <button className="save-form-button" onClick={() => onNotify(name.trim() && picked.length ? `${name} saved as a local UI draft` : 'Add a form name and at least one field')}>Save form <span>{picked.length} fields</span></button>
+        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><h1>Build your form</h1></div>
+        <label className="form-label form-name"><input aria-label="Form name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Form name, e.g. Visa application" /></label>
+        <div className="form-section-title">Tap the vault fields it needs</div>
+        <div className="field-chip-grid">{fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div>
+        <label className="form-label custom-question">Add your own question<input aria-label="Add your own question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Question, e.g. Passport number" /></label>
+        <label className="form-label answer-field"><span>Your answer</span><input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Your answer" /></label>
+        <button className="add-question" onClick={addQuestion}><Plus size={16} /> Add question</button>
+        {customQuestions.map((field) => <div className="custom-question-row" key={field.id}><span><strong>{field.label}</strong><small>{field.value}</small></span><button aria-label={`Remove ${field.label}`} onClick={() => setCustomQuestions((current) => current.filter((item) => item.id !== field.id))}><X size={15} /></button></div>)}
+        <div className="choose-fields-hint">Choose at least one field</div>
+        <button className="save-form-button" onClick={saveForm}>Save form <span>{picked.length + customQuestions.length} fields</span></button>
       </section>
-      <section className="saved-sets"><div className="section-heading"><Sparkles size={17} /><h2>Ready-made sets</h2></div><p>Start with a common request.</p>{quickSets.map((set) => <button key={set.name} onClick={() => onGrabSet(set.name)}>{set.name}<span>{set.fields.length} fields</span></button>)}</section>
     </main>
   )
 }

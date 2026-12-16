@@ -1,23 +1,72 @@
-import { useMemo, useState } from 'react'
-import { Check, FileText, Home, UserRound } from 'lucide-react'
-import { MobileWalletHome } from './MobileWalletHome'
-import { MobileWalletDetail } from './MobileWalletDetail'
+import { useEffect, useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
+import { MobileAllCards } from './MobileAllCards'
+import { MobileCardEditor } from './MobileCardEditor'
+import { MobileEmploymentHistory } from './MobileEmploymentHistory'
+import { MobileFieldEditor } from './MobileFieldEditor'
 import { MobileForms } from './MobileForms'
 import { MobileProfile } from './MobileProfile'
-import { quickSets, wallets, type Wallet, type WalletField } from './mobileData'
+import { MobileWalletDetail } from './MobileWalletDetail'
+import { MobileWalletHome } from './MobileWalletHome'
+import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 
-type MobileTab = 'Home' | 'Forms' | 'Profile'
+type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
+const storageKey = 'pocket-folio-cards-v2'
+const formsStorageKey = 'pocket-folio-forms-v1'
+
+function loadWallets(): Wallet[] {
+  try {
+    const saved = localStorage.getItem(storageKey)
+    if (saved) {
+      const parsed: unknown = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.fields))) return parsed as Wallet[]
+    }
+  } catch { /* Use the starter cards if local storage is unavailable. */ }
+  return wallets
+}
+
+function loadForms(): FormTemplate[] {
+  try {
+    const saved = localStorage.getItem(formsStorageKey)
+    if (saved) {
+      const parsed: unknown = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.fieldIds) && Array.isArray(item.customFields))) return parsed as FormTemplate[]
+    }
+  } catch { /* Start with no saved forms if local storage is unavailable. */ }
+  return []
+}
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() ?? `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
 
 export function MobileExperience() {
-  const [tab, setTab] = useState<MobileTab>('Home')
-  const [selectedWallet, setSelectedWallet] = useState<Wallet | null>(null)
+  const [screen, setScreen] = useState<Screen>('Home')
+  const [cards, setCards] = useState<Wallet[]>(loadWallets)
+  const [savedForms, setSavedForms] = useState<FormTemplate[]>(loadForms)
+  const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
+  const [returnToAllCards, setReturnToAllCards] = useState(false)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
+  const [selectedCustomFields, setSelectedCustomFields] = useState<WalletField[]>([])
   const [showProfile, setShowProfile] = useState(false)
+  const [editingCardId, setEditingCardId] = useState<string | null>(null)
+  const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
+  const [editingField, setEditingField] = useState<WalletField | null>(null)
   const [notice, setNotice] = useState('')
 
-  const allFields = useMemo(() => wallets.flatMap((wallet) => wallet.fields), [])
-  const pickedFields = allFields.filter((field) => selectedFields.includes(field.id))
+  const selectedWallet = cards.find((wallet) => wallet.id === selectedWalletId) ?? null
+  const allFields = useMemo(() => cards.flatMap((wallet) => wallet.fields), [cards])
+  const pickedFields = [...allFields.filter((field) => selectedFields.includes(field.id)), ...selectedCustomFields]
+  const employmentWallet = cards.find((wallet) => wallet.id === 'work')
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(cards)) } catch { /* Keep edits for this session when storage is unavailable. */ }
+  }, [cards])
+
+  useEffect(() => {
+    try { localStorage.setItem(formsStorageKey, JSON.stringify(savedForms)) } catch { /* Keep saved forms for this session when storage is unavailable. */ }
+  }, [savedForms])
 
   const notify = (message: string) => {
     setNotice(message)
@@ -31,10 +80,11 @@ export function MobileExperience() {
   }
 
   const copyFields = async (fields: WalletField[]) => {
-    const content = fields.map((field) => `${field.label}: ${field.value}`).join('\n')
+    const values = fields.map((field) => field.value).filter(Boolean)
+    const content = values.join('\n')
     try {
       await navigator.clipboard.writeText(content)
-      notify(`${fields.length} ${fields.length === 1 ? 'field' : 'fields'} copied`)
+      notify(`${values.length} ${values.length === 1 ? 'value' : 'values'} copied`)
     } catch {
       notify('Clipboard access is unavailable in this preview')
     }
@@ -43,43 +93,134 @@ export function MobileExperience() {
   const grabSet = (name: string) => {
     const set = quickSets.find((item) => item.name === name)
     if (!set) return
-    setSelectedFields(set.fields)
-    setTab('Home')
+    const availableIds = new Set(allFields.map((field) => field.id))
+    setSelectedFields(set.fields.filter((id) => availableIds.has(id)))
+    setSelectedCustomFields([])
+    setScreen('Home')
     notify(`${name} selected`)
   }
 
-  const closeDetail = () => setSelectedWallet(null)
+  const grabSavedForm = (form: FormTemplate) => {
+    const availableIds = new Set(allFields.map((field) => field.id))
+    setSelectedFields(form.fieldIds.filter((id) => availableIds.has(id)))
+    setSelectedCustomFields(form.customFields)
+    setScreen('Home')
+    notify(`${form.name} selected`)
+  }
+
+  const openWallet = (wallet: Wallet, fromAllCards = false) => {
+    setSelectedWalletId(wallet.id)
+    setReturnToAllCards(fromAllCards)
+    setScreen('WalletDetail')
+  }
+
+  const goHome = () => {
+    setScreen('Home')
+    setSelectedWalletId(null)
+    setEditingCardId(null)
+    setEditingField(null)
+    setShowProfile(false)
+  }
+
+  const returnFromDetail = () => {
+    setScreen(returnToAllCards ? 'AllCards' : 'Home')
+    setSelectedWalletId(null)
+  }
+
+  const saveCard = (title: string, tone: string) => {
+    if (editingCardId) {
+      setCards((current) => current.map((wallet) => wallet.id === editingCardId ? { ...wallet, title, tone } : wallet))
+      setSelectedWalletId(editingCardId)
+      setScreen('WalletDetail')
+      setEditingCardId(null)
+      return
+    }
+    const id = makeId()
+    setCards((current) => [...current, { id, title, owner: cards[0]?.owner ?? '', tone, fields: [] }])
+    setSelectedWalletId(id)
+    setReturnToAllCards(cardEditorReturnScreen === 'AllCards')
+    setScreen('WalletDetail')
+  }
+
+  const saveField = (label: string, value: string) => {
+    if (!selectedWalletId) return
+    const fieldId = editingField?.id ?? makeId()
+    setCards((current) => current.map((wallet) => {
+      if (wallet.id !== selectedWalletId) return wallet
+      const field: WalletField = { id: fieldId, label, value, sensitive: editingField?.sensitive }
+      return editingField
+        ? { ...wallet, fields: wallet.fields.map((item) => item.id === fieldId ? field : item) }
+        : { ...wallet, fields: [...wallet.fields, field] }
+    }))
+    setEditingField(null)
+    setScreen('WalletDetail')
+  }
+
+  const saveForm = (form: FormTemplate) => {
+    setSavedForms((current) => [...current, form])
+    setScreen('Home')
+    notify(`${form.name} saved`)
+  }
+
+  const clearPickedFields = () => {
+    setSelectedFields([])
+    setSelectedCustomFields([])
+  }
+
+  const openCardEditor = (wallet?: Wallet) => {
+    setCardEditorReturnScreen(wallet ? 'WalletDetail' : screen)
+    setEditingCardId(wallet?.id ?? null)
+    setScreen('CardEditor')
+  }
+
+  const openFieldEditor = (field?: WalletField) => {
+    setEditingField(field ?? null)
+    setScreen('FieldEditor')
+  }
+
+  const openEmploymentHistory = () => {
+    setShowProfile(false)
+    setSelectedWalletId('work')
+    setScreen('EmploymentHistory')
+  }
+
+  const openProfile = () => {
+    setSelectedWalletId(null)
+    setShowProfile(true)
+  }
+
+  const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
 
   return (
     <div className="mobile-experience">
-      <div className="mobile-shell">
-        <header className="mobile-header">
-          <button className="mobile-wordmark" onClick={() => { setTab('Home'); closeDetail() }} aria-label="Pocket Folio home">
-            <span className="mobile-brand-mark"><i /><i /><i /><i /></span>
-            <span>Pocket <b>Folio</b></span>
+      <div className={`mobile-shell${showProfile ? ' profile-mode' : ''}`}>
+        <header className={`mobile-header${showProfile ? ' profile-open' : ''}`}>
+          <button className="mobile-wordmark" onClick={goHome} aria-label="Go to wallet home">
+            <span>{showProfile ? 'One-page profile' : 'Jaspreet’s pocket'}</span>
           </button>
-          <button className="mobile-all-in-one" onClick={() => setShowProfile(true)}>All in one</button>
+          {showProfile
+            ? <button className="mobile-all-in-one profile-close" onClick={() => setShowProfile(false)}>Close</button>
+            : <button className="mobile-all-in-one" onClick={openProfile}>All in one</button>}
         </header>
 
-        {selectedWallet ? (
-          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} onToggle={toggleField} onBack={closeDetail} onCopy={() => copyFields(selectedWallet.fields.filter((field) => selectedFields.includes(field.id)))} />
-        ) : showProfile ? (
-          <MobileProfile fields={allFields} onClose={() => setShowProfile(false)} onCopy={() => copyFields(allFields)} />
-        ) : tab === 'Home' ? (
-          <MobileWalletHome selectedFields={pickedFields} onOpen={setSelectedWallet} onGrabSet={grabSet} onNewForm={() => setTab('Forms')} onCopy={() => copyFields(pickedFields)} onClear={() => setSelectedFields([])} />
-        ) : tab === 'Forms' ? (
-          <MobileForms onGrabSet={grabSet} onNotify={notify} />
+        {showProfile ? (
+          <MobileProfile fields={allFields} onCopy={() => copyFields(allFields)} onViewEmploymentHistory={openEmploymentHistory} />
+        ) : screen === 'WalletDetail' && selectedWallet ? (
+          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} />
+        ) : screen === 'EmploymentHistory' ? (
+          <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} />
+        ) : screen === 'CardEditor' ? (
+          <MobileCardEditor wallet={editingWallet} owner={cards[0]?.owner ?? 'Your name'} onSave={saveCard} onCancel={() => { setScreen(editingCardId ? 'WalletDetail' : cardEditorReturnScreen); setEditingCardId(null) }} />
+        ) : screen === 'FieldEditor' ? (
+          <MobileFieldEditor field={editingField ?? undefined} onSave={saveField} onCancel={() => setScreen('WalletDetail')} />
+        ) : screen === 'AllCards' ? (
+          <MobileAllCards cards={cards} onOpen={(wallet) => openWallet(wallet, true)} onAdd={() => openCardEditor()} />
+        ) : screen === 'Forms' ? (
+          <MobileForms fields={allFields} onNotify={notify} onSave={saveForm} onBack={() => setScreen('Home')} />
         ) : (
-          <MobileProfile fields={allFields} onClose={() => setTab('Home')} onCopy={() => copyFields(allFields)} />
+          <MobileWalletHome cards={cards} savedForms={savedForms} selectedFields={pickedFields} onOpen={openWallet} onGrabSet={grabSet} onGrabSavedForm={grabSavedForm} onNewForm={() => setScreen('Forms')} onShowAllCards={() => setScreen('AllCards')} onAddCard={() => openCardEditor()} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} />
         )}
 
-        {!selectedWallet && !showProfile && (
-          <nav className="mobile-tabbar" aria-label="Main navigation">
-            <button className={tab === 'Home' ? 'active' : ''} onClick={() => setTab('Home')}><Home size={19} /><span>Home</span></button>
-            <button className={tab === 'Forms' ? 'active' : ''} onClick={() => setTab('Forms')}><FileText size={19} /><span>Forms</span></button>
-            <button className={tab === 'Profile' ? 'active' : ''} onClick={() => setTab('Profile')}><UserRound size={19} /><span>Profile</span></button>
-          </nav>
-        )}
         {notice && <div className="mobile-toast" role="status"><Check size={16} />{notice}</div>}
       </div>
     </div>
