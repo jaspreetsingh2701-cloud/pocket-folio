@@ -24,12 +24,13 @@ test('creates a pending vault and requires recovery-key confirmation', async () 
 
 test('unlocks with the password and locks the in-memory session', async () => {
   const setup = await createVaultSetup('master password')
+  const confirmed = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
   const unlocked = await unlockVault(setup.vault, 'master password')
   const record = await encryptJson({ value: 'test' }, unlocked.getDataKey(), {
     vaultId: setup.vault.id,
     recordId: 'record-1',
   })
-  assert.deepEqual(await decryptJson(record, setup.session.getDataKey()), { value: 'test' })
+  assert.deepEqual(await decryptJson(record, confirmed.session.getDataKey()), { value: 'test' })
   unlocked.lock()
   assert.equal(unlocked.isUnlocked, false)
   assert.throws(() => unlocked.getDataKey(), /Vault is locked/)
@@ -46,6 +47,7 @@ test('rejects a wrong password and malformed vault metadata', async () => {
 
 test('recovers with the recovery key and replaces only password access', async () => {
   const setup = await createVaultSetup('old password')
+  const confirmed = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
   const recovered = await recoverVaultWithNewPassword(
     setup.vault,
     setup.recoveryKey,
