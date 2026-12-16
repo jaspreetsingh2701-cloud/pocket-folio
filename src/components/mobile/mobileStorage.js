@@ -82,7 +82,7 @@ export function loadProfileName(storage) {
 }
 
 export function saveProfileName(storage, name) {
-  const cleanedName = typeof name === 'string' ? name.trim().replace(/\\s+/g, ' ').slice(0, 40) : ''
+  const cleanedName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 40) : ''
   if (!cleanedName) return false
   try {
     storage?.setItem(PROFILE_NAME_KEY, cleanedName)
