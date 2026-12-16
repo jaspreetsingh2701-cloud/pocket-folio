@@ -396,3 +396,8 @@
 .all-cards-hint{margin:0 0 12px;color:#e1d7f2;font-size:11px;line-height:1.5}
 .all-card-row-wrap{position:relative;display:flex;align-items:center;gap:8px}.all-card-row-wrap.is-dragging{opacity:.45}.all-card-row-wrap .all-card-row{flex:1;min-width:0}
 .card-drag-handle{display:grid;place-items:center;width:34px;height:44px;color:#e5dcf3;cursor:grab;touch-action:none}
+
+/* Custom field editor controls */
+.field-editor-screen .form-label select,.field-editor-screen .form-label textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid #e3d9f0;border-radius:14px;background:#fff;color:#211044;font:inherit;font-size:13px;outline-offset:2px}
+.field-editor-screen .form-label textarea{min-height:88px;resize:vertical;line-height:1.45}
+.field-editor-screen .field-value-input input[type="checkbox"]{width:22px;height:22px;min-height:22px;accent-color:#5b32a6}
