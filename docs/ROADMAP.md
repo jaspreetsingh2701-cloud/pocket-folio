@@ -39,7 +39,7 @@
 - [ ] Selected one-page profile preview and PDF export.
 - [ ] Large-file handling and storage quota errors.
 
-**Exit criteria:** documents remain encrypted at rest and in sync payloads; selected profile export works.
+**Exit criteria:** documents remain encrypted at rest and in backup files; selected profile export works.
 
 ## M5 — Quality and release
 - [ ] Unit, component, integration, security, and end-to-end suites.
