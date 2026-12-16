@@ -39,7 +39,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
           </div>
         })}</div>
         <div className="detail-management-actions">
-          {wallet.id !== 'id' && wallet.id !== 'pay' && wallet.id !== 'pf' && wallet.id !== 'work' && <button onClick={onAddField}><Plus size={15} /> Add value</button>}
+          <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
           {wallet.id === 'work' && !isSubcard && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
         </div>
       </div>
