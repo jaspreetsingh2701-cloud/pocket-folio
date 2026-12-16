@@ -14,9 +14,7 @@ Pocket Folio is a private personal information vault. Store information once, or
 
 ## Privacy and sync model
 
-Each installation has an encrypted local vault and works offline. Optional account-based synchronization lets the user's Web and Android installations share the same vault.
-
-Synchronization is end-to-end encrypted: clients encrypt before upload and decrypt after download. The service stores ciphertext and minimum metadata only; it must never receive plaintext vault content, master password, recovery key, KEK, or DEK.
+Each installation has an encrypted local vault and works offline. There is no cloud account, backend, or automatic synchronization in the initial release. Users move data between installations using a portable encrypted export file and import it on the destination device.
 
 The master password unlocks the vault. A separate, randomly generated recovery key can restore access to the DEK and allow the user to set a new master password. The recovery key is shown once and must be stored safely offline. Losing both the master password and recovery key means permanent loss of vault access.
 
@@ -24,13 +22,11 @@ The master password unlocks the vault. A separate, randomly generated recovery k
 
 1. Create a local vault and set a master password.
 2. Save and confirm the generated recovery key.
-3. Optionally create an account and enable encrypted sync.
-4. Optionally enable device-local biometric unlock on supported Android devices.
-5. Create, edit, search, mask, reveal, and copy fields.
-6. Organize fields into categories and reusable information sets.
-7. Create form templates and attach documents.
-8. Export selected information and create/restore encrypted backups.
-9. Access the same vault on Web and Android after unlocking and synchronizing.
+3. Optionally enable device-local biometric unlock on supported Android devices.
+4. Create, edit, search, mask, reveal, and copy fields.
+5. Organize fields into categories and reusable information sets.
+6. Create form templates and attach documents.
+7. Export the vault to an encrypted backup file and import it on another installation.
 
 ## Product modules
 
@@ -46,8 +42,9 @@ Sets are named collections of references to existing fields (for example KYC, Jo
 ### Documents and export
 Store attachments encrypted locally and in sync payloads. Support selected profile/PDF export and versioned encrypted backup. Backup restore must be tested before production use.
 
-### Account and encrypted sync
-Account authentication authorizes access to ciphertext. It does not unlock the vault. Sync is optional, works across the user's devices, and must support offline edits, revision checks, deletion tombstones, and visible conflict resolution.
+### Encrypted portability
+Export creates a versioned encrypted vault file. Import validates its format and integrity before restoring. The user must authenticate the backup with the master password or recovery key. Import must never silently overwrite an existing vault.
+
 
 ## MVP scope
 
@@ -56,7 +53,7 @@ Account authentication authorizes access to ciphertext. It does not unlock the v
 - Built-in categories, field CRUD, custom fields, masking/reveal, copy, and search.
 - Encrypted local persistence on both platforms.
 - Basic encrypted backup/export and restore.
-- Account authentication and E2EE sync may follow the reliable local vault foundation; do not delay the core offline experience for sync.
+- No cloud account or sync in the initial release.
 
 ## Out of scope initially
 
@@ -69,8 +66,8 @@ Account authentication authorizes access to ciphertext. It does not unlock the v
 ## Acceptance principles
 
 - Create, unlock, view, and edit locally without internet.
-- Sensitive values are encrypted at rest and before upload.
-- Master password, recovery key, KEK, and DEK are never sent to the service.
-- Recovery works on a second device using the recovery key and authenticated encrypted vault data.
-- Concurrent edits are not silently lost.
+- Sensitive values are encrypted before local persistence and inside exported backups.
+- Master password, recovery key, KEK, and plaintext DEK never leave the client.
+- Recovery works on a second device using the recovery key and an encrypted export.
+- Import validates the backup and never silently overwrites an existing vault.
 - Users understand browser storage loss, device compromise, and recovery limitations.
