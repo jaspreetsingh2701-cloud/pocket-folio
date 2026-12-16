@@ -13,11 +13,9 @@ interface Props {
   onEditField: (field: WalletField) => void
   onAddField: () => void
   onViewEmploymentHistory: () => void
-  onDeleteCard?: () => void
-  onDeleteField?: (field: WalletField) => void
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory, onDeleteCard, onDeleteField }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
