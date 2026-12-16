@@ -14,7 +14,7 @@ test('creates a pending vault and requires recovery-key confirmation', async () 
   assert.equal(setup.vault.passwordEnvelope.kind, 'password')
   assert.equal(setup.vault.recovery.wrappedKey.kind, 'recovery')
   await assert.rejects(
-    confirmVaultRecoveryKey(setup, 'incorrect recovery key'),
+    confirmVaultRecoveryKey(setup, 'A'.repeat(43)),
     /Unable to unlock vault/,
   )
   const confirmed = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
@@ -55,7 +55,7 @@ test('recovers with the recovery key and replaces only password access', async (
   )
   await assert.rejects(unlockVault(recovered.vault, 'old password'), /Unable to unlock vault/)
   const unlocked = await unlockVault(recovered.vault, 'new password')
-  const record = await encryptJson({ preserved: true }, setup.session.getDataKey(), {
+  const record = await encryptJson({ preserved: true }, confirmed.session.getDataKey(), {
     vaultId: setup.vault.id,
     recordId: 'record-2',
   })
