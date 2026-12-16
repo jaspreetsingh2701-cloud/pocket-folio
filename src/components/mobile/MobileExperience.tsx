@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import { Check } from 'lucide-react'
@@ -47,6 +47,7 @@ export function MobileExperience() {
   const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
   const [editingField, setEditingField] = useState<WalletField | null>(null)
   const [notice, setNotice] = useState('')
+  const lockInProgressRef = useRef(false)
 
   const selectedWallet = cards.find((wallet) => wallet.id === selectedWalletId) ?? null
   const allFields = useMemo(() => cards.flatMap((wallet) => wallet.fields), [cards])
@@ -234,8 +235,9 @@ export function MobileExperience() {
     setScreen('EmploymentHistory')
   }
 
-  const lockVault = async () => {
-    if (!vaultSession || !vault) return
+  const lockVault = useCallback(async () => {
+    if (!vaultSession || !vault || lockInProgressRef.current) return
+    lockInProgressRef.current = true
     try {
       await saveEncryptedAppData({ wallets: cards, forms: savedForms, profileName }, vaultSession)
       await saveVaultDescriptor(vault, vaultSession)
@@ -253,8 +255,37 @@ export function MobileExperience() {
     } catch (error) {
       console.error('Pocket Folio could not save before locking the vault.', error)
       setVaultError('The vault could not be locked because the latest changes could not be saved. It remains open.')
+    } finally {
+      lockInProgressRef.current = false
     }
-  }
+  }, [vaultSession, vault, cards, savedForms, profileName])
+
+  useEffect(() => {
+    if (!vaultSession || !storageReady) return
+    const inactivityMs = 5 * 60 * 1000
+    let timeoutId: number | undefined
+    const scheduleLock = () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+      timeoutId = window.setTimeout(() => { void lockVault() }, inactivityMs)
+    }
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+        void lockVault()
+      } else {
+        scheduleLock()
+      }
+    }
+    const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'mousemove']
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, scheduleLock, { passive: true }))
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    scheduleLock()
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, scheduleLock))
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [vaultSession, storageReady, lockVault])
 
   const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
     const data = await loadEncryptedAppData(session)
