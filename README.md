@@ -20,6 +20,6 @@ React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (And
 - [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 ## Status
-UI-first React + TypeScript scaffold and dashboard prototype are in progress. Current dashboard uses mock data; persistence and security are not implemented.
+The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup serialization, validation, and transactional restore APIs are implemented; user-facing backup controls and native Android storage are still pending.
 
 **Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.
