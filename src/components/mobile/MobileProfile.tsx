@@ -4,7 +4,7 @@ import { MobileBackup } from './MobileBackup'
 import { Eye, EyeOff } from 'lucide-react'
 import type { WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void }
+interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'pan', 'aadhaar', 'mobile', 'address'] },
@@ -13,7 +13,7 @@ const groups = [
   { title: 'PF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ fields, session, onRestore, onViewEmploymentHistory }: Props) {
+export function MobileProfile({ fields, session, onRestore, onViewEmploymentHistory, onLock }: Props) {
   const [revealed, setRevealed] = useState(false)
   return (
     <main className="mobile-content profile-screen">
@@ -25,6 +25,7 @@ export function MobileProfile({ fields, session, onRestore, onViewEmploymentHist
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
       <MobileBackup session={session} onRestored={onRestore} />
+      <button className="profile-lock-button" onClick={onLock}>Lock vault</button>
     </main>
   )
 }

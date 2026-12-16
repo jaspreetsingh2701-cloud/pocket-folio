@@ -216,6 +216,28 @@ export function MobileExperience() {
     setScreen('EmploymentHistory')
   }
 
+  const lockVault = async () => {
+    if (!vaultSession || !vault) return
+    try {
+      await saveEncryptedAppData({ wallets: cards, forms: savedForms, profileName }, vaultSession)
+      await saveVaultDescriptor(vault, vaultSession)
+      vaultSession.lock()
+      setVaultSession(null)
+      setStorageReady(false)
+      setCards([])
+      setSavedForms([])
+      setProfileName('')
+      setSelectedFields([])
+      setSelectedCustomFields([])
+      setSelectedWalletId(null)
+      setShowProfile(false)
+      setNotice('')
+    } catch (error) {
+      console.error('Pocket Folio could not save before locking the vault.', error)
+      setVaultError('The vault could not be locked because the latest changes could not be saved. It remains open.')
+    }
+  }
+
   const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
     const data = await loadEncryptedAppData(session)
     setCards(data.wallets)
@@ -251,7 +273,7 @@ export function MobileExperience() {
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} />
+          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'EmploymentHistory' ? (
