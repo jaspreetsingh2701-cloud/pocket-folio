@@ -12,6 +12,7 @@ import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import { loadForms, loadProfileName, loadWallets, saveForms, saveProfileName, saveWallets } from './mobileStorage'
+import { loadAppData, saveAppData } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
 function getLocalStorage(): Storage | undefined {
@@ -28,6 +29,7 @@ function makeId() {
 
 export function MobileExperience() {
   const [profileName, setProfileName] = useState(() => loadProfileName(getLocalStorage()))
+  const [storageReady, setStorageReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
   const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
@@ -47,12 +49,31 @@ export function MobileExperience() {
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
   useEffect(() => {
-    saveWallets(getLocalStorage(), cards)
-  }, [cards])
+    let active = true
+    loadAppData({ storage: getLocalStorage(), defaultWallets: wallets })
+      .then((data) => {
+        if (!active) return
+        setCards(data.wallets)
+        setSavedForms(data.forms)
+        setProfileName(data.profileName)
+        setStorageReady(true)
+      })
+      .catch((error: unknown) => {
+        console.error('Pocket Folio could not open local IndexedDB storage.', error)
+        if (active) setStorageReady(true)
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
-    saveForms(getLocalStorage(), savedForms)
-  }, [savedForms])
+    if (!storageReady) return
+    saveAppData({ wallets: cards, forms: savedForms, profileName }).catch((error: unknown) => {
+      console.error('Pocket Folio could not persist local data.', error)
+      saveWallets(getLocalStorage(), cards)
+      saveForms(getLocalStorage(), savedForms)
+      if (profileName) saveProfileName(getLocalStorage(), profileName)
+    })
+  }, [cards, savedForms, profileName, storageReady])
 
   const completeWelcome = (name: string) => {
     setProfileName(name)
