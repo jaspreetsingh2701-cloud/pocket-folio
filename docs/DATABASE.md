@@ -85,7 +85,7 @@ erDiagram
   }
 ```
 
-This is a logical model, not a final Drift schema. Exact columns, indices, constraints, and ciphertext envelope depend on implementation choices.
+This is a logical model, not a final SQLite schema. Exact columns, indices, constraints, and ciphertext envelope depend on implementation choices.
 
 ## Tables
 
