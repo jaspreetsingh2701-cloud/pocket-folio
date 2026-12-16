@@ -7,10 +7,10 @@ import type { WalletField } from './mobileData'
 interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
 
 const groups = [
-  { title: 'ID', ids: ['full-name', 'pan', 'aadhaar', 'mobile', 'address'] },
-  { title: 'Work', ids: ['company', 'joining-date', 'member-id'] },
-  { title: 'Pay', ids: ['ctc', 'basic', 'hra', 'previous-ctc', 'ifsc'] },
-  { title: 'PF', ids: ['uan'] },
+  { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
+  { title: 'Work', ids: ['company', 'current-employer', 'joining-date', 'exit-date', 'work-location', 'work-address', 'has-uan', 'member-id', 'designation-on-exit', 'last-drawn-salary'] },
+  { title: 'Pay', ids: ['ctc', 'fixed', 'variable'] },
+  { title: 'EPF', ids: ['uan'] },
 ]
 
 export function MobileProfile({ fields, session, onRestore, onViewEmploymentHistory, onLock }: Props) {
@@ -20,6 +20,7 @@ export function MobileProfile({ fields, session, onRestore, onViewEmploymentHist
       {groups.map((group) => <section className="profile-group" key={group.title}><h2>{group.title}</h2><div className="profile-fields">{group.ids.map((id) => {
         const field = fields.find((item) => item.id === id)
         if (!field) return null
+        if (field.id === 'member-id' && fields.find((item) => item.id === 'has-uan')?.value !== 'Yes') return null
         const value = field.sensitive && !revealed ? field.value.replace(/\S(?=.{4})/g, '•') : field.value
         return <div className="profile-field" key={field.id}><small>{field.label}</small><strong>{value}</strong></div>
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}

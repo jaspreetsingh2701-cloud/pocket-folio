@@ -11,7 +11,7 @@ import { MobileProfile } from './MobileProfile'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWelcome } from './MobileWelcome'
-import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
@@ -184,24 +184,6 @@ export function MobileExperience() {
     setScreen('WalletDetail')
   }
 
-  const deleteCard = (wallet: Wallet) => {
-    if (!window.confirm(`Delete the “${wallet.title}” card and all its saved values? This cannot be undone.`)) return
-    setCards((current) => current.filter((item) => item.id !== wallet.id))
-    setSelectedFields((current) => current.filter((id) => !wallet.fields.some((field) => field.id === id)))
-    setSelectedWalletId(null)
-    setScreen('Home')
-    notify(`${wallet.title} card deleted`)
-  }
-
-  const deleteField = (field: WalletField) => {
-    if (!selectedWalletId || !window.confirm(`Delete “${field.label}”? This cannot be undone.`)) return
-    setCards((current) => current.map((wallet) => wallet.id !== selectedWalletId
-      ? wallet
-      : { ...wallet, fields: wallet.fields.filter((item) => item.id !== field.id) }))
-    setSelectedFields((current) => current.filter((id) => id !== field.id))
-    notify(`${field.label} deleted`)
-  }
-
   const saveField = (label: string, value: string) => {
     if (!selectedWalletId) return
     const fieldId = editingField?.id ?? makeId()
@@ -214,6 +196,13 @@ export function MobileExperience() {
     }))
     setEditingField(null)
     setScreen('WalletDetail')
+  }
+
+  const addEmploymentRecord = (record: EmploymentRecord) => {
+    setCards((current) => current.map((wallet) => wallet.id === 'work'
+      ? { ...wallet, employmentHistory: [...(wallet.employmentHistory ?? []), record] }
+      : wallet))
+    notify('Employment details added')
   }
 
   const saveForm = (form: FormTemplate) => {
@@ -341,9 +330,9 @@ export function MobileExperience() {
         {showProfile ? (
           <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
-          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} onDeleteCard={() => deleteCard(selectedWallet)} onDeleteField={deleteField} />
+          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} />
         ) : screen === 'EmploymentHistory' ? (
-          <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} />
+          <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} onAdd={addEmploymentRecord} />
         ) : screen === 'CardEditor' ? (
           <MobileCardEditor wallet={editingWallet} owner={cards[0]?.owner ?? 'Your name'} onSave={saveCard} onCancel={() => { setScreen(editingCardId ? 'WalletDetail' : cardEditorReturnScreen); setEditingCardId(null) }} />
         ) : screen === 'FieldEditor' ? (
