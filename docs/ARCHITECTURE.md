@@ -16,16 +16,14 @@ React UI (Web / Capacitor Android)
 Feature state and use cases
    |
 Repositories and platform adapters
+   |
+Local encrypted vault
    |-----------------------------|
-Local encrypted vault        Sync client
-   |                             |
-IndexedDB (Web)             HTTPS API
-Capacitor SQLite (Android)       |
-   |                        Sync service
-   |                             |
-Web Crypto / crypto library   Auth + ciphertext storage
-   |                             |
-Local key protection        Encrypted blobs only
+IndexedDB (Web)       Capacitor SQLite (Android)
+   |
+Web Crypto / reviewed crypto library
+   |
+Encrypted export / import file
 ```
 
 UI components must not issue storage queries or implement cryptographic operations. Feature code uses repository interfaces. The sync service must never receive plaintext vault data or usable encryption keys.
@@ -38,7 +36,7 @@ UI components must not issue storage queries or implement cryptographic operatio
 - IndexedDB (via Dexie) for Web persistence.
 - Android app-private SQLite, encrypted with SQLCipher through a reviewed Capacitor-compatible integration.
 - Web Crypto API for browser cryptographic primitives, with a reviewed Argon2id implementation/library where needed.
-- Supabase is the preferred initial backend candidate for account authentication, Postgres metadata, and ciphertext storage; it is not trusted with plaintext or encryption keys.
+- No backend or cloud dependency in the initial release. Cross-device transfer uses encrypted export/import.
 
 Keep the dependency set small. Confirm package maintenance, platform support, and exact versions before implementation.
 
@@ -73,7 +71,7 @@ src/
     form-builder/
     documents/
     settings/
-    sync/
+    backup/
   lib/
     crypto/
     recovery/
@@ -109,24 +107,17 @@ The recovery key is generated client-side once and shown for the user to save of
 
 On recovery, the client unwraps the DEK locally, verifies it, and allows the user to set a new master password by creating a new password wrapper. Account authentication recovery is separate from vault recovery. Losing both master password and recovery key means permanent loss of access.
 
-## Synchronization protocol
+## Encrypted export and import
 
-Sync is optional and additive; local use remains available offline.
+Export serializes the vault into a versioned portable format and encrypts the complete payload before writing the file. Include encrypted records, attachments, required wrapped-key envelopes, schema/format versions, and integrity metadata. Never include plaintext passwords, recovery secrets, KEKs, or DEKs.
 
-1. Client encrypts changed records and attachments before upload.
-2. Client uploads ciphertext, opaque IDs, key/format versions, and revision metadata over HTTPS.
-3. Service authenticates the account and authorizes access to that account's vault; it stores and returns ciphertext only.
-4. Other clients download changes and decrypt locally after vault unlock.
-5. Clients track per-record revisions and deletion tombstones.
-6. Concurrent edits to the same record are surfaced for resolution or preserved as recoverable versions. Never silently overwrite personal data.
+Import validates the file format, authenticates/decrypts locally using the master password or recovery key, and validates the complete payload before changing local storage. Restore transactionally; require explicit user choice before replacing an existing vault. Preserve stable IDs and relationships. Keep format migrations versioned and tested.
 
-Use optimistic concurrency (expected revision / ETag or equivalent). Make upload/download operations idempotent. Minimize server-visible metadata. A server-side account reset must not reset or replace vault encryption keys.
-
-## Storage and sync boundaries
+## Storage boundaries
 
 Web local persistence uses IndexedDB through a small adapter. Android uses app-private SQLite with SQLCipher. Keep repositories independent of the concrete storage engine.
 
-Cloud persistence contains account identifiers, opaque vault/record identifiers, ciphertext envelopes, wrapped DEK envelopes, and minimum version/revision metadata. No plaintext labels, values, filenames, document content, master password, recovery key, KEK, or DEK may be sent.
+The encrypted export file is the only supported cross-device transfer mechanism in the initial release. The user chooses how to transfer it; Pocket Folio does not upload it.
 
 ## Lock lifecycle
 
