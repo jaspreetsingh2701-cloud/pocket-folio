@@ -64,7 +64,10 @@ function readLegacy(storage, key, fallback, validate) {
 function isWallet(value) {
   const validFields = (fields) => Array.isArray(fields) && fields.every((field) =>
     field && typeof field.id === 'string' && typeof field.label === 'string'
-      && typeof field.value === 'string')
+      && typeof field.value === 'string'
+      && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number'].includes(field.type))
+      && (field.options === undefined || (Array.isArray(field.options)
+        && field.options.every((option) => typeof option === 'string'))))
   const validSubcards = value?.subcards === undefined || (Array.isArray(value.subcards)
     && value.subcards.every((card) => card && typeof card.id === 'string'
       && typeof card.title === 'string' && typeof card.owner === 'string'
