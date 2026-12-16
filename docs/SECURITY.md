@@ -40,7 +40,7 @@ Recovery flow:
 5. Recovery wrapper remains valid unless the user explicitly rotates the recovery key.
 6. Clear recovery secret and temporary key material from application memory as soon as practical.
 
-A recovery key restores cryptographic access; it does not authenticate the cloud account. Account access recovery and vault decryption recovery are separate. If both the master password and recovery key are lost, the vault is unrecoverable. Do not offer a server-side password reset that implies otherwise.
+A recovery key restores cryptographic access to a vault backup. It is independent of any device or operating-system account credentials. If both the master password and recovery key are lost, the vault is unrecoverable. Do not offer a server-side password reset that implies otherwise.
 
 Recovery-key rotation must create and verify a new wrapper before replacing the old one. Explain that anyone possessing the recovery key may be able to recover the vault.
 
