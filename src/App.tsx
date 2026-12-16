@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Archive, ArrowDownToLine, ArrowRight, Bell, BriefcaseBusiness, Check,
-  ChevronDown, CircleHelp, Command, CreditCard, FileText, Fingerprint,
+  ChevronDown, CircleHelp, Command, FileText, Fingerprint,
   FolderClosed, Grid2X2, LayoutDashboard, LockKeyhole, Menu, MoreHorizontal,
   Plus, Search, Settings2, ShieldCheck, Sparkles, UserRound, Wallet, X,
 } from 'lucide-react'
