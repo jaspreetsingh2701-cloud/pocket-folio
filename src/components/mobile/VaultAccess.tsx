@@ -1,0 +1,115 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
+import { loadVaultDescriptor } from './mobileDatabase'
+
+interface Props {
+  onUnlocked: (vault: VaultDescriptor, session: VaultSession, isNewVault: boolean) => void
+}
+
+type Stage = 'loading' | 'create' | 'confirm-recovery' | 'unlock' | 'recover'
+
+export function VaultAccess({ onUnlocked }: Props) {
+  const [stage, setStage] = useState<Stage>('loading')
+  const [vault, setVault] = useState<VaultDescriptor | null>(null)
+  const [setup, setSetup] = useState<PendingVaultSetup | null>(null)
+  const [password, setPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [recoveryKey, setRecoveryKey] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    loadVaultDescriptor().then((saved) => {
+      if (!active) return
+      setVault(saved)
+      setStage(saved ? 'unlock' : 'create')
+    }).catch(() => {
+      if (active) {
+        setError('Local vault storage is unavailable. Check that this browser supports IndexedDB.')
+        setStage('create')
+      }
+    })
+    return () => { active = false }
+  }, [])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      if (stage === 'create') {
+        const pending = await createVaultSetup(password)
+        setSetup(pending)
+        setStage('confirm-recovery')
+      } else if (stage === 'confirm-recovery' && setup) {
+        const result = await confirmVaultRecoveryKey(setup, recoveryKey.trim())
+        onUnlocked(result.vault, result.session, true)
+      } else if (stage === 'unlock' && vault) {
+        const session = await unlockVault(vault, password)
+        onUnlocked(vault, session, false)
+      } else if (stage === 'recover' && vault) {
+        const result = await recoverVaultWithNewPassword(vault, recoveryKey.trim(), newPassword)
+        onUnlocked(result.vault, result.session, false)
+      }
+    } catch {
+      setError(stage === 'unlock' ? 'Incorrect password or unsupported vault data.'
+        : stage === 'recover' ? 'Recovery key is invalid, or the new password could not be set.'
+          : 'Could not complete vault setup. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const heading = stage === 'create' ? 'Create your vault'
+    : stage === 'confirm-recovery' ? 'Save your recovery key'
+      : stage === 'recover' ? 'Recover your vault' : 'Unlock your vault'
+
+  if (stage === 'loading') return <main className="vault-access"><p>Opening your local vault…</p></main>
+
+  return (
+    <main className="vault-access">
+      <div className="vault-access-brand"><span className="mobile-brand-mark"><i /><i /><i /><i /></span><strong>Pocket Folio</strong></div>
+      <section className="vault-access-panel">
+        <span className="vault-access-eyebrow">PRIVATE BY DESIGN · STORED ON THIS DEVICE</span>
+        <h1>{heading}</h1>
+        {stage === 'confirm-recovery' && setup ? (
+          <>
+            <p className="vault-access-description">This key is the only way to recover your vault if you forget your password. Store it somewhere safe, separate from this device.</p>
+            <code className="vault-recovery-key">{setup.recoveryKey}</code>
+            <form onSubmit={submit}>
+              <label htmlFor="recovery-confirm">Enter the recovery key to confirm</label>
+              <input id="recovery-confirm" autoComplete="off" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} required />
+              <button disabled={busy || !recoveryKey.trim()}>{busy ? 'Confirming…' : 'Confirm and open vault'}</button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="vault-access-description">{stage === 'create'
+              ? 'Choose a strong master password. Your vault data will be encrypted before it is saved on this device.'
+              : stage === 'recover'
+                ? 'Use your recovery key to restore access and choose a new master password.'
+                : 'Enter your master password to decrypt your local information.'}</p>
+            <form onSubmit={submit}>
+              {stage === 'recover' ? <>
+                <label htmlFor="recovery-key">Recovery key</label>
+                <input id="recovery-key" autoComplete="off" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} required />
+                <label htmlFor="new-vault-password">New master password</label>
+                <input id="new-vault-password" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+              </> : <>
+                <label htmlFor="vault-password">Master password</label>
+                <input id="vault-password" type="password" autoComplete={stage === 'create' ? 'new-password' : 'current-password'} minLength={stage === 'create' ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required />
+              </>}
+              <button disabled={busy || (stage === 'recover' ? !recoveryKey.trim() || newPassword.length < 12 : !password.trim())}>
+                {busy ? 'Please wait…' : stage === 'create' ? 'Create encrypted vault' : stage === 'recover' ? 'Recover and unlock' : 'Unlock vault'}
+              </button>
+            </form>
+            {stage === 'unlock' && <button className="vault-text-button" onClick={() => { setError(''); setStage('recover') }}>Forgot password? Use recovery key</button>}
+          </>
+        )}
+        {error && <p className="vault-access-error" role="alert">{error}</p>}
+        <p className="vault-access-footnote">No account or cloud sync. If both your password and recovery key are lost, this vault cannot be recovered.</p>
+      </section>
+    </main>
+  )
+}
