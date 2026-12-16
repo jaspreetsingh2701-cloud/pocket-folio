@@ -30,6 +30,7 @@ export function confirmVaultRecoveryKey(
   recoveryKey: string,
 ): Promise<{ vault: VaultDescriptor; session: VaultSession }>
 export function unlockVault(vault: VaultDescriptor, password: string): Promise<VaultSession>
+export function unlockVaultWithRecoveryKey(vault: VaultDescriptor, recoveryKey: string): Promise<VaultSession>
 export function recoverVaultWithNewPassword(
   vault: VaultDescriptor,
   recoveryKey: string,
