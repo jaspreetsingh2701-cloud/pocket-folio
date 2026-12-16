@@ -34,16 +34,6 @@
 
 **Exit criteria:** verified backup can be restored with the master password or recovery key.
 
-## M4 — Account and E2EE sync
-- [ ] Account authentication separate from vault unlock.
-- [ ] Minimal sync schema and strict per-account authorization.
-- [ ] Upload/download encrypted envelopes only.
-- [ ] Offline queue, idempotency, revision checks, and tombstones.
-- [ ] Same-record conflict detection and resolution UI.
-- [ ] Multi-device recovery and sync tests.
-
-**Exit criteria:** Web and Android synchronize the same vault without the service receiving plaintext or usable vault keys.
-
 ## M5 — Documents and profile export
 - [ ] Encrypted attachment storage and associations.
 - [ ] Selected one-page profile preview and PDF export.
@@ -51,10 +41,10 @@
 
 **Exit criteria:** documents remain encrypted at rest and in sync payloads; selected profile export works.
 
-## M6 — Quality and release
+## M5 — Quality and release
 - [ ] Unit, component, integration, security, and end-to-end suites.
 - [ ] Browser storage and Android device matrix.
-- [ ] Recovery, migration, corruption, offline, sync conflict, and authorization tests.
+- [ ] Recovery, migration, corruption, offline, encrypted backup/restore tests.
 - [ ] Accessibility, performance, and dependency review.
 - [ ] CSP/XSS and threat-model review.
 - [ ] Google Play signing, store listing, privacy disclosures, and release checks.
@@ -64,7 +54,7 @@
 ## Working rules
 
 - Deliver small, reviewable pull requests.
-- Keep the first usable release focused; sync follows the secure local vault foundation.
+- Keep the first usable release focused; local vault and encrypted portability come before any cloud features.
 - Local create/unlock/read/edit must work offline.
 - Update docs with implementation changes.
 - Use synthetic data only.
