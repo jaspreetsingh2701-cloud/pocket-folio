@@ -30,14 +30,14 @@ function makeId() {
 }
 
 export function MobileExperience() {
-  const [profileName, setProfileName] = useState(() => loadProfileName(getLocalStorage()))
+  const [profileName, setProfileName] = useState('')
   const [storageReady, setStorageReady] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
   const [vaultSession, setVaultSession] = useState<VaultSession | null>(null)
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
-  const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
-  const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
+  const [cards, setCards] = useState<Wallet[]>(wallets)
+  const [savedForms, setSavedForms] = useState<FormTemplate[]>([])
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [returnToAllCards, setReturnToAllCards] = useState(false)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
