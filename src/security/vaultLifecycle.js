@@ -12,7 +12,6 @@ import {
 
 const VAULT_VERSION = 1
 const RECOVERY_SALT_BYTES = 16
-const encoder = new TextEncoder()
 
 function cryptoApi() {
   const api = globalThis.crypto
@@ -87,7 +86,6 @@ export async function createVaultSetup(password) {
         wrappedKey: recoveryWrappedKey,
       },
     },
-    session: createSession(id, dataKey),
   }
 }
 
