@@ -12,7 +12,7 @@
 .mobile-greeting>span,.profile-heading span{font-size:9px;letter-spacing:1.6px;font-weight:800;color:#c5b6fa}
 .mobile-greeting h1{font:800 34px/1.04 Manrope,sans-serif;letter-spacing:-1.6px;margin:10px 0 8px}
 .mobile-greeting p{font-size:12px;color:#d0c6eb;margin:0}
-.wallet-stack{--card-height:clamp(6.9rem,29vw,7.5rem);--card-step:clamp(2.45rem,10.8vw,2.75rem);position:relative;isolation:isolate;display:block;min-height:0;aspect-ratio:1.48 / 1;margin:0 0 12px;padding:0 3px;overflow:visible}
+.wallet-stack{--card-height:clamp(6.9rem,29vw,7.5rem);--card-step:clamp(2.45rem,10.8vw,2.75rem);position:relative;isolation:isolate;display:block;min-height:0;height:clamp(15rem,58vw,18.5rem);margin:0 0 12px;padding:0 3px;overflow:visible}
 .wallet-stack::before{content:"";position:absolute;z-index:0;inset:25% 2px 0;border:1.5px dashed #d4c0ff;border-radius:25px 25px 30px 30px;background:linear-gradient(155deg,#5a2eaa 0%,#46218b 48%,#32166a 100%);box-shadow:inset 0 12px 22px #1a0a3a66,0 12px 22px #16072b40}
 .wallet-card{position:absolute;left:0;display:block;width:calc(100% - 12px);height:var(--card-height);min-height:var(--card-height);padding:clamp(11px,3.2vw,13px) clamp(13px,4vw,16px) 12px;border:1px solid #ffffffd9;border-radius:23px;text-align:left;overflow:hidden;box-shadow:0 7px 15px #16072b38,inset 0 1px 0 #ffffffa8;transition:transform .2s;transform-origin:50% 50%}
 .wallet-card:nth-child(1){top:0;left:0;z-index:1;transform:rotate(-.6deg)}
