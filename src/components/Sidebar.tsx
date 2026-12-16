@@ -1,7 +1,5 @@
 import {
-  BriefcaseBusiness, ChevronDown, CircleHelp, FileText, Fingerprint,
-  FolderClosed, Grid2X2, LayoutDashboard, LockKeyhole, MoreHorizontal,
-  Plus, Settings2, ShieldCheck, UserRound, Wallet, X,
+  ChevronDown, CircleHelp, LockKeyhole, MoreHorizontal, Plus, Settings2, X,
 } from 'lucide-react'
 import { categories, primaryNavigation } from '../data/dashboard'
 
