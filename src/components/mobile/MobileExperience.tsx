@@ -10,31 +10,15 @@ import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
+import { loadForms, loadWallets, saveForms, saveWallets } from './mobileStorage'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
-const storageKey = 'pocket-folio-cards-v2'
-const formsStorageKey = 'pocket-folio-forms-v1'
-
-function loadWallets(): Wallet[] {
+function getLocalStorage(): Storage | undefined {
   try {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved)
-      if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.fields))) return parsed as Wallet[]
-    }
-  } catch { /* Use the starter cards if local storage is unavailable. */ }
-  return wallets
-}
-
-function loadForms(): FormTemplate[] {
-  try {
-    const saved = localStorage.getItem(formsStorageKey)
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved)
-      if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.fieldIds) && Array.isArray(item.customFields))) return parsed as FormTemplate[]
-    }
-  } catch { /* Start with no saved forms if local storage is unavailable. */ }
-  return []
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
 }
 
 function makeId() {
@@ -43,8 +27,8 @@ function makeId() {
 
 export function MobileExperience() {
   const [screen, setScreen] = useState<Screen>('Home')
-  const [cards, setCards] = useState<Wallet[]>(loadWallets)
-  const [savedForms, setSavedForms] = useState<FormTemplate[]>(loadForms)
+  const [cards, setCards] = useState<Wallet[]>(() => loadWallets(getLocalStorage(), wallets))
+  const [savedForms, setSavedForms] = useState<FormTemplate[]>(() => loadForms(getLocalStorage()))
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [returnToAllCards, setReturnToAllCards] = useState(false)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
@@ -61,11 +45,11 @@ export function MobileExperience() {
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(cards)) } catch { /* Keep edits for this session when storage is unavailable. */ }
+    saveWallets(getLocalStorage(), cards)
   }, [cards])
 
   useEffect(() => {
-    try { localStorage.setItem(formsStorageKey, JSON.stringify(savedForms)) } catch { /* Keep saved forms for this session when storage is unavailable. */ }
+    saveForms(getLocalStorage(), savedForms)
   }, [savedForms])
 
   const notify = (message: string) => {
