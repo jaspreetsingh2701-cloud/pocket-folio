@@ -4,7 +4,7 @@ import { MobileBackup } from './MobileBackup'
 import { Eye, EyeOff } from 'lucide-react'
 import type { WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onCopy: () => void; onViewEmploymentHistory: () => void }
+interface Props { fields: WalletField[]; session: VaultSession; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'pan', 'aadhaar', 'mobile', 'address'] },
@@ -13,7 +13,7 @@ const groups = [
   { title: 'PF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ fields, session, onRestore, onCopy, onViewEmploymentHistory }: Props) {
+export function MobileProfile({ fields, session, onRestore, onViewEmploymentHistory }: Props) {
   const [revealed, setRevealed] = useState(false)
   return (
     <main className="mobile-content profile-screen">
