@@ -194,6 +194,8 @@ export function MobileExperience() {
   }
 
   const deleteField = (field: WalletField) => {
+    const protectedIds = new Set(['full-name', 'email', 'mobile', 'ctc', 'fixed', 'variable', 'uan', 'company', 'current-employer', 'joining-date', 'exit-date', 'work-location', 'work-address', 'has-uan', 'member-id', 'designation-on-exit', 'last-drawn-salary'])
+    if (['id', 'pay', 'pf', 'work'].includes(selectedWalletId ?? '') || protectedIds.has(field.id)) return
     if (!selectedWalletId || !window.confirm(`Delete “${field.label}”? This cannot be undone.`)) return
     setCards((current) => current.map((wallet) => wallet.id !== selectedWalletId
       ? wallet
@@ -214,6 +216,13 @@ export function MobileExperience() {
     }))
     setEditingField(null)
     setScreen('WalletDetail')
+  }
+
+  const addEmploymentRecord = (record: import('./mobileData').EmploymentRecord) => {
+    setCards((current) => current.map((wallet) => wallet.id === 'work'
+      ? { ...wallet, employmentHistory: [...(wallet.employmentHistory ?? []), record] }
+      : wallet))
+    notify('Employment details added')
   }
 
   const saveForm = (form: FormTemplate) => {
@@ -343,7 +352,7 @@ export function MobileExperience() {
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} onDeleteCard={() => deleteCard(selectedWallet)} onDeleteField={deleteField} />
         ) : screen === 'EmploymentHistory' ? (
-          <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} />
+          <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} onAdd={addEmploymentRecord} />
         ) : screen === 'CardEditor' ? (
           <MobileCardEditor wallet={editingWallet} owner={cards[0]?.owner ?? 'Your name'} onSave={saveCard} onCancel={() => { setScreen(editingCardId ? 'WalletDetail' : cardEditorReturnScreen); setEditingCardId(null) }} />
         ) : screen === 'FieldEditor' ? (
