@@ -1,9 +1,13 @@
 export type WalletId = string
 
+export type WalletFieldType = 'input' | 'textarea' | 'radio' | 'checkbox' | 'date' | 'number'
+
 export interface WalletField {
   id: string
   label: string
   value: string
+  type?: WalletFieldType
+  options?: string[]
   sensitive?: boolean
 }
 
