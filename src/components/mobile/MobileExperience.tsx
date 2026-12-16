@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Copy, FileText, Fingerprint, Home, Plus, UserRound, Wallet as WalletIcon, X } from 'lucide-react'
+import { Check, FileText, Home, UserRound } from 'lucide-react'
 import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileForms } from './MobileForms'
