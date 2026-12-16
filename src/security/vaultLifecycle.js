@@ -113,6 +113,25 @@ export async function unlockVault(vault, password) {
   return createSession(vault.id, dataKey)
 }
 
+/** Unlocks a vault descriptor directly with its recovery key without changing either wrapper. */
+export async function unlockVaultWithRecoveryKey(vault, recoveryKey) {
+  assertVault(vault)
+  if (typeof recoveryKey !== 'string' || recoveryKey.trim().length === 0) {
+    throw new Error('Enter the recovery key')
+  }
+  try {
+    const recoveryWrappingKey = await deriveRecoveryWrappingKey(
+      recoveryKey.trim(),
+      vault.recovery.salt,
+      vault.id,
+    )
+    const dataKey = await unwrapDataEncryptionKey(vault.recovery.wrappedKey, recoveryWrappingKey)
+    return createSession(vault.id, dataKey)
+  } catch {
+    throw new Error('Unable to unlock vault')
+  }
+}
+
 /** Recovery keeps the same DEK and recovery wrapper, replacing only password wrapping. */
 export async function recoverVaultWithNewPassword(vault, recoveryKey, newPassword) {
   assertVault(vault)

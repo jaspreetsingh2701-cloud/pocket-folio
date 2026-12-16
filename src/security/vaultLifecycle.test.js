@@ -6,6 +6,7 @@ import {
   createVaultSetup,
   recoverVaultWithNewPassword,
   unlockVault,
+  unlockVaultWithRecoveryKey,
 } from './vaultLifecycle.js'
 
 test('creates a pending vault and requires recovery-key confirmation', async () => {
@@ -61,4 +62,22 @@ test('recovers with the recovery key and replaces only password access', async (
   })
   assert.deepEqual(await decryptJson(record, unlocked.getDataKey()), { preserved: true })
   assert.deepEqual(recovered.vault.recovery, setup.vault.recovery)
+})
+
+test('unlocks a backup descriptor with its recovery key without changing the descriptor', async () => {
+  const setup = await createVaultSetup('master password')
+  const originalDescriptor = structuredClone(setup.vault)
+  const created = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
+  const encrypted = await encryptJson({ restored: true }, created.session.getDataKey(), {
+    vaultId: setup.vault.id,
+    recordId: 'backup-record',
+  })
+
+  const restoredSession = await unlockVaultWithRecoveryKey(setup.vault, setup.recoveryKey)
+  assert.deepEqual(await decryptJson(encrypted, restoredSession.getDataKey()), { restored: true })
+  assert.deepEqual(setup.vault, originalDescriptor)
+  await assert.rejects(
+    unlockVaultWithRecoveryKey(setup.vault, 'incorrect recovery key'),
+    /Unable to unlock vault/,
+  )
 })
