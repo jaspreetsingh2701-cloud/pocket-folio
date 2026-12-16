@@ -14,7 +14,6 @@ import { MobileWelcome } from './MobileWelcome'
 import { quickSets, wallets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
 import './mobile.css'
 import type { MobileAppData } from './mobileDatabase'
-import type { VaultDescriptor } from '../../security/vaultLifecycle'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
