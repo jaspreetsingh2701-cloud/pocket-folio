@@ -229,12 +229,12 @@ export function MobileExperience() {
     setScreen('WalletDetail')
   }
 
-  const saveField = (label: string, value: string) => {
+  const saveField = (label: string, value: string, type: WalletField['type'] = 'input', options: string[] = []) => {
     if (!selectedWalletId) return
     const fieldId = editingField?.id ?? makeId()
     setCards((current) => current.map((wallet) => {
       if (wallet.id !== selectedWalletId) return wallet
-      const field: WalletField = { id: fieldId, label, value, sensitive: editingField?.sensitive }
+      const field: WalletField = { id: fieldId, label, value, type, options: type === 'radio' ? options : undefined, sensitive: editingField?.sensitive }
       if (selectedSubcardId) return { ...wallet, subcards: (wallet.subcards ?? []).map((child) => child.id !== selectedSubcardId ? child : (editingField ? { ...child, fields: child.fields.map((item) => item.id === fieldId ? field : item) } : { ...child, fields: [...child.fields, field] })) }
       return editingField ? { ...wallet, fields: wallet.fields.map((item) => item.id === fieldId ? field : item) } : { ...wallet, fields: [...wallet.fields, field] }
     }))
