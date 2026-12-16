@@ -1,92 +1,71 @@
 # Implementation Roadmap
 
-## M0 — Foundation and architecture
-- [ ] Verify Flutter/Dart toolchain and supported versions.
-- [ ] Initialize Flutter app for Android, iOS, and Web.
-- [ ] Configure linting, formatting, and generated-code workflow.
-- [ ] Add Riverpod and GoRouter.
-- [ ] Add Drift and verify native/web persistence spike.
-- [ ] Define platform adapters and error model.
-- [ ] Prototype encryption and key wrapping on native and web.
-- [ ] Add CI checks and smoke tests.
-- [ ] Confirm documentation against implementation.
+## M0 — Web and Android foundation
+- [ ] Initialize React + TypeScript + Vite application.
+- [ ] Add Capacitor Android platform in the same repository.
+- [ ] Configure linting, formatting, typecheck, and CI.
+- [ ] Establish responsive design tokens and app navigation.
+- [ ] Verify Web and Android builds.
 
-**Exit criteria:** app builds on Web and Android; local persistence survives restart; cryptographic proof of concept passes on each supported platform. iOS build should be verified on a macOS runner/development environment.
+**Exit criteria:** same application runs in browser and Android emulator/device.
 
-## M1 — Vault security foundation
-- [ ] First-run vault initialization.
-- [ ] Master password and password KDF.
-- [ ] DEK generation and wrapping.
-- [ ] Native biometric wrapping path where supported.
-- [ ] Lock/unlock lifecycle and inactivity lock.
-- [ ] Security failure states and tests.
+## M1 — Local vault and cryptographic foundation
+- [ ] Implement Web IndexedDB and Android SQLCipher adapters.
+- [ ] Generate a random 256-bit DEK.
+- [ ] Implement versioned AEAD envelopes and unique nonce handling.
+- [ ] Implement master-password KDF and DEK wrapper.
+- [ ] Generate recovery key, recovery wrapper, save confirmation, and recovery flow.
+- [ ] Implement lock/unlock lifecycle and sensitive-state clearing.
 
-**Exit criteria:** locked vault cannot expose protected screens or plaintext; wrong password and tampering fail closed.
+**Exit criteria:** offline vault works on both platforms; wrong password/recovery key and ciphertext tampering fail closed; recovery key can restore the DEK and re-wrap it under a new password.
 
-## M2 — Dashboard and vault CRUD
-- [ ] Dashboard with default categories.
-- [ ] Add/edit/delete fields and values.
-- [ ] Mask/reveal sensitive values.
-- [ ] Copy values.
+## M2 — Vault features
+- [ ] Dashboard and default categories.
+- [ ] Field create/edit/delete, custom fields, masking/reveal, copy.
 - [ ] Search and filtering.
-- [ ] Empty/loading/error states.
+- [ ] Information sets and reusable field references.
 
-**Exit criteria:** a user can securely manage basic personal and professional fields offline.
+**Exit criteria:** users can securely manage and reuse personal/professional information offline.
 
-## M3 — Dynamic custom fields
-- [ ] Field metadata model.
-- [ ] Field type renderer and editor.
-- [ ] Validation configuration.
-- [ ] Custom categories.
-- [ ] Reordering and field visibility.
-- [ ] Repeatable record-group model.
+## M3 — Encrypted backup and restore
+- [ ] Versioned encrypted export format.
+- [ ] Include required encrypted data and wrapped-key metadata, never plaintext keys.
+- [ ] Restore validation, integrity checks, and compatibility handling.
 
-**Exit criteria:** custom fields are created and rendered without database schema changes.
+**Exit criteria:** verified backup can be restored with the master password or recovery key.
 
-## M4 — Information sets
-- [ ] Create/rename/delete sets.
-- [ ] Select existing fields.
-- [ ] Reorder set fields.
-- [ ] Copy selected set values.
-- [ ] Handle missing/empty values.
+## M4 — Account and E2EE sync
+- [ ] Account authentication separate from vault unlock.
+- [ ] Minimal sync schema and strict per-account authorization.
+- [ ] Upload/download encrypted envelopes only.
+- [ ] Offline queue, idempotency, revision checks, and tombstones.
+- [ ] Same-record conflict detection and resolution UI.
+- [ ] Multi-device recovery and sync tests.
 
-**Exit criteria:** same field can be reused across multiple sets without duplicated values.
+**Exit criteria:** Web and Android synchronize the same vault without the service receiving plaintext or usable vault keys.
 
-## M5 — Form builder
-- [ ] Create templates.
-- [ ] Add vault-field references.
-- [ ] Add standalone questions.
-- [ ] Custom labels, ordering, required state, validation.
-- [ ] Save and edit templates.
+## M5 — Documents and profile export
+- [ ] Encrypted attachment storage and associations.
+- [ ] Selected one-page profile preview and PDF export.
+- [ ] Large-file handling and storage quota errors.
 
-**Exit criteria:** templates can be reused without mutating the source vault field definitions.
+**Exit criteria:** documents remain encrypted at rest and in sync payloads; selected profile export works.
 
-## M6 — Documents and export
-- [ ] Encrypted attachment storage.
-- [ ] Attachment associations.
-- [ ] One-page profile preview.
-- [ ] PDF export.
-- [ ] Versioned encrypted backup.
-- [ ] Restore and integrity validation.
+## M6 — Quality and release
+- [ ] Unit, component, integration, security, and end-to-end suites.
+- [ ] Browser storage and Android device matrix.
+- [ ] Recovery, migration, corruption, offline, sync conflict, and authorization tests.
+- [ ] Accessibility, performance, and dependency review.
+- [ ] CSP/XSS and threat-model review.
+- [ ] Google Play signing, store listing, privacy disclosures, and release checks.
 
-**Exit criteria:** user can export selected information and perform a verified encrypted backup/restore cycle.
-
-## M7 — Quality and release
-- [ ] Unit, widget, integration, and security suites.
-- [ ] Migration and corruption tests.
-- [ ] Web browser/storage matrix.
-- [ ] Native device matrix.
-- [ ] Accessibility review.
-- [ ] Performance and memory review.
-- [ ] Threat-model review and remediation.
-- [ ] Release documentation.
-
-**Exit criteria:** release criteria in SECURITY.md and PRODUCT.md are met.
+**Exit criteria:** security release gate in SECURITY.md is met; Web and Android builds are tested.
 
 ## Working rules
 
-- Deliver one milestone in small, reviewable pull requests.
-- Prefer tests with each feature.
-- Update docs when behavior or architecture changes.
-- Never use real personal information in fixtures.
-- Do not add cloud services without an explicit product decision.
+- Deliver small, reviewable pull requests.
+- Keep the first usable release focused; sync follows the secure local vault foundation.
+- Local create/unlock/read/edit must work offline.
+- Update docs with implementation changes.
+- Use synthetic data only.
+- Never log or commit real personal information or secrets.
