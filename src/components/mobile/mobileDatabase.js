@@ -62,11 +62,17 @@ function readLegacy(storage, key, fallback, validate) {
 }
 
 function isWallet(value) {
+  const validFields = (fields) => Array.isArray(fields) && fields.every((field) =>
+    field && typeof field.id === 'string' && typeof field.label === 'string'
+      && typeof field.value === 'string')
+  const validSubcards = value?.subcards === undefined || (Array.isArray(value.subcards)
+    && value.subcards.every((card) => card && typeof card.id === 'string'
+      && typeof card.title === 'string' && typeof card.owner === 'string'
+      && typeof card.tone === 'string' && validFields(card.fields)
+      && card.subcards === undefined))
   return value && typeof value.id === 'string' && typeof value.title === 'string'
     && typeof value.owner === 'string' && typeof value.tone === 'string'
-    && Array.isArray(value.fields)
-    && value.fields.every((field) => field && typeof field.id === 'string'
-      && typeof field.label === 'string' && typeof field.value === 'string')
+    && validFields(value.fields) && validSubcards
 }
 
 function isForm(value) {
