@@ -1,3 +1,5 @@
+import { decryptJson, encryptJson } from '../../security/crypto.js'
+
 const DATABASE_NAME = 'pocket-folio'
 const DATABASE_VERSION = 2
 const STORES = { wallets: 'wallets', forms: 'forms', settings: 'settings', vaults: 'vaults', encryptedRecords: 'encryptedRecords' }
@@ -141,7 +143,6 @@ export async function saveAppData({ wallets, forms, profileName }) {
 // Encrypted repository APIs. The legacy loadAppData/saveAppData APIs above
 // remain for compatibility and still store plaintext; new vault flows must use
 // these APIs exclusively after a vault has been created and unlocked.
-import { decryptJson, encryptJson } from '../../security/crypto.js'
 
 function assertUnlockedSession(session) {
   if (!session || session.isUnlocked !== true || typeof session.getDataKey !== 'function'
@@ -229,7 +230,8 @@ export async function loadEncryptedAppData(session) {
   try {
     const transaction = database.transaction(STORES.encryptedRecords, 'readonly')
     const request = transaction.objectStore(STORES.encryptedRecords).getAll()
-    [encryptedRecords] = await Promise.all([requestResult(request), transactionDone(transaction)])
+    const results = await Promise.all([requestResult(request), transactionDone(transaction)])
+    encryptedRecords = results[0]
   } finally {
     database.close()
   }
