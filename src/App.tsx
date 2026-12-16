@@ -28,7 +28,7 @@ function App() {
         {active === 'Overview'
           ? <DashboardPage search={search} onNavigate={navigate} onNotify={notify} />
           : isInformationPage
-            ? <InformationPage search={search} activeCategory={active} onNotify={notify} />
+            ? <InformationPage key={active} search={search} activeCategory={active} onNotify={notify} />
             : <div className="page-content"><section className="panel placeholder-panel"><h1>{active}</h1><p>This area is planned for a future UI milestone.</p></section></div>}
       </main>
       <Toast message={message} />
