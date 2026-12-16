@@ -119,13 +119,17 @@ export async function unlockVaultWithRecoveryKey(vault, recoveryKey) {
   if (typeof recoveryKey !== 'string' || recoveryKey.trim().length === 0) {
     throw new Error('Enter the recovery key')
   }
-  const recoveryWrappingKey = await deriveRecoveryWrappingKey(
-    recoveryKey.trim(),
-    vault.recovery.salt,
-    vault.id,
-  )
-  const dataKey = await unwrapDataEncryptionKey(vault.recovery.wrappedKey, recoveryWrappingKey)
-  return createSession(vault.id, dataKey)
+  try {
+    const recoveryWrappingKey = await deriveRecoveryWrappingKey(
+      recoveryKey.trim(),
+      vault.recovery.salt,
+      vault.id,
+    )
+    const dataKey = await unwrapDataEncryptionKey(vault.recovery.wrappedKey, recoveryWrappingKey)
+    return createSession(vault.id, dataKey)
+  } catch {
+    throw new Error('Unable to unlock vault')
+  }
 }
 
 /** Recovery keeps the same DEK and recovery wrapper, replacing only password wrapping. */
