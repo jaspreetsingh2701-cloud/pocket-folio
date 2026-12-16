@@ -300,3 +300,44 @@
 .welcome-form button{height:52px;margin-top:5px;padding:0 18px;border:0;border-radius:16px;background:#d9ff42;color:#211044;display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px;font-weight:800}
 .welcome-form button:disabled{opacity:.55;cursor:not-allowed}
 .welcome-form small{margin-top:3px;color:#c5b8df;text-align:center;font-size:10px}
+
+
+.vault-access {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2rem;
+  padding: 2rem 1.25rem;
+  background: var(--mobile-bg, #f6f5f1);
+}
+.vault-access-brand { display: flex; align-items: center; gap: .65rem; color: #20211f; }
+.vault-access-panel {
+  width: min(100%, 430px);
+  padding: clamp(1.4rem, 5vw, 2.2rem);
+  border: 1px solid #e8e6df;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgb(34 34 28 / 7%);
+}
+.vault-access-eyebrow { color: #77786f; font-size: .68rem; font-weight: 700; letter-spacing: .12em; }
+.vault-access-panel h1 { margin: .8rem 0 .5rem; color: #22231f; font-size: clamp(1.8rem, 7vw, 2.35rem); letter-spacing: -.045em; }
+.vault-access-description, .vault-access-footnote { color: #77786f; font-size: .9rem; line-height: 1.6; }
+.vault-access-panel form { display: grid; gap: .7rem; margin-top: 1.4rem; }
+.vault-access-panel label { color: #3c3d37; font-size: .8rem; font-weight: 650; }
+.vault-access-panel input {
+  width: 100%; min-height: 48px; padding: .75rem .85rem; border: 1px solid #deded6;
+  border-radius: 12px; background: #fff; color: #22231f; font: inherit;
+}
+.vault-access-panel form button {
+  min-height: 48px; margin-top: .5rem; border: 0; border-radius: 12px;
+  background: #252720; color: white; font: inherit; font-weight: 650; cursor: pointer;
+}
+.vault-access-panel form button:disabled { opacity: .55; cursor: not-allowed; }
+.vault-recovery-key {
+  display: block; overflow-wrap: anywhere; margin: 1rem 0; padding: 1rem;
+  border-radius: 12px; background: #f4f3ee; color: #252720; font-size: .82rem; line-height: 1.6;
+}
+.vault-text-button { margin-top: 1rem; padding: .5rem 0; border: 0; background: none; color: #55584c; text-decoration: underline; cursor: pointer; }
+.vault-access-error { margin: 1rem 0 0; color: #b42318; font-size: .85rem; }
+.vault-access-footnote { margin: 1.3rem 0 0; font-size: .75rem; }
