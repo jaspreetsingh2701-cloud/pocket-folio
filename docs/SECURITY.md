@@ -1,96 +1,33 @@
-# Security Model
+# Security
 
-## Security goals
+## Goal and limits
+Encrypt vault data before local persistence and before writing an export file. No cloud service is part of the initial design.
 
-Pocket Folio protects personal and professional information across Web and Android. Vault contents are encrypted before local persistence and before inclusion in portable backup files. No cloud service is part of the initial architecture.
+This is a proposed design, not an audit or certification. Device compromise, malware, keylogging, coercion, and Web XSS while unlocked remain risks. Browser storage can be cleared or evicted.
 
-This is an intended design, not a security audit or certification.
+## Keys
+- Generate a random 256-bit DEK per vault.
+- Encrypt records and attachments with reviewed AEAD (for example AES-256-GCM) and unique nonces.
+- Derive a password KEK with Argon2id and a unique salt; use it to wrap the DEK.
+- Generate a separate random recovery key. Derive a recovery KEK with HKDF-SHA-256 and vault-specific context; wrap the same DEK independently.
+- Store encrypted wrappers and non-secret parameters only. Never store or transmit passwords, recovery secrets, KEKs, or plaintext DEKs.
 
-## Threat model and limits
+Use established cryptographic libraries; never implement custom primitives or reuse nonces. Authentication failures must fail closed.
 
-Protect against casual access to an unattended unlocked device, offline database/blob theft, ciphertext tampering, unauthorized vault access, and accidental disclosure through logs or diagnostics.
+## Recovery
+Show the recovery key once in a human-storable format with typo detection. Require confirmation that it was saved offline.
 
-Residual risks include compromised devices, malware, keylogging, physical coercion, malicious JavaScript/XSS while the Web vault is unlocked, browser storage eviction or deletion, and offline password guessing against stolen backup files.
+Recovery unwraps the DEK locally. The user can set a new master password, creating a new password wrapper for the same DEK. Losing both password and recovery key means permanent loss of access.
 
-## Key hierarchy
+## Encrypted backup
+The portable backup contains encrypted vault data, attachments, wrapped-key envelopes, and version/KDF metadata. It must not contain plaintext secrets or keys.
 
-- Generate a cryptographically random 256-bit Data Encryption Key (DEK) when creating a vault.
-- Encrypt vault records and attachments with an established AEAD construction (for example AES-256-GCM), using a unique nonce per encryption under a key.
-- Bind vault ID, record ID, content purpose, and format version as authenticated associated data where appropriate.
-- Derive a Key Encryption Key (KEK) from the master password using Argon2id, a unique random salt, and versioned KDF parameters. The KEK wraps the DEK; it does not directly encrypt every record.
-- Never upload the master password, derived KEK, plaintext DEK, or decrypted vault content.
+Reject malformed, unsupported, tampered, or unauthenticated files before changing local data. Restore transactionally and require confirmation before replacing an existing vault. Treat backup files as sensitive.
 
-Use a reviewed cryptographic library. Do not design custom primitives or reuse nonces. Authentication failure must fail closed.
+## Platform safeguards
+- **Web:** HTTPS in production, strict CSP, minimal dependencies, no third-party scripts or analytics with access to vault pages. Warn that browser data can be cleared.
+- **Android:** app-private encrypted storage; protect optional device-local key access with Android Keystore. Never write plaintext attachments to shared storage.
+- **Both:** mask sensitive values by default, lock after inactivity, clear decrypted state on lock, and avoid sensitive logs/crash reports.
 
-## Recovery key (selected recovery model)
-
-At vault creation, generate a high-entropy recovery secret using a cryptographically secure random generator (target: 256 bits). Present it once in a human-storable encoding with typo detection/checksum, require the user to confirm they saved it, and strongly recommend offline storage. Do not derive it from the master password.
-
-Use a domain-separated KDF such as HKDF-SHA-256 with the recovery secret, vault ID, and fixed context to derive a recovery KEK. Use that KEK to wrap the same DEK with AEAD. Store the recovery-wrapped DEK envelope and non-secret format metadata in the local vault and encrypted export. The recovery secret itself must never be stored or transmitted.
-
-Maintain two independent DEK wrappers:
-1. Password wrapper: Argon2id-derived KEK wraps the DEK.
-2. Recovery wrapper: recovery-secret-derived KEK wraps the DEK.
-
-Recovery flow:
-1. User supplies the recovery key on a new or existing installation.
-2. Client derives the recovery KEK and authenticates/decrypts the recovery wrapper.
-3. Client verifies the DEK by successfully authenticating vault content or a dedicated key-check envelope.
-4. User sets a new master password; client derives a fresh password KEK and creates a new password wrapper for the same DEK.
-5. Recovery wrapper remains valid unless the user explicitly rotates the recovery key.
-6. Clear recovery secret and temporary key material from application memory as soon as practical.
-
-A recovery key restores cryptographic access to a vault backup. It is independent of any device or operating-system account credentials. If both the master password and recovery key are lost, the vault is unrecoverable. Do not offer a server-side password reset that implies otherwise.
-
-Recovery-key rotation must create and verify a new wrapper before replacing the old one. Explain that anyone possessing the recovery key may be able to recover the vault.
-
-## Password and native unlock
-
-- Never store the master password.
-- Password change re-wraps the DEK; it does not require re-encrypting every record.
-- Optional Android biometric unlock may protect a device-specific local DEK wrapper using Android Keystore through a reviewed native integration. Biometrics are not sent to the app or server.
-- Device biometric unlock is device-local and is not a cross-device recovery mechanism.
-
-## Encryption envelope and key rotation
-
-Use a versioned envelope with algorithm identifier, key version, nonce, ciphertext, authentication tag (or combined AEAD output), and required non-secret metadata. Bind ciphertext to record identity and purpose using associated data.
-
-Support key-version migration. Rotation requires verified re-encryption and a safe cleanup process; do not discard old wrappers or ciphertext until the new version is verified.
-
-## Encrypted backup and restore
-
-- Encrypt the complete export payload locally with authenticated encryption and a fresh nonce.
-- Include a versioned header, KDF parameters/salt, wrapped DEK envelopes, encrypted records and attachments, and integrity protection.
-- Never include plaintext passwords, recovery secrets, KEKs, or DEKs.
-- Import must reject unsupported versions, malformed files, tampering, and authentication failures before modifying the vault.
-- Restore transactionally and require explicit confirmation before replacing or merging with an existing vault.
-- Treat exported files as sensitive and recommend trusted transfer methods.
-- Test cross-platform export/import compatibility and interrupted/failed restore behavior.
-
-## Lock lifecycle
-
-- Lock explicitly, after configurable inactivity, and on background according to user preference and platform capability.
-- Clear decrypted application state on lock and re-check protected routes on resume/navigation.
-- Mask sensitive values by default; reveal deliberately and re-mask on timeout/navigation.
-- Clipboard clearing is best-effort and platform-dependent.
-
-## Web-specific requirements
-
-- HTTPS only in production; strict Content Security Policy; avoid unsafe inline scripts.
-- Minimize dependencies; no third-party scripts, analytics, or remote fonts with access to page context.
-- Treat XSS or a compromised application update as capable of stealing plaintext/key material while unlocked.
-- Warn users that browser site-data clearing can destroy the local copy. Test browser storage quotas, persistence permissions, private browsing, export/restore, and supported browser behavior.
-- Browser key storage does not provide the same guarantees as Android Keystore.
-
-## Native requirements
-
-- Use app-private storage and Android Keystore for device-local key protection.
-- Keep biometric unlock optional and device-specific.
-- Never write plaintext attachments to shared/public directories.
-- Consider screenshot and app-switcher preview protection for sensitive screens.
-
-## Operational controls and release gate
-
-Use synthetic data in tests. Redact exceptions. No telemetry containing vault content. Review dependencies, licenses, CSP, and supply-chain changes.
-
-Do not call the product production-ready until encryption/key management and recovery have been independently reviewed; wrong-password, tampering, recovery, key rotation, lock, backup/restore, migration, and corruption tests pass; and no plaintext user values appear in databases, exported files, logs, or crash output.
+## Release gate
+Do not call the vault production-ready until key management and recovery receive independent review and tests cover wrong keys, tampering, recovery, key rotation, lock, backup/restore, migrations, and corruption. Verify plaintext never appears in databases, exports, logs, or crash output.
