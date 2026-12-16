@@ -19,3 +19,5 @@ export function saveVaultDescriptor(vault: VaultDescriptor, session: VaultSessio
 export function loadVaultDescriptor(): Promise<VaultDescriptor | null>
 export function saveEncryptedAppData(data: MobileAppData, session: VaultSession): Promise<void>
 export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>
+
+export function clearLegacyAppData(storage?: Storage): Promise<void>

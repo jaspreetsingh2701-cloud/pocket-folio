@@ -256,3 +256,22 @@ export async function loadEncryptedAppData(session) {
   }
   return { wallets, forms, profileName }
 }
+
+
+export async function clearLegacyAppData(storage) {
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction([STORES.wallets, STORES.forms, STORES.settings], 'readwrite')
+    transaction.objectStore(STORES.wallets).clear()
+    transaction.objectStore(STORES.forms).clear()
+    const settings = transaction.objectStore(STORES.settings)
+    settings.delete('profileName')
+    settings.put({ key: 'legacyMigrationV1', value: true })
+    await transactionDone(transaction)
+  } finally {
+    database.close()
+  }
+  for (const key of ['pocket-folio-cards-v2', 'pocket-folio-forms-v1', 'pocket-folio-profile-name-v1']) {
+    try { storage?.removeItem(key) } catch { /* Storage may be unavailable or read-only. */ }
+  }
+}
