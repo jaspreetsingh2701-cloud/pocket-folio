@@ -66,6 +66,7 @@ export function MobileBackup({ session, onRestored }: Props) {
     setError('')
     setMessage('')
     let importedSession: VaultSession | null = null
+    let restoreCommitted = false
     try {
       importedSession = await unlockVault(backupVault, password)
       if (!window.confirm('Replace the vault currently on this device with the selected backup? This cannot be undone.')) {
@@ -73,6 +74,7 @@ export function MobileBackup({ session, onRestored }: Props) {
         return
       }
       const restoredVault = await restoreEncryptedBackup(serialized, importedSession)
+      restoreCommitted = true
       await onRestored(restoredVault, importedSession)
       setSerialized('')
       setBackupVault(null)
@@ -80,7 +82,9 @@ export function MobileBackup({ session, onRestored }: Props) {
       setMessage('Backup restored successfully.')
     } catch {
       importedSession?.lock()
-      setError('Could not unlock or restore this backup. Your current vault was not replaced.')
+      setError(restoreCommitted
+        ? 'The backup was restored, but the screen could not refresh. Reopen the app to load it.'
+        : 'Could not unlock or restore this backup. Your current vault was not replaced.')
     } finally {
       setBusy(false)
     }
