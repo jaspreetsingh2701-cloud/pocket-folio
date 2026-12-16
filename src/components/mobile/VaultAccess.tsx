@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { loadVaultDescriptor } from './mobileDatabase'
 
@@ -73,6 +74,7 @@ export function VaultAccess({ onUnlocked }: Props) {
       <section className="vault-access-panel">
         <span className="vault-access-eyebrow">PRIVATE BY DESIGN · STORED ON THIS DEVICE</span>
         <h1>{heading}</h1>
+        {stage === 'recover' && <button type="button" className="vault-text-button vault-back-button" onClick={() => { setError(''); setRecoveryKey(''); setNewPassword(''); setStage('unlock') }}><ArrowLeft size={15} /> Back to unlock</button>}
         {stage === 'confirm-recovery' && setup ? (
           <>
             <p className="vault-access-description">This key is the only way to recover your vault if you forget your password. Store it somewhere safe, separate from this device.</p>
