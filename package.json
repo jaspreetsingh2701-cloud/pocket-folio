@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "test": "node --test src/components/mobile/mobileStorage.test.js"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
