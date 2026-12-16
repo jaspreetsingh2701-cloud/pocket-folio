@@ -8,9 +8,9 @@ Pocket Folio is a privacy-first personal information vault for organizing and re
 
 - **One codebase:** React + TypeScript for Web and Android.
 - **Local-first:** create, unlock, view, and edit the vault offline.
-- **Private by design:** encrypt vault data on the client before local storage or cloud sync.
+- **Private by design:** encrypt vault data before local persistence.
 - **Recoverable:** a user-held recovery key can restore access if the master password is forgotten.
-- **Optional E2EE sync:** Web and Android can share encrypted vault data; the service never receives plaintext or usable vault keys.
+- **Portable:** move data between Web and Android using encrypted export/import; no cloud service is required.
 
 ## Current status
 
@@ -27,7 +27,7 @@ The repository currently contains product and engineering documentation. The app
 | State / forms | Zustand, React Hook Form, Zod |
 | Cryptography | AEAD, Argon2id, HKDF-SHA-256 |
 | Recovery | Random high-entropy recovery key |
-| Sync backend candidate | Supabase, ciphertext only |
+| Data transfer | Versioned encrypted export/import |
 | Tests | Vitest, React Testing Library, Playwright |
 
 ## Documentation
