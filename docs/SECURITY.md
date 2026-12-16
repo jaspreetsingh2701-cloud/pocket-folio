@@ -19,7 +19,8 @@ Use established cryptographic libraries; never implement custom primitives or re
 - Recovery keys are generated from 256 bits of secure randomness. Recovery wrapping uses a fresh 128-bit salt and vault-specific HKDF context.
 - Envelopes are versioned. Authentication failures fail closed with generic errors.
 - The crypto module is not yet connected to IndexedDB. Existing app records remain plaintext until the storage integration milestone is complete.
-- Password-based Argon2id derivation, password wrapper setup, vault unlock/lock lifecycle, recovery UI, and native Android crypto are not implemented yet. Do not store real sensitive information or describe this build as a secure vault.
+- `src/security/passwordKdf.js` derives a password wrapping key with Argon2id v1.3 (64 MiB, 3 iterations, parallelism 1), a fresh 16-byte salt, and a 256-bit output. It wraps/unwraps the DEK using the existing authenticated AES-GCM envelope. The versioned password envelope records only KDF parameters and salt, never the password or derived key.
+- Password wrapping is a cryptographic primitive only. It is not yet connected to vault setup, unlock/lock UI, IndexedDB encryption, recovery flows, or native Android crypto. Do not store real sensitive information or describe this build as a secure vault.
 
 ## Recovery
 Show the recovery key once in a human-storable format with typo detection. Require confirmation that it was saved offline.
