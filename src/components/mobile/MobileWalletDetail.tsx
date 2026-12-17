@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, Copy, Pencil, Plus } from 'lucide-react'
+import { BriefcaseBusiness, Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
 
 interface Props {
@@ -12,6 +12,9 @@ interface Props {
   onEditCard: () => void
   onEditField: (field: WalletField) => void
   onAddField: () => void
+  onDeleteField: (field: WalletField) => void
+  onDeleteCard: () => void
+  canDeleteCard: boolean
   onViewEmploymentHistory: () => void
   subcards?: Wallet[]
   onAddSubcard?: () => void
@@ -19,7 +22,7 @@ interface Props {
   isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
@@ -35,11 +38,15 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
               <span><small>{field.label}</small><strong>{field.value}</strong></span>
               {picked ? <Check size={19} /> : <Plus size={18} />}
             </button>
-            <div className="detail-field-tools"><button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button></div>
+            <div className="detail-field-tools">
+              <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
+              {wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
+            </div>
           </div>
         })}</div>
         <div className="detail-management-actions">
           <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
+          {canDeleteCard && <button className="detail-delete-card" onClick={onDeleteCard}><Trash2 size={15} /> Delete card</button>}
           {wallet.id === 'work' && !isSubcard && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
         </div>
       </div>
