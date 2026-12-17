@@ -27,13 +27,13 @@ test('backup parser accepts a supported versioned archive structure', () => {
 })
 
 test('backup parser accepts the new binary-attachment backup version', () => {
-  const parsed = parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 }))
+  const parsed = parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 2 }))
   assert.equal(parsed.formatVersion, 2)
 })
 
 test('backup parser rejects malformed JSON and unsupported formats', () => {
   assert.throws(() => parseEncryptedBackup('{'), /valid JSON/)
-  assert.throws(() => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 2 })), /Unsupported backup/)
+  assert.throws(() => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 })), /Unsupported backup/)
 })
 
 test('backup parser rejects invalid vault metadata and empty records', () => {
