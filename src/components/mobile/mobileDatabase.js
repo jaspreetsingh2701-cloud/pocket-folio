@@ -1,4 +1,4 @@
-import { decryptJson, encryptJson } from '../../security/crypto.js'
+import { decryptBytes, decryptJson, encryptBytes, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
 const DATABASE_VERSION = 2
@@ -68,13 +68,14 @@ function isWallet(value) {
       && typeof field.value === 'string'
       && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number'].includes(field.type))
       && (field.options === undefined || (Array.isArray(field.options)
-        && field.options.every((option) => typeof option === 'string'))))
+        && field.options.every((option) => typeof option === 'string')))
+      && validAttachments(field.attachments))
   const validAttachments = (attachments) => attachments === undefined || (Array.isArray(attachments)
     && attachments.every((attachment) => attachment && typeof attachment.id === 'string'
       && typeof attachment.name === 'string' && attachment.name.length > 0 && attachment.name.length <= 255
       && typeof attachment.mimeType === 'string' && typeof attachment.size === 'number'
       && Number.isFinite(attachment.size) && attachment.size >= 0 && attachment.size <= 10 * 1024 * 1024
-      && typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')))
+      && (attachment.dataUrl === undefined || (typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')))))
   const validSubcards = value?.subcards === undefined || (Array.isArray(value.subcards)
     && value.subcards.every((card) => card && typeof card.id === 'string'
       && typeof card.title === 'string' && typeof card.owner === 'string'
@@ -179,7 +180,42 @@ function assertEncryptedForm(value) {
       && typeof field.value === 'string')
 }
 
-function buildEncryptedRecords(data, session, dataKey) {
+
+function dataUrlToBytes(dataUrl) {
+  const comma = dataUrl.indexOf(',')
+  if (comma < 0 || !dataUrl.slice(0, comma).includes(';base64')) throw new Error('Attachment data is not a base64 data URL')
+  const binary = atob(dataUrl.slice(comma + 1))
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+function bytesToDataUrl(bytes, mimeType) {
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+  }
+  return `data:${mimeType};base64,${btoa(binary)}`
+}
+
+function flattenWalletTree(wallets) {
+  return wallets.flatMap((wallet) => [wallet, ...flattenWalletTree(wallet.subcards ?? [])])
+}
+
+function stripAttachmentPayloads(wallet) {
+  return {
+    ...wallet,
+    attachments: wallet.attachments?.map(({ dataUrl: _dataUrl, ...metadata }) => metadata),
+    fields: wallet.fields.map((field) => ({
+      ...field,
+      attachments: field.attachments?.map(({ dataUrl: _dataUrl, ...metadata }) => metadata),
+    })),
+    subcards: wallet.subcards?.map(stripAttachmentPayloads),
+  }
+}
+
+async function buildEncryptedRecords(data, session, dataKey) {
   const categories = Array.isArray(data?.categories) ? data.categories : DEFAULT_CATEGORIES
   if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
     || !categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
@@ -187,15 +223,38 @@ function buildEncryptedRecords(data, session, dataKey) {
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
+  const attachmentRecords = []
+  for (const wallet of flattenWalletTree(data.wallets)) {
+    for (const field of wallet.fields) {
+      for (const attachment of field.attachments ?? []) {
+        if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its in-memory file data`)
+        const recordId = `attachment:${wallet.id}:${field.id}:${attachment.id}`
+        attachmentRecords.push(encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, {
+          vaultId: session.vaultId,
+          recordId,
+        }))
+      }
+    }
+    // Migrate older card-level attachments into an encrypted field-scoped record.
+    for (const attachment of wallet.attachments ?? []) {
+      if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its in-memory file data`)
+      const recordId = `attachment:${wallet.id}:legacy-documents:${attachment.id}`
+      attachmentRecords.push(encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, {
+        vaultId: session.vaultId,
+        recordId,
+      }))
+    }
+  }
   const records = [
-    ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: wallet })),
+    ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: stripAttachmentPayloads(wallet) })),
     { recordId: 'categories:list', value: categories },
     ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
     { recordId: 'profile:name', value: data.profileName },
   ]
-  return Promise.all(records.map(async ({ recordId, value }) => ({
+  const jsonRecords = await Promise.all(records.map(async ({ recordId, value }) => ({
     ...await encryptJson(value, dataKey, { vaultId: session.vaultId, recordId }),
   })))
+  return [...jsonRecords, ...await Promise.all(attachmentRecords)]
 }
 
 export async function saveVaultDescriptor(vault, session) {
@@ -255,26 +314,65 @@ export async function loadEncryptedAppData(session) {
     database.close()
   }
 
+  const attachmentBytes = new Map()
   const values = await Promise.all(encryptedRecords.map(async (record) => {
-    if (!record || typeof record.recordId !== 'string') {
-      throw new Error('Encrypted vault contains an invalid record')
+    if (!record || typeof record.recordId !== 'string') throw new Error('Encrypted vault contains an invalid record')
+    if (record.binary === true) {
+      if (!record.recordId.startsWith('attachment:')) throw new Error('Encrypted vault contains an unknown binary record')
+      attachmentBytes.set(record.recordId, await decryptBytes(record, dataKey))
+      return null
+    }
+    if (record.binary === true) {
+      if (!record.recordId.startsWith('attachment:')) throw new Error('Backup contains an unknown binary record')
+      await decryptBytes(record, dataKey)
+      return { recordId: record.recordId, binary: true }
     }
     const value = await decryptJson(record, dataKey)
-    return { recordId: record.recordId, value }
+    return { recordId: record.recordId, value, binary: false }
   }))
   const wallets = []
   const forms = []
   let categories = [...DEFAULT_CATEGORIES]
   let profileName = ''
-  for (const { recordId, value } of values) {
-    if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
-      && recordId === `wallet:${value.id}`) wallets.push(value)
-    else if (recordId.startsWith('form:') && assertEncryptedForm(value)
-      && recordId === `form:${value.id}`) forms.push(value)
+  for (const item of values) {
+    if (!item) continue
+    const { recordId, value } = item
+    if (recordId.startsWith('wallet:') && assertEncryptedWallet(value) && recordId === `wallet:${value.id}`) wallets.push(value)
+    else if (recordId.startsWith('form:') && assertEncryptedForm(value) && recordId === `form:${value.id}`) forms.push(value)
     else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)) categories = [...new Set(value)]
     else if (recordId === 'profile:name' && typeof value === 'string') profileName = value
     else throw new Error('Encrypted vault contains an invalid or mismatched record')
   }
+
+  for (const wallet of flattenWalletTree(wallets)) {
+    wallet.fields = wallet.fields.map((field) => ({
+      ...field,
+      attachments: (field.attachments ?? []).map((attachment) => {
+        const recordId = `attachment:${wallet.id}:${field.id}:${attachment.id}`
+        const bytes = attachmentBytes.get(recordId)
+        if (!bytes) throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+        attachmentBytes.delete(recordId)
+        return { ...attachment, dataUrl: bytesToDataUrl(bytes, attachment.mimeType) }
+      }),
+    }))
+    if (wallet.attachments?.length) {
+      const legacyField = {
+        id: 'legacy-documents',
+        label: 'Documents',
+        value: '',
+        attachments: wallet.attachments.map((attachment) => {
+          const recordId = `attachment:${wallet.id}:legacy-documents:${attachment.id}`
+          const bytes = attachmentBytes.get(recordId)
+          if (!bytes) throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+          attachmentBytes.delete(recordId)
+          return { ...attachment, dataUrl: bytesToDataUrl(bytes, attachment.mimeType) }
+        }),
+      }
+      wallet.fields = [...wallet.fields, legacyField]
+      delete wallet.attachments
+    }
+  }
+  if (attachmentBytes.size) throw new Error('Encrypted vault contains orphaned attachments')
   return { wallets, categories, forms, profileName }
 }
 
@@ -333,7 +431,8 @@ async function validateBackupRecords(records, session) {
   const forms = []
   let profileFound = false
   let categoriesFound = false
-  for (const { recordId, value } of values) {
+  for (const { recordId, value, binary } of values) {
+    if (binary && recordId.startsWith('attachment:')) continue
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
