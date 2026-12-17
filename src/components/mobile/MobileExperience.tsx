@@ -298,6 +298,14 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       return
     }
     try {
+      if (navigator.storage?.estimate) {
+        const estimate = await navigator.storage.estimate()
+        const available = (estimate.quota ?? 0) - (estimate.usage ?? 0)
+        if (estimate.quota && available < file.size * 1.4) {
+          notify('There may not be enough device storage for this file. Free up space or choose a smaller file.')
+          return
+        }
+      }
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read file'))
@@ -329,7 +337,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             : item),
         }
       }))
-      notify('File encrypted and added to this field')
+      notify('File added. Encrypting and saving to your vault…')
     } catch {
       notify('Could not read this file. Please try another one.')
     }
@@ -577,6 +585,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         )}
 
         {notice && <div className="mobile-toast" role="status"><Check size={16} />{notice}</div>}
+        {vaultError && <div className="mobile-toast mobile-toast-error" role="alert">{vaultError}</div>}
         </>}
       </div>
     </div>
