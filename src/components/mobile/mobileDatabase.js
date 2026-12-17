@@ -487,7 +487,7 @@ export async function exportEncryptedBackup(session) {
 export function parseEncryptedBackup(serialized) {
   if (typeof serialized !== 'string' || !serialized
     || new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
-    throw new Error('Backup file is empty or exceeds the 50 MB limit')
+    throw new Error('Backup file is empty or exceeds the 250 MB limit')
   }
   let archive
   try { archive = JSON.parse(serialized) } catch {
