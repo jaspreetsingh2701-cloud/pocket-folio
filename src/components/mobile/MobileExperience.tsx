@@ -298,13 +298,17 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       return
     }
     try {
-      if (navigator.storage?.estimate) {
-        const estimate = await navigator.storage.estimate()
-        const available = (estimate.quota ?? 0) - (estimate.usage ?? 0)
-        if (estimate.quota && available < file.size * 1.4) {
-          notify('There may not be enough device storage for this file. Free up space or choose a smaller file.')
-          return
+      try {
+        if (navigator.storage?.estimate) {
+          const estimate = await navigator.storage.estimate()
+          const available = (estimate.quota ?? 0) - (estimate.usage ?? 0)
+          if (estimate.quota && available < file.size * 1.4) {
+            notify('There may not be enough device storage for this file. Free up space or choose a smaller file.')
+            return
+          }
         }
+      } catch {
+        // Quota estimates are advisory; IndexedDB remains the final authority.
       }
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
