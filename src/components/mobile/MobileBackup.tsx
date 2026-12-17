@@ -13,6 +13,7 @@ type UnlockMethod = 'password' | 'recovery'
 export function MobileBackup({ session, onRestored }: Props) {
   const [serialized, setSerialized] = useState('')
   const [backupVault, setBackupVault] = useState<VaultDescriptor | null>(null)
+  const [backupFileInfo, setBackupFileInfo] = useState<{ name: string; size: number; lastModified: number } | null>(null)
   const [unlockMethod, setUnlockMethod] = useState<UnlockMethod>('password')
   const [password, setPassword] = useState('')
   const [recoveryKey, setRecoveryKey] = useState('')
@@ -80,6 +81,7 @@ export function MobileBackup({ session, onRestored }: Props) {
     setUnlockMethod('password')
     setSerialized('')
     setBackupVault(null)
+    setBackupFileInfo(null)
     if (!file) return
     if (file.size > 250 * 1024 * 1024) {
       setError('Backup files must be 250 MB or smaller.')
@@ -90,6 +92,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       const parsed = parseEncryptedBackup(contents)
       setSerialized(contents)
       setBackupVault(parsed.vault)
+      setBackupFileInfo({ name: file.name, size: file.size, lastModified: file.lastModified })
     } catch {
       setError('This file is not a supported Pocket Folio backup.')
     }
@@ -117,6 +120,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       await onRestored(restoredVault, importedSession)
       setSerialized('')
       setBackupVault(null)
+      setBackupFileInfo(null)
       setPassword('')
       setRecoveryKey('')
       setMessage('Encrypted backup imported successfully.')
@@ -140,6 +144,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       <label className="mobile-backup-action secondary"><FileUp size={16} />Import encrypted backup<input type="file" accept=".pfolio,.json,application/json" onChange={selectBackup} disabled={busy} /></label>
       {backupVault && <div className="mobile-backup-restore">
         <p>Encrypted backup selected. Enter the credential used when this backup was created.</p>
+        {backupFileInfo && <p className="backup-file-metadata"><strong>{backupFileInfo.name}</strong><br />{(backupFileInfo.size / (1024 * 1024)).toFixed(2)} MB · Modified {new Date(backupFileInfo.lastModified).toLocaleString()}</p>}
         <div className="mobile-backup-methods" role="group" aria-label="Backup unlock method">
           <button type="button" aria-pressed={unlockMethod === 'password'} onClick={() => { setUnlockMethod('password'); setError('') }}>Master password</button>
           <button type="button" aria-pressed={unlockMethod === 'recovery'} onClick={() => { setUnlockMethod('recovery'); setError('') }}>Recovery key</button>
