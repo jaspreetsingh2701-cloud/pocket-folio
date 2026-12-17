@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import { unlockVault, unlockVaultWithRecoveryKey, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
-import { Download, FileUp, ShieldCheck } from 'lucide-react'
+import { Download, FileUp, Share2, ShieldCheck } from 'lucide-react'
 import { exportEncryptedBackup, parseEncryptedBackup, restoreEncryptedBackup } from './mobileDatabase'
 
 interface Props {
@@ -36,6 +36,35 @@ export function MobileBackup({ session, onRestored }: Props) {
       setMessage('Encrypted backup exported. Store it somewhere private.')
     } catch {
       setError('Could not create a backup. Keep the app open and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const shareBackup = async () => {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const contents = await exportEncryptedBackup(session)
+      const filename = 'pocket-folio-backup-' + new Date().toISOString().slice(0, 10) + '.pfolio'
+      const file = new File([contents], filename, { type: 'application/octet-stream' })
+      const shareApi = navigator as Navigator & { share?: (data: ShareData) => Promise<void>; canShare?: (data: ShareData) => boolean }
+      if (shareApi.share && shareApi.canShare?.({ files: [file] })) {
+        await shareApi.share({ files: [file], title: 'Pocket Folio encrypted backup', text: 'Encrypted Pocket Folio vault backup. Keep your recovery key separate.' })
+        setMessage('Share sheet opened. Choose WhatsApp, email, Bluetooth or another available app.')
+      } else {
+        const url = URL.createObjectURL(file)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = filename
+        anchor.click()
+        URL.revokeObjectURL(url)
+        setMessage('File sharing is not supported here, so the encrypted backup was downloaded instead.')
+      }
+    } catch (shareError) {
+      if (shareError instanceof DOMException && shareError.name === 'AbortError') setMessage('Sharing cancelled. Your vault was not changed.')
+      else setError('Could not share the backup. Try exporting it and sharing the downloaded file manually.')
     } finally {
       setBusy(false)
     }
@@ -107,6 +136,7 @@ export function MobileBackup({ session, onRestored }: Props) {
     <section className="mobile-backup" aria-labelledby="backup-heading">
       <div className="mobile-backup-heading"><ShieldCheck size={18} /><div><h2 id="backup-heading">Encrypted backup</h2><p>Move your vault between devices without cloud sync.</p></div></div>
       <button className="mobile-backup-action" onClick={exportBackup} disabled={busy}><Download size={16} />{busy ? 'Please wait…' : 'Export encrypted backup'}</button>
+      <button className="mobile-backup-action secondary" onClick={shareBackup} disabled={busy}><Share2 size={16} />Share encrypted backup</button>
       <label className="mobile-backup-action secondary"><FileUp size={16} />Import encrypted backup<input type="file" accept=".pfolio,.json,application/json" onChange={selectBackup} disabled={busy} /></label>
       {backupVault && <div className="mobile-backup-restore">
         <p>Encrypted backup selected. Enter the credential used when this backup was created.</p>
