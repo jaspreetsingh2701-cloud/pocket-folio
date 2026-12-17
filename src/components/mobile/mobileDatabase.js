@@ -74,7 +74,7 @@ function isWallet(value) {
     && attachments.every((attachment) => attachment && typeof attachment.id === 'string'
       && typeof attachment.name === 'string' && attachment.name.length > 0 && attachment.name.length <= 255
       && typeof attachment.mimeType === 'string' && typeof attachment.size === 'number'
-      && Number.isFinite(attachment.size) && attachment.size >= 0 && attachment.size <= 10 * 1024 * 1024
+      && Number.isFinite(attachment.size) && attachment.size >= 0 && attachment.size <= 20 * 1024 * 1024
       && (attachment.dataUrl === undefined || (typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')))))
   const validSubcards = value?.subcards === undefined || (Array.isArray(value.subcards)
     && value.subcards.every((card) => card && typeof card.id === 'string'
@@ -350,7 +350,10 @@ export async function loadEncryptedAppData(session) {
       attachments: (field.attachments ?? []).map((attachment) => {
         const recordId = `attachment:${wallet.id}:${field.id}:${attachment.id}`
         const bytes = attachmentBytes.get(recordId)
-        if (!bytes) throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+        if (!bytes) {
+          if (typeof attachment.dataUrl === 'string') return attachment
+          throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+        }
         attachmentBytes.delete(recordId)
         return { ...attachment, dataUrl: bytesToDataUrl(bytes, attachment.mimeType) }
       }),
@@ -363,7 +366,10 @@ export async function loadEncryptedAppData(session) {
         attachments: wallet.attachments.map((attachment) => {
           const recordId = `attachment:${wallet.id}:legacy-documents:${attachment.id}`
           const bytes = attachmentBytes.get(recordId)
-          if (!bytes) throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+          if (!bytes) {
+            if (typeof attachment.dataUrl === 'string') return attachment
+            throw new Error(`Encrypted attachment is missing: ${attachment.name}`)
+          }
           attachmentBytes.delete(recordId)
           return { ...attachment, dataUrl: bytesToDataUrl(bytes, attachment.mimeType) }
         }),
@@ -398,7 +404,7 @@ export async function clearLegacyAppData(storage) {
 
 const BACKUP_FORMAT = 'pocket-folio-encrypted-backup'
 const BACKUP_VERSION = 1
-const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+const MAX_BACKUP_BYTES = 250 * 1024 * 1024
 const MAX_BACKUP_RECORDS = 10000
 
 function assertBackupDescriptor(vault) {
