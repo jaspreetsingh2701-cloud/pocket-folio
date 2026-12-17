@@ -9,12 +9,13 @@ export function MobileAllCards({ cards, onOpen, onAdd, onReorder }: Props) {
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const builtInIds = ['id', 'pay', 'pf', 'work']
   const reorder = (targetId: string) => {
-    if (!draggedId || draggedId === targetId) return
+    if (!draggedId) return
+    if (draggedId === targetId) { setDraggedId(null); return }
     const fixed = builtInIds.map((id) => cards.find((card) => card.id === id)).filter((card): card is Wallet => Boolean(card))
     const custom = cards.filter((card) => !builtInIds.includes(card.id))
     const from = custom.findIndex((card) => card.id === draggedId)
     const to = custom.findIndex((card) => card.id === targetId)
-    if (from < 0 || to < 0) return
+    if (from < 0 || to < 0) { setDraggedId(null); return }
     const [moved] = custom.splice(from, 1)
     custom.splice(to, 0, moved)
     onReorder([...fixed, ...custom])
