@@ -121,6 +121,8 @@ export function MobileExperience() {
       setCards(normalizeWallets(data.wallets))
       setSavedForms(data.forms)
       setProfileName(data.profileName)
+      // Start the inactivity window when the vault is actually ready, not when the app first mounted.
+      lastActivityRef.current = Date.now()
       setVault(descriptor)
       setVaultSession(session)
       setStorageReady(true)
@@ -372,14 +374,27 @@ export function MobileExperience() {
       if (document.visibilityState === 'visible') checkAndSchedule()
       else clearTimer()
     }
+    // Android/PWA app switching can resume through page lifecycle or window focus
+    // without delivering the visibility event consistently. Re-check elapsed wall time
+    // on every resume signal, but do not treat returning to the app as user activity.
+    const handleResume = () => {
+      if (document.visibilityState === 'visible') checkAndSchedule()
+    }
+    const handlePageHide = () => clearTimer()
     const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'mousemove']
     activityEvents.forEach((eventName) => window.addEventListener(eventName, recordActivity, { passive: true }))
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pageshow', handleResume)
+    window.addEventListener('focus', handleResume)
+    window.addEventListener('pagehide', handlePageHide)
     checkAndSchedule()
     return () => {
       clearTimer()
       activityEvents.forEach((eventName) => window.removeEventListener(eventName, recordActivity))
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pageshow', handleResume)
+      window.removeEventListener('focus', handleResume)
+      window.removeEventListener('pagehide', handlePageHide)
     }
   }, [vaultSession, storageReady, lockVault, autoLockMinutes])
 
