@@ -68,14 +68,20 @@ function isWallet(value) {
       && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number'].includes(field.type))
       && (field.options === undefined || (Array.isArray(field.options)
         && field.options.every((option) => typeof option === 'string'))))
+  const validAttachments = (attachments) => attachments === undefined || (Array.isArray(attachments)
+    && attachments.every((attachment) => attachment && typeof attachment.id === 'string'
+      && typeof attachment.name === 'string' && attachment.name.length > 0 && attachment.name.length <= 255
+      && typeof attachment.mimeType === 'string' && typeof attachment.size === 'number'
+      && Number.isFinite(attachment.size) && attachment.size >= 0 && attachment.size <= 10 * 1024 * 1024
+      && typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')))
   const validSubcards = value?.subcards === undefined || (Array.isArray(value.subcards)
     && value.subcards.every((card) => card && typeof card.id === 'string'
       && typeof card.title === 'string' && typeof card.owner === 'string'
       && typeof card.tone === 'string' && validFields(card.fields)
-      && card.subcards === undefined))
+      && validAttachments(card.attachments) && card.subcards === undefined))
   return value && typeof value.id === 'string' && typeof value.title === 'string'
     && typeof value.owner === 'string' && typeof value.tone === 'string'
-    && validFields(value.fields) && validSubcards
+    && validFields(value.fields) && validAttachments(value.attachments) && validSubcards
 }
 
 function isForm(value) {
