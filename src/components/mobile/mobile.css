@@ -525,3 +525,10 @@
 .expiry-reminder-banner{width:100%;margin:0 0 13px;padding:11px 14px;border:1px solid #f2d39a;border-radius:15px;background:#fff4d9;color:#593a12;display:flex;flex-direction:column;gap:4px;text-align:left}
 .expiry-reminder-banner strong{font-size:12px}
 .expiry-reminder-banner span{font-size:10px}
+
+
+.all-card-row-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.all-card-row-wrap .all-card-row{width:100%;flex:initial}
+.all-card-tools{width:100%;box-sizing:border-box}
+.card-restore-button{align-self:flex-end;margin:7px 8px 0 0}
+.backup-file-metadata{padding:10px 12px;border-radius:12px;background:#eee7fa;color:#38215f;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
