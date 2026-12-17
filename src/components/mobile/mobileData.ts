@@ -11,12 +11,22 @@ export interface WalletField {
   sensitive?: boolean
 }
 
+export interface WalletAttachment {
+  id: string
+  name: string
+  mimeType: string
+  size: number
+  dataUrl: string
+}
+
 export interface Wallet {
   id: WalletId
   title: string
   owner: string
   fields: WalletField[]
   tone: string
+  category?: string
+  attachments?: WalletAttachment[]
   employmentHistory?: EmploymentRecord[]
   subcards?: Wallet[]
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import { Check, Download } from 'lucide-react'
@@ -11,7 +12,7 @@ import { MobileProfile } from './MobileProfile'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWelcome } from './MobileWelcome'
-import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletAttachment, type WalletField } from './mobileData'
 import './mobile.css'
 import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
@@ -26,6 +27,8 @@ function getLocalStorage(): Storage | undefined {
   }
 }
 
+const DEFAULT_CATEGORIES = ['Personal', 'Identity', 'Finance', 'Work', 'Documents']
+
 function makeId() {
   return globalThis.crypto?.randomUUID?.() ?? `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
@@ -33,8 +36,8 @@ function makeId() {
 
 function normalizeWallets(wallets: Wallet[]): Wallet[] {
   const fixedOrder = ['id', 'pay', 'pf', 'work']
-  const normalized = wallets.map((wallet) => {
-    if (wallet.id !== 'work' || wallet.subcards?.length) return wallet
+  const normalized: Wallet[] = wallets.map((wallet): Wallet => {
+    if (wallet.id !== 'work' || wallet.subcards?.length) return { ...wallet, category: wallet.category ?? (wallet.id === 'id' ? 'Identity' : wallet.id === 'pay' || wallet.id === 'pf' ? 'Finance' : wallet.id === 'work' ? 'Work' : 'Personal') }
     const children: Wallet[] = []
     if (wallet.fields.length) children.push({ id: 'work-current-employment', title: 'Current employment', owner: wallet.owner, tone: wallet.tone, fields: wallet.fields })
     for (const record of wallet.employmentHistory ?? []) {
@@ -50,13 +53,17 @@ function normalizeWallets(wallets: Wallet[]): Wallet[] {
       ].filter((field) => field.value)
       children.push({ id: makeId(), title: record.company, owner: wallet.owner, tone: wallet.tone, fields })
     }
-    return { ...wallet, fields: [], subcards: children }
+    return { ...wallet, category: wallet.category ?? 'Work', fields: [], subcards: children }
   })
   const builtIns = fixedOrder.map((id) => normalized.find((wallet) => wallet.id === id)).filter((wallet): wallet is Wallet => Boolean(wallet))
   return [...builtIns, ...normalized.filter((wallet) => !fixedOrder.includes(wallet.id))]
 }
 
-export function MobileExperience() {
+interface MobileExperienceProps {
+  renderDesktop?: (data: { cards: Wallet[]; profileName: string }) => ReactNode
+}
+
+export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [profileName, setProfileName] = useState('')
   const [storageReady, setStorageReady] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
@@ -64,6 +71,7 @@ export function MobileExperience() {
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
   const [cards, setCards] = useState<Wallet[]>(wallets)
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES)
   const [savedForms, setSavedForms] = useState<FormTemplate[]>([])
   const [editingForm, setEditingForm] = useState<FormTemplate | null>(null)
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
@@ -119,6 +127,7 @@ export function MobileExperience() {
         await saveVaultDescriptor(descriptor, session)
       }
       setCards(normalizeWallets(data.wallets))
+      setCategories(data.categories?.length ? data.categories : DEFAULT_CATEGORIES)
       setSavedForms(data.forms)
       setProfileName(data.profileName)
       // Start the inactivity window when the vault is actually ready, not when the app first mounted.
@@ -136,12 +145,12 @@ export function MobileExperience() {
 
   useEffect(() => {
     if (!storageReady || !vaultSession || !vault) return
-    persistVaultData({ wallets: cards, forms: savedForms, profileName }, vault, vaultSession)
+    persistVaultData({ wallets: cards, categories, forms: savedForms, profileName }, vault, vaultSession)
       .catch((error: unknown) => {
         console.error('Pocket Folio could not persist encrypted data.', error)
         setVaultError('Changes could not be saved securely. Please keep the app open and try again.')
       })
-  }, [cards, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
+  }, [cards, categories, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
 
   const changeAutoLockMinutes = (minutes: number) => {
     if (![5, 10, 15, 30].includes(minutes)) return
@@ -258,19 +267,105 @@ export function MobileExperience() {
 
   const reorderCards = (nextCards: Wallet[]) => setCards(nextCards)
 
-  const saveCard = (title: string, tone: string) => {
+  const saveCard = (title: string, tone: string, category: string) => {
     if (editingCardId) {
-      setCards((current) => current.map((wallet) => wallet.id === editingCardId ? { ...wallet, title, tone } : wallet))
+      setCards((current) => current.map((wallet) => wallet.id === editingCardId ? { ...wallet, title, tone, category } : wallet))
       setSelectedWalletId(editingCardId)
       setScreen('WalletDetail')
       setEditingCardId(null)
       return
     }
     const id = makeId()
-    setCards((current) => [...current, { id, title, owner: cards[0]?.owner ?? '', tone, fields: [] }])
+    setCards((current) => [...current, { id, title, owner: cards[0]?.owner ?? '', tone, category, fields: [] }])
     setSelectedWalletId(id)
     setReturnToAllCards(cardEditorReturnScreen === 'AllCards')
     setScreen('WalletDetail')
+  }
+
+  const addAttachment = async (file: File) => {
+    if (!selectedWalletId || !selectedWallet) return
+    if (file.size > 10 * 1024 * 1024) {
+      notify('Each attachment must be 10 MB or smaller')
+      return
+    }
+    const existingAttachmentBytes = cards.reduce((total, wallet) => total + (wallet.attachments ?? []).reduce((sum, item) => sum + item.size, 0) + (wallet.subcards ?? []).reduce((sum, child) => sum + (child.attachments ?? []).reduce((childTotal, item) => childTotal + item.size, 0), 0), 0)
+    if (existingAttachmentBytes + file.size > 20 * 1024 * 1024) {
+      notify('Vault attachments are limited to 20 MB in total to keep encrypted backups manageable')
+      return
+    }
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read file'))
+        reader.onerror = () => reject(reader.error ?? new Error('Could not read file'))
+        reader.readAsDataURL(file)
+      })
+      const attachment: WalletAttachment = {
+        id: makeId(),
+        name: file.name.slice(0, 255),
+        mimeType: file.type || 'application/octet-stream',
+        size: file.size,
+        dataUrl,
+      }
+      setCards((current) => current.map((wallet) => {
+        if (wallet.id !== selectedWalletId) return wallet
+        if (selectedSubcardId) return {
+          ...wallet,
+          subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+            ? { ...child, attachments: [...(child.attachments ?? []), attachment] }
+            : child),
+        }
+        return { ...wallet, attachments: [...(wallet.attachments ?? []), attachment] }
+      }))
+      notify('Document added to encrypted vault')
+    } catch {
+      notify('Could not read this document. Please try another file.')
+    }
+  }
+
+  const deleteAttachment = (attachment: WalletAttachment) => {
+    if (!selectedWalletId || !window.confirm(`Delete “${attachment.name}” from this card?`)) return
+    setCards((current) => current.map((wallet) => {
+      if (wallet.id !== selectedWalletId) return wallet
+      if (selectedSubcardId) return {
+        ...wallet,
+        subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+          ? { ...child, attachments: (child.attachments ?? []).filter((item) => item.id !== attachment.id) }
+          : child),
+      }
+      return { ...wallet, attachments: (wallet.attachments ?? []).filter((item) => item.id !== attachment.id) }
+    }))
+    notify('Document deleted')
+  }
+
+  const deleteField = (field: WalletField) => {
+    if (!selectedWalletId || selectedWalletId === 'work') return
+    if (selectedWalletId === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) return
+    if (selectedWalletId === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) return
+    if (selectedWalletId === 'pf' && field.id === 'uan') return
+    if (!window.confirm(`Delete “${field.label}” from this card? This cannot be undone.`)) return
+    setCards((current) => current.map((wallet) => {
+      if (wallet.id !== selectedWalletId) return wallet
+      if (selectedSubcardId) return {
+        ...wallet,
+        subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+          ? { ...child, fields: child.fields.filter((item) => item.id !== field.id) }
+          : child),
+      }
+      return { ...wallet, fields: wallet.fields.filter((item) => item.id !== field.id) }
+    }))
+    setSelectedFields((current) => current.filter((id) => id !== field.id))
+    notify(`${field.label} deleted`)
+  }
+
+  const deleteCard = () => {
+    if (!selectedWalletId || ['id', 'pay', 'pf', 'work'].includes(selectedWalletId)) return
+    const card = cards.find((wallet) => wallet.id === selectedWalletId)
+    if (!card || !window.confirm(`Delete “${card.title}” and all its saved values? This cannot be undone.`)) return
+    setCards((current) => current.filter((wallet) => wallet.id !== selectedWalletId))
+    setSelectedFields([])
+    goHome()
+    notify(`${card.title} deleted`)
   }
 
   const saveField = (label: string, value: string, type: WalletField['type'] = 'input', options: string[] = []) => {
@@ -334,11 +429,12 @@ export function MobileExperience() {
     if (!vaultSession || !vault || lockInProgressRef.current) return
     lockInProgressRef.current = true
     try {
-      await persistVaultData({ wallets: cards, forms: savedForms, profileName }, vault, vaultSession)
+      await persistVaultData({ wallets: cards, categories, forms: savedForms, profileName }, vault, vaultSession)
       vaultSession.lock()
       setVaultSession(null)
       setStorageReady(false)
       setCards([])
+      setCategories(DEFAULT_CATEGORIES)
       setSavedForms([])
       setProfileName('')
       setSelectedFields([])
@@ -352,7 +448,7 @@ export function MobileExperience() {
     } finally {
       lockInProgressRef.current = false
     }
-  }, [vaultSession, vault, cards, savedForms, profileName, persistVaultData])
+  }, [vaultSession, vault, cards, categories, savedForms, profileName, persistVaultData])
 
   useEffect(() => {
     if (!vaultSession || !storageReady) return
@@ -401,6 +497,7 @@ export function MobileExperience() {
   const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
     const data = await loadEncryptedAppData(session)
     setCards(normalizeWallets(data.wallets))
+    setCategories(data.categories?.length ? data.categories : DEFAULT_CATEGORIES)
     setSavedForms(data.forms)
     setProfileName(data.profileName)
     setVault(descriptor)
@@ -416,7 +513,7 @@ export function MobileExperience() {
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
 
   if (!vaultSession || !storageReady) {
-    return <div className="mobile-experience"><div className="mobile-shell">
+    return <div className="mobile-experience vault-locked"><div className="mobile-shell">
       {!isStandalone && <div className="vault-install-row"><button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install app</button></div>}
       <VaultAccess onUnlocked={handleVaultUnlocked} />
       {vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}
@@ -424,6 +521,7 @@ export function MobileExperience() {
   }
 
   return (
+    <>
     <div className="mobile-experience">
       <div className={`mobile-shell${showProfile ? ' profile-mode' : ''}`}>
         {!profileName ? <MobileWelcome onContinue={completeWelcome} /> : <>
@@ -437,13 +535,13 @@ export function MobileExperience() {
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
+          <MobileProfile fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
-          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
+          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!selectedSubcardId && !['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} canDeleteFields={selectedWalletId !== 'work'} onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
           <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} onAdd={addEmploymentRecord} />
         ) : screen === 'CardEditor' ? (
-          <MobileCardEditor wallet={editingWallet} owner={cards[0]?.owner ?? 'Your name'} onSave={saveCard} onCancel={() => { setScreen(editingCardId ? 'WalletDetail' : cardEditorReturnScreen); setEditingCardId(null) }} />
+          <MobileCardEditor wallet={editingWallet} owner={cards[0]?.owner ?? 'Your name'} categories={categories} onSave={saveCard} onCancel={() => { setScreen(editingCardId ? 'WalletDetail' : cardEditorReturnScreen); setEditingCardId(null) }} />
         ) : screen === 'FieldEditor' ? (
           <MobileFieldEditor field={editingField ?? undefined} onSave={saveField} onCancel={() => setScreen('WalletDetail')} />
         ) : screen === 'AllCards' ? (
@@ -458,5 +556,7 @@ export function MobileExperience() {
         </>}
       </div>
     </div>
+    {renderDesktop?.({ cards, profileName })}
+    </>
   )
 }
