@@ -37,7 +37,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
         <p className="detail-prompt">Tap what you need</p>
         <div className="detail-fields">{fields.filter((field) => field.id !== 'member-id' || fields.find((item) => item.id === 'has-uan')?.value === 'Yes').map((field) => {
           const picked = selectedFields.includes(field.id)
-          return <div key={field.id} className="detail-field-row">
+          return <div key={field.id} className="detail-field-group"><div className="detail-field-row">
             <button className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
               <span><small>{field.label}</small><strong>{field.value}</strong></span>
               {picked ? <Check size={19} /> : <Plus size={18} />}
@@ -45,6 +45,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
             <div className="detail-field-tools">
               <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
               {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
+            </div>
             </div>
             <MobileAttachments fieldLabel={field.label} attachments={field.attachments ?? []} onAdd={(file) => onAddAttachment(field, file)} onDelete={(attachment) => onDeleteAttachment(field, attachment)} />
           </div>
