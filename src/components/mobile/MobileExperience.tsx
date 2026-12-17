@@ -81,7 +81,10 @@ export function MobileExperience() {
   })
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isStandalone, setIsStandalone] = useState(() => window.matchMedia?.('(display-mode: standalone)').matches ?? false)
-  const lastActivityRef = useRef(Date.now())
+  const lastActivityRef = useRef(0)
+  useEffect(() => {
+    lastActivityRef.current = Date.now()
+  }, [])
   const lockInProgressRef = useRef(false)
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve())
   const persistVaultData = useCallback((data: MobileAppData, descriptor: VaultDescriptor, session: VaultSession) => {
