@@ -516,7 +516,7 @@
 .global-search-result small{font-size:10px;opacity:.75}
 .search-empty{padding:20px 8px;color:#d8c9f1;font-size:12px;line-height:1.6}
 .field-expiry{margin:5px 4px;font-size:10px;font-weight:700}
-.field-expiry.expired{color:#ffb0a8}
+.field-expiry.expired{color:#9b2525}
 .field-expiry.upcoming{color:#5b32a6}
 .field-validation-error{color:#b42318;font-size:11px}
 @media(max-width:759px){.all-card-row-wrap{border-radius:16px;overflow:hidden}.all-card-row{border-radius:16px 16px 0 0}.all-card-tools{justify-content:flex-end}.card-drag-handle{margin-right:auto}}
