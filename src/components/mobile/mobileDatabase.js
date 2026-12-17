@@ -223,28 +223,6 @@ async function buildEncryptedRecords(data, session, dataKey) {
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
-  const attachmentRecords = []
-  for (const wallet of flattenWalletTree(data.wallets)) {
-    for (const field of wallet.fields) {
-      for (const attachment of field.attachments ?? []) {
-        if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its in-memory file data`)
-        const recordId = `attachment:${wallet.id}:${field.id}:${attachment.id}`
-        attachmentRecords.push(encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, {
-          vaultId: session.vaultId,
-          recordId,
-        }))
-      }
-    }
-    // Migrate older card-level attachments into an encrypted field-scoped record.
-    for (const attachment of wallet.attachments ?? []) {
-      if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its in-memory file data`)
-      const recordId = `attachment:${wallet.id}:legacy-documents:${attachment.id}`
-      attachmentRecords.push(encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, {
-        vaultId: session.vaultId,
-        recordId,
-      }))
-    }
-  }
   const records = [
     ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: stripAttachmentPayloads(wallet) })),
     { recordId: 'categories:list', value: categories },
@@ -254,7 +232,7 @@ async function buildEncryptedRecords(data, session, dataKey) {
   const jsonRecords = await Promise.all(records.map(async ({ recordId, value }) => ({
     ...await encryptJson(value, dataKey, { vaultId: session.vaultId, recordId }),
   })))
-  return [...jsonRecords, ...await Promise.all(attachmentRecords)]
+  return jsonRecords
 }
 
 export async function saveVaultDescriptor(vault, session) {
@@ -284,18 +262,44 @@ export async function loadVaultDescriptor() {
   }
 }
 
+function collectAttachmentEntries(wallets) {
+  const entries = []
+  for (const wallet of flattenWalletTree(wallets)) {
+    for (const field of wallet.fields) {
+      for (const attachment of field.attachments ?? []) {
+        entries.push({ recordId: `attachment:${wallet.id}:${field.id}:${attachment.id}`, attachment })
+      }
+    }
+    for (const attachment of wallet.attachments ?? []) {
+      entries.push({ recordId: `attachment:${wallet.id}:legacy-documents:${attachment.id}`, attachment })
+    }
+  }
+  return entries
+}
+
 export async function saveEncryptedAppData(data, session) {
   const dataKey = assertUnlockedSession(session)
-  // Complete all crypto work before opening the transaction: IndexedDB
-  // transactions can become inactive while awaiting Web Crypto operations.
-  const encryptedRecords = await buildEncryptedRecords(data, session, dataKey)
+  const jsonRecords = await buildEncryptedRecords(data, session, dataKey)
   const database = await openDatabase()
   try {
-    const transaction = database.transaction(STORES.encryptedRecords, 'readwrite')
-    const store = transaction.objectStore(STORES.encryptedRecords)
+    const readTransaction = database.transaction(STORES.encryptedRecords, 'readonly')
+    const existing = await Promise.all([
+      requestResult(readTransaction.objectStore(STORES.encryptedRecords).getAll()),
+      transactionDone(readTransaction),
+    ]).then((results) => results[0])
+    const existingById = new Map(existing.filter((record) => record?.binary === true).map((record) => [record.recordId, record]))
+    const attachmentRecords = await Promise.all(collectAttachmentEntries(data.wallets).map(async ({ recordId, attachment }) => {
+      const saved = existingById.get(recordId)
+      if (saved) return saved
+      if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its file data`)
+      return encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, { vaultId: session.vaultId, recordId })
+    }))
+    const records = [...jsonRecords, ...attachmentRecords]
+    const writeTransaction = database.transaction(STORES.encryptedRecords, 'readwrite')
+    const store = writeTransaction.objectStore(STORES.encryptedRecords)
     store.clear()
-    encryptedRecords.forEach((record) => store.put(record))
-    await transactionDone(transaction)
+    records.forEach((record) => store.put(record))
+    await transactionDone(writeTransaction)
   } finally {
     database.close()
   }
