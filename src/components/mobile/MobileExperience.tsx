@@ -387,8 +387,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         if (wallet.id !== selectedWalletId) return wallet
         if (selectedSubcardId) return {
           ...wallet,
+          updatedAt: new Date().toISOString(),
           subcards: (wallet.subcards ?? []).map((child) => child.id !== selectedSubcardId ? child : {
             ...child,
+            updatedAt: new Date().toISOString(),
             fields: child.fields.map((item) => item.id === field.id
               ? { ...item, attachments: [...(item.attachments ?? []), attachment] }
               : item),
@@ -396,6 +398,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         }
         return {
           ...wallet,
+          updatedAt: new Date().toISOString(),
           fields: wallet.fields.map((item) => item.id === field.id
             ? { ...item, attachments: [...(item.attachments ?? []), attachment] }
             : item),
@@ -413,8 +416,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       if (wallet.id !== selectedWalletId) return wallet
       if (selectedSubcardId) return {
         ...wallet,
+        updatedAt: new Date().toISOString(),
         subcards: (wallet.subcards ?? []).map((child) => child.id !== selectedSubcardId ? child : {
           ...child,
+          updatedAt: new Date().toISOString(),
           fields: child.fields.map((item) => item.id === field.id
             ? { ...item, attachments: (item.attachments ?? []).filter((file) => file.id !== attachment.id) }
             : item),
@@ -422,6 +427,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       }
       return {
         ...wallet,
+        updatedAt: new Date().toISOString(),
         fields: wallet.fields.map((item) => item.id === field.id
           ? { ...item, attachments: (item.attachments ?? []).filter((file) => file.id !== attachment.id) }
           : item),
@@ -445,10 +451,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       if (selectedSubcardId) return {
         ...wallet,
         subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
-          ? { ...child, fields: child.fields.filter((item) => item.id !== field.id) }
+          ? { ...child, updatedAt: new Date().toISOString(), fields: child.fields.filter((item) => item.id !== field.id) }
           : child),
       }
-      return { ...wallet, fields: wallet.fields.filter((item) => item.id !== field.id) }
+      return { ...wallet, updatedAt: new Date().toISOString(), fields: wallet.fields.filter((item) => item.id !== field.id) }
     }))
     setSelectedFields((current) => current.filter((id) => id !== field.id))
     notify(`${field.label} deleted`)
@@ -479,7 +485,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   const addEmploymentRecord = (record: EmploymentRecord) => {
     setCards((current) => current.map((wallet) => wallet.id === 'work'
-      ? { ...wallet, employmentHistory: [...(wallet.employmentHistory ?? []), record] }
+      ? { ...wallet, updatedAt: new Date().toISOString(), employmentHistory: [...(wallet.employmentHistory ?? []), record] }
       : wallet))
     notify('Employment details added')
   }
