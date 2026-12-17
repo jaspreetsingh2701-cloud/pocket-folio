@@ -16,6 +16,7 @@ interface Props {
   onDeleteField: (field: WalletField) => void
   onDeleteCard: () => void
   canDeleteCard: boolean
+  canDeleteFields: boolean
   onAddAttachment: (file: File) => void
   onDeleteAttachment: (attachment: WalletAttachment) => void
   onViewEmploymentHistory: () => void
@@ -25,7 +26,7 @@ interface Props {
   isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, canDeleteFields, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
@@ -43,7 +44,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
             </button>
             <div className="detail-field-tools">
               <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
-              {wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
+              {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
             </div>
           </div>
         })}</div>
