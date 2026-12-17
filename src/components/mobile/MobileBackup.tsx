@@ -52,8 +52,8 @@ export function MobileBackup({ session, onRestored }: Props) {
     setSerialized('')
     setBackupVault(null)
     if (!file) return
-    if (file.size > 50 * 1024 * 1024) {
-      setError('Backup files must be 50 MB or smaller.')
+    if (file.size > 250 * 1024 * 1024) {
+      setError('Backup files must be 250 MB or smaller.')
       return
     }
     try {
