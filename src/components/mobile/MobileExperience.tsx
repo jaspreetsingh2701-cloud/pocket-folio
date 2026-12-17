@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
-import { Check } from 'lucide-react'
+import { Check, Download } from 'lucide-react'
 import { MobileAllCards } from './MobileAllCards'
 import { MobileCardEditor } from './MobileCardEditor'
 import { MobileEmploymentHistory } from './MobileEmploymentHistory'
@@ -17,6 +17,7 @@ import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
 
 type Screen = 'Home' | 'Forms' | 'AllCards' | 'WalletDetail' | 'CardEditor' | 'FieldEditor' | 'EmploymentHistory'
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }> }
 function getLocalStorage(): Storage | undefined {
   try {
     return globalThis.localStorage
@@ -75,6 +76,12 @@ export function MobileExperience() {
   const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
   const [editingField, setEditingField] = useState<WalletField | null>(null)
   const [notice, setNotice] = useState('')
+  const [autoLockMinutes, setAutoLockMinutes] = useState(() => {
+    try { const value = Number(localStorage.getItem('pocket-folio-auto-lock-minutes')); return [5, 10, 15, 30].includes(value) ? value : 5 } catch { return 5 }
+  })
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [isStandalone, setIsStandalone] = useState(() => window.matchMedia?.('(display-mode: standalone)').matches ?? false)
+  const lastActivityRef = useRef(Date.now())
   const lockInProgressRef = useRef(false)
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve())
   const persistVaultData = useCallback((data: MobileAppData, descriptor: VaultDescriptor, session: VaultSession) => {
@@ -130,6 +137,38 @@ export function MobileExperience() {
         setVaultError('Changes could not be saved securely. Please keep the app open and try again.')
       })
   }, [cards, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
+
+  const changeAutoLockMinutes = (minutes: number) => {
+    if (![5, 10, 15, 30].includes(minutes)) return
+    setAutoLockMinutes(minutes)
+    try { localStorage.setItem('pocket-folio-auto-lock-minutes', String(minutes)) } catch { /* Preference remains active for this session. */ }
+    lastActivityRef.current = Date.now()
+  }
+
+  const handleInstall = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt()
+      await installPrompt.userChoice
+      setInstallPrompt(null)
+      return
+    }
+    notify('To install: open Chrome menu (⋮) and choose Install app or Add to Home screen. If unavailable, check that you are using the app’s original localhost address and that its service worker is active.')
+  }
+
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent) }
+    const onInstalled = () => { setIsStandalone(true); setInstallPrompt(null) }
+    const onDisplayModeChange = (event: MediaQueryListEvent) => setIsStandalone(event.matches)
+    const media = window.matchMedia?.('(display-mode: standalone)')
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    media?.addEventListener?.('change', onDisplayModeChange)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+      media?.removeEventListener?.('change', onDisplayModeChange)
+    }
+  }, [])
 
   const completeWelcome = (name: string) => {
     setProfileName(name)
@@ -312,30 +351,34 @@ export function MobileExperience() {
 
   useEffect(() => {
     if (!vaultSession || !storageReady) return
-    const inactivityMs = 5 * 60 * 1000
+    const inactivityMs = autoLockMinutes * 60 * 1000
     let timeoutId: number | undefined
-    const scheduleLock = () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
-      timeoutId = window.setTimeout(() => { void lockVault() }, inactivityMs)
+    const clearTimer = () => { if (timeoutId !== undefined) window.clearTimeout(timeoutId); timeoutId = undefined }
+    const checkAndSchedule = () => {
+      clearTimer()
+      const remaining = inactivityMs - (Date.now() - lastActivityRef.current)
+      if (remaining <= 0) { void lockVault(); return }
+      timeoutId = window.setTimeout(checkAndSchedule, remaining)
+    }
+    const recordActivity = () => {
+      if (document.visibilityState !== 'visible') return
+      lastActivityRef.current = Date.now()
+      checkAndSchedule()
     }
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId)
-        void lockVault()
-      } else {
-        scheduleLock()
-      }
+      if (document.visibilityState === 'visible') checkAndSchedule()
+      else clearTimer()
     }
     const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'mousemove']
-    activityEvents.forEach((eventName) => window.addEventListener(eventName, scheduleLock, { passive: true }))
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, recordActivity, { passive: true }))
     document.addEventListener('visibilitychange', handleVisibilityChange)
-    scheduleLock()
+    checkAndSchedule()
     return () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
-      activityEvents.forEach((eventName) => window.removeEventListener(eventName, scheduleLock))
+      clearTimer()
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, recordActivity))
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [vaultSession, storageReady, lockVault])
+  }, [vaultSession, storageReady, lockVault, autoLockMinutes])
 
   const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
     const data = await loadEncryptedAppData(session)
@@ -368,11 +411,11 @@ export function MobileExperience() {
           </button>
           {showProfile
             ? <button className="mobile-all-in-one profile-close" onClick={() => setShowProfile(false)}>Close</button>
-            : <button className="mobile-all-in-one" onClick={openProfile}>All in one</button>}
+            : <div className="mobile-header-actions">{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-all-in-one" onClick={openProfile}>All in one</button></div>}
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} session={vaultSession} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
+          <MobileProfile fields={allFields} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
