@@ -444,3 +444,25 @@
 .information-field>strong{min-width:0;flex:1;overflow-wrap:anywhere;font-size:11px;color:#424856;font-weight:600}
 .information-field>button{width:30px;height:30px;border:0;border-radius:7px;background:#f7f6fc;color:#7769c7;display:grid;place-items:center}
 @media(max-width:560px){.information-field{gap:8px}.information-field>span{width:30%}}
+
+
+/* Mobile card attachments are part of the encrypted wallet record. */
+.mobile-attachments{margin:18px 0 8px;padding:14px;border:1px solid rgba(75,67,110,.12);border-radius:14px;background:rgba(255,255,255,.72)}
+.mobile-attachments-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mobile-attachments-heading>div{display:flex;align-items:center;gap:8px;color:#514b70}
+.mobile-attachments-heading h2{margin:0;font-size:13px;font-weight:700}
+.mobile-attachments-heading>div>span{font-size:11px;color:#858096}
+.mobile-attachments-heading>button{display:flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:8px 10px;background:#eeeafb;color:#6655a5;font-size:11px;font-weight:700}
+.mobile-attachments ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.mobile-attachments li{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;border-radius:10px;background:#fff;color:#77718a}
+.mobile-attachments li>span{display:grid;gap:3px;min-width:0;flex:1}
+.mobile-attachments li strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#454052}
+.mobile-attachments li small,.mobile-attachments-note{font-size:10px;color:#9994a7}
+.mobile-attachments li a,.mobile-attachments li button{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:7px;background:#f5f3fa;color:#7465a8}
+.mobile-attachments li button{background:#fff0f0;color:#b45e68}
+.mobile-attachments-empty,.mobile-attachment-error{margin:12px 0 4px;font-size:11px;line-height:1.5;color:#858096}
+.mobile-attachment-error{color:#b34c58}
+.mobile-attachments-note{display:block;margin-top:10px;line-height:1.4}
+.detail-field-tools{display:flex;align-items:center;gap:4px}
+.detail-field-tools .detail-field-delete{color:#b45e68;background:#fff1f1}
+.detail-management-actions .detail-delete-card{color:#b34c58}
