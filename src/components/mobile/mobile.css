@@ -416,3 +416,6 @@
 .mobile-header-actions{display:flex;align-items:center;gap:7px}
 .mobile-install-button{height:34px;padding:0 10px;border:1px solid #ffffff70;border-radius:20px;background:#ffffff18;color:white;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:750}
 .mobile-header.profile-open .mobile-header-actions{display:none}
+
+.vault-install-row{display:flex;justify-content:flex-end;padding:10px 14px 0}
+.vault-install-row .mobile-install-button{background:#32136b;color:#fff;border-color:#32136b;min-height:38px;padding:0 14px;font-size:12px}
