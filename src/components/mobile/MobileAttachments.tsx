@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, ChevronDown, Download, FileText, Image, Paperclip, Trash2, Upload } from 'lucide-react'
+import { Camera, ChevronDown, Download, FileText, Image, Paperclip, Share2, Trash2, Upload } from 'lucide-react'
 import type { WalletAttachment } from './mobileData'
 
 interface Props {
@@ -17,6 +17,25 @@ export function MobileAttachments({ fieldLabel, attachments, onAdd, onDelete }: 
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(attachments.length > 0)
+  const shareAttachment = async (attachment: WalletAttachment) => {
+    if (!attachment.dataUrl) return
+    try {
+      const response = await fetch(attachment.dataUrl)
+      const blob = await response.blob()
+      const file = new File([blob], attachment.name, { type: attachment.mimeType || blob.type || 'application/octet-stream' })
+      const shareApi = navigator as Navigator & { share?: (data: ShareData) => Promise<void>; canShare?: (data: ShareData) => boolean }
+      if (shareApi.share && shareApi.canShare?.({ files: [file] })) await shareApi.share({ files: [file], title: attachment.name })
+      else {
+        const link = document.createElement('a')
+        link.href = attachment.dataUrl
+        link.download = attachment.name
+        link.click()
+      }
+    } catch (shareError) {
+      if (!(shareError instanceof DOMException && shareError.name === 'AbortError')) setError('Could not share this file. Try downloading it instead.')
+    }
+  }
+
   const selectFile = (file?: File) => {
     if (!file) return
     if (file.size > MAX_FILE_BYTES) setError('Each file must be 20 MB or smaller.')
@@ -49,6 +68,7 @@ export function MobileAttachments({ fieldLabel, attachments, onAdd, onDelete }: 
             {attachment.mimeType === 'application/pdf' ? <FileText size={15} /> : <Image size={15} />}
             <span><strong>{attachment.name}</strong><small>{attachment.mimeType || 'Unknown type'} · {(attachment.size / (1024 * 1024)).toFixed(2)} MB · {attachment.createdAt ? new Date(attachment.createdAt).toLocaleDateString() : 'Date unavailable'}</small></span>
             {attachment.dataUrl && <a href={attachment.dataUrl} target="_blank" rel="noreferrer" aria-label={`Preview ${attachment.name}`}>Preview</a>}
+            {attachment.dataUrl && <button type="button" onClick={() => void shareAttachment(attachment)} aria-label={`Share ${attachment.name}`}><Share2 size={14} /></button>}
             {attachment.dataUrl && <a href={attachment.dataUrl} download={attachment.name} aria-label={`Download ${attachment.name}`}><Download size={14} /></a>}
             <button type="button" onClick={() => onDelete(attachment)} aria-label={`Delete ${attachment.name}`}><Trash2 size={14} /></button>
           </li>
