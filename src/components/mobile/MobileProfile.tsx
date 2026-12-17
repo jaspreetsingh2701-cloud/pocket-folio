@@ -53,6 +53,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       await refreshStorage()
     } catch {
       setStorageError('Could not request persistent storage.')
+    } finally {
       setStorageBusy(false)
     }
   }
