@@ -12,7 +12,7 @@ import { MobileProfile } from './MobileProfile'
 import { MobileWalletDetail } from './MobileWalletDetail'
 import { MobileWalletHome } from './MobileWalletHome'
 import { MobileWelcome } from './MobileWelcome'
-import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { quickSets, wallets, type EmploymentRecord, type FormTemplate, type Wallet, type WalletAttachment, type WalletField } from './mobileData'
 import './mobile.css'
 import type { MobileAppData } from './mobileDatabase'
 import { clearLegacyAppData, loadAppData, loadEncryptedAppData, saveEncryptedAppData, saveVaultDescriptor } from './mobileDatabase'
@@ -278,6 +278,57 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setScreen('WalletDetail')
   }
 
+  const addAttachment = async (file: File) => {
+    if (!selectedWalletId || !selectedWallet) return
+    if (file.size > 10 * 1024 * 1024) {
+      notify('Each attachment must be 10 MB or smaller')
+      return
+    }
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read file'))
+        reader.onerror = () => reject(reader.error ?? new Error('Could not read file'))
+        reader.readAsDataURL(file)
+      })
+      const attachment: WalletAttachment = {
+        id: makeId(),
+        name: file.name.slice(0, 255),
+        mimeType: file.type || 'application/octet-stream',
+        size: file.size,
+        dataUrl,
+      }
+      setCards((current) => current.map((wallet) => {
+        if (wallet.id !== selectedWalletId) return wallet
+        if (selectedSubcardId) return {
+          ...wallet,
+          subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+            ? { ...child, attachments: [...(child.attachments ?? []), attachment] }
+            : child),
+        }
+        return { ...wallet, attachments: [...(wallet.attachments ?? []), attachment] }
+      }))
+      notify('Document added to encrypted vault')
+    } catch {
+      notify('Could not read this document. Please try another file.')
+    }
+  }
+
+  const deleteAttachment = (attachment: WalletAttachment) => {
+    if (!selectedWalletId || !window.confirm(`Delete “${attachment.name}” from this card?`)) return
+    setCards((current) => current.map((wallet) => {
+      if (wallet.id !== selectedWalletId) return wallet
+      if (selectedSubcardId) return {
+        ...wallet,
+        subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+          ? { ...child, attachments: (child.attachments ?? []).filter((item) => item.id !== attachment.id) }
+          : child),
+      }
+      return { ...wallet, attachments: (wallet.attachments ?? []).filter((item) => item.id !== attachment.id) }
+    }))
+    notify('Document deleted')
+  }
+
   const deleteField = (field: WalletField) => {
     if (!selectedWalletId || selectedWalletId === 'work') return
     if (selectedWalletId === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) return
@@ -475,7 +526,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         {showProfile ? (
           <MobileProfile fields={allFields} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
-          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
+          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
           <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} onAdd={addEmploymentRecord} />
         ) : screen === 'CardEditor' ? (
