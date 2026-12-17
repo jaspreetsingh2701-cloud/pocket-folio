@@ -23,19 +23,25 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
   const [storageBusy, setStorageBusy] = useState(false)
   const attachmentBytes = fields.reduce((total, field) => total + (field.attachments ?? []).reduce((sum, file) => sum + file.size, 0), 0)
   const refreshStorage = useCallback(async () => {
-    setStorageBusy(true)
-    setStorageError('')
     try {
-      if (!navigator.storage?.estimate) throw new Error('Storage estimates are unavailable in this browser.')
+      if (!navigator.storage?.estimate) {
+        await Promise.resolve()
+        setStorageError('Storage estimates are unavailable in this browser.')
+        return
+      }
       const estimate = await navigator.storage.estimate()
       const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null
       setStorageEstimate({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0, persisted })
+      setStorageError('')
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'Could not read browser storage usage.')
-    } finally {
-      setStorageBusy(false)
     }
   }, [])
+  const handleRefreshStorage = async () => {
+    setStorageBusy(true)
+    await refreshStorage()
+    setStorageBusy(false)
+  }
   const requestPersistentStorage = async () => {
     if (!navigator.storage?.persist) {
       setStorageError('This browser does not support persistent storage requests.')
@@ -83,7 +89,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       <button className="profile-secondary" onClick={() => setPreviewOpen(true)}><Eye size={17} /> Preview complete profile &amp; export PDF</button>
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
       <section className="profile-group storage-settings">
-        <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void refreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
+        <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void handleRefreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
         {storageEstimate ? <>
           <div className="storage-usage-values"><strong>{formatBytes(storageEstimate.usage)} used</strong><span>{storageEstimate.quota ? `${formatBytes(Math.max(0, storageEstimate.quota - storageEstimate.usage))} available` : 'Available space unknown'}</span></div>
           {storageEstimate.quota > 0 && <small>Estimated browser quota: {formatBytes(storageEstimate.quota)}</small>}
