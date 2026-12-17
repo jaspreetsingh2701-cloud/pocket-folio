@@ -2,6 +2,7 @@ import { decryptJson, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
 const DATABASE_VERSION = 2
+const DEFAULT_CATEGORIES = ['Personal', 'Identity', 'Finance', 'Work', 'Documents']
 const STORES = { wallets: 'wallets', forms: 'forms', settings: 'settings', vaults: 'vaults', encryptedRecords: 'encryptedRecords' }
 
 function openDatabase() {
@@ -129,7 +130,7 @@ export async function loadAppData({ storage, defaultWallets }) {
     }
 
     await transactionDone(transaction)
-    return { wallets: wallets.length ? wallets : defaultWallets, forms, profileName }
+    return { wallets: wallets.length ? wallets : defaultWallets, categories: DEFAULT_CATEGORIES, forms, profileName }
   } finally {
     database.close()
   }
@@ -180,12 +181,14 @@ function assertEncryptedForm(value) {
 
 function buildEncryptedRecords(data, session, dataKey) {
   if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
+    || !Array.isArray(data.categories) || !data.categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
     || !Array.isArray(data.forms) || !data.forms.every(assertEncryptedForm)
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
   const records = [
     ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: wallet })),
+    { recordId: 'categories:list', value: data.categories },
     ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
     { recordId: 'profile:name', value: data.profileName },
   ]
@@ -260,16 +263,18 @@ export async function loadEncryptedAppData(session) {
   }))
   const wallets = []
   const forms = []
+  let categories = [...DEFAULT_CATEGORIES]
   let profileName = ''
   for (const { recordId, value } of values) {
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
       && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)) categories = [...new Set(value)]
     else if (recordId === 'profile:name' && typeof value === 'string') profileName = value
     else throw new Error('Encrypted vault contains an invalid or mismatched record')
   }
-  return { wallets, forms, profileName }
+  return { wallets, categories, forms, profileName }
 }
 
 
@@ -326,11 +331,13 @@ async function validateBackupRecords(records, session) {
   const wallets = []
   const forms = []
   let profileFound = false
+  let categoriesFound = false
   for (const { recordId, value } of values) {
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
       && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40) && !categoriesFound) categoriesFound = true
     else if (recordId === 'profile:name' && typeof value === 'string' && !profileFound) profileFound = true
     else throw new Error('Backup contains an invalid or mismatched record')
   }
