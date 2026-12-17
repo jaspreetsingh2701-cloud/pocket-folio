@@ -180,15 +180,16 @@ function assertEncryptedForm(value) {
 }
 
 function buildEncryptedRecords(data, session, dataKey) {
+  const categories = Array.isArray(data?.categories) ? data.categories : DEFAULT_CATEGORIES
   if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
-    || !Array.isArray(data.categories) || !data.categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
+    || !categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
     || !Array.isArray(data.forms) || !data.forms.every(assertEncryptedForm)
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
   const records = [
     ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: wallet })),
-    { recordId: 'categories:list', value: data.categories },
+    { recordId: 'categories:list', value: categories },
     ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
     { recordId: 'profile:name', value: data.profileName },
   ]
