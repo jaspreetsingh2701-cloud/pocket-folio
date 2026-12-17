@@ -57,7 +57,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       setStorageBusy(false)
     }
   }
-  useEffect(() => { void refreshStorage() }, [refreshStorage])
+  useEffect(() => { void Promise.resolve().then(() => refreshStorage()) }, [refreshStorage])
   const formatBytes = (bytes: number) => bytes < 1024 * 1024
     ? `${(bytes / 1024).toFixed(0)} KB`
     : bytes < 1024 * 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
