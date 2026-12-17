@@ -50,7 +50,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
               {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
             </div>
             </div>
-            {field.expiresOn && <p className={`field-expiry ${new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'expired' : 'upcoming'}`}>{new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'} {new Date(field.expiresOn + 'T00:00:00').toLocaleDateString()}</p>}
+            {field.expiresOn && <p className={`field-expiry ${new Date(field.expiresOn + 'T00:00:00').getTime() < new Date().setHours(0, 0, 0, 0) ? 'expired' : 'upcoming'}`}>{new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'} {new Date(field.expiresOn + 'T00:00:00').toLocaleDateString()}</p>}
             <MobileAttachments fieldLabel={field.label} attachments={field.attachments ?? []} onAdd={(file) => onAddAttachment(field, file)} onDelete={(attachment) => onDeleteAttachment(field, attachment)} />
           </div>
         })}</div>
