@@ -289,8 +289,8 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       return
     }
     const existingAttachmentBytes = cards.reduce((total, wallet) => total + (wallet.attachments ?? []).reduce((sum, item) => sum + item.size, 0) + (wallet.subcards ?? []).reduce((sum, child) => sum + (child.attachments ?? []).reduce((childTotal, item) => childTotal + item.size, 0), 0), 0)
-    if (existingAttachmentBytes + file.size > 30 * 1024 * 1024) {
-      notify('Vault attachments are limited to 30 MB in total to keep encrypted backups manageable')
+    if (existingAttachmentBytes + file.size > 20 * 1024 * 1024) {
+      notify('Vault attachments are limited to 20 MB in total to keep encrypted backups manageable')
       return
     }
     try {
