@@ -11,22 +11,24 @@ const themes = [
   { id: 'blue', label: 'Blue', color: 'linear-gradient(135deg,#bde7ff,#91ccee)' },
 ]
 
-interface Props { wallet?: Wallet; owner: string; onSave: (title: string, tone: string) => void; onCancel: () => void }
+interface Props { wallet?: Wallet; owner: string; categories: string[]; onSave: (title: string, tone: string, category: string) => void; onCancel: () => void }
 
-export function MobileCardEditor({ wallet, owner, onSave, onCancel }: Props) {
+export function MobileCardEditor({ wallet, owner, categories, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(wallet?.title ?? '')
   const [tone, setTone] = useState(wallet?.tone ?? 'sky')
+  const [category, setCategory] = useState(wallet?.category ?? 'Personal')
   return (
     <main className="mobile-content card-editor-screen">
       <div className="editor-heading"><button onClick={onCancel} aria-label="Go back"><ArrowLeft size={18} /></button><h1>{wallet ? 'Edit card' : 'Create a card'}</h1></div>
       <section className={`card-editor-preview wallet-${tone}`}><strong>{title.trim() || 'Your new card'}</strong><span>{wallet?.owner ?? owner}</span></section>
       <label className="form-label">Card name<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Travel" /></label>
+      <label className="form-label">Category<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       <div className="card-theme-heading">Choose a color theme</div>
       <div className="card-theme-grid">{themes.map((theme) => <button key={theme.id} className={tone === theme.id ? 'theme-choice selected' : 'theme-choice'} onClick={() => setTone(theme.id)} aria-label={`${theme.label} theme`} aria-pressed={tone === theme.id}>
         <span style={{ background: theme.color }} />{tone === theme.id && <Check size={15} />}
       </button>)}</div>
       <p className="editor-hint">Add or edit values after creating your card.</p>
-      <button className="save-form-button card-editor-save" onClick={() => title.trim() && onSave(title.trim(), tone)}>{wallet ? 'Save card changes' : 'Create card'}</button>
+      <button className="save-form-button card-editor-save" onClick={() => title.trim() && onSave(title.trim(), tone, category)}>{wallet ? 'Save card changes' : 'Create card'}</button>
     </main>
   )
 }
