@@ -36,7 +36,7 @@ function makeId() {
 
 function normalizeWallets(wallets: Wallet[]): Wallet[] {
   const fixedOrder = ['id', 'pay', 'pf', 'work']
-  const normalized = wallets.map((wallet) => {
+  const normalized: Wallet[] = wallets.map((wallet): Wallet => {
     if (wallet.id !== 'work' || wallet.subcards?.length) return { ...wallet, category: wallet.category ?? (wallet.id === 'id' ? 'Identity' : wallet.id === 'pay' || wallet.id === 'pf' ? 'Finance' : wallet.id === 'work' ? 'Work' : 'Personal') }
     const children: Wallet[] = []
     if (wallet.fields.length) children.push({ id: 'work-current-employment', title: 'Current employment', owner: wallet.owner, tone: wallet.tone, fields: wallet.fields })
