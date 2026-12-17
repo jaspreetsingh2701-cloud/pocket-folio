@@ -473,7 +473,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     const fieldId = editingField?.id ?? makeId()
     setCards((current) => current.map((wallet) => {
       if (wallet.id !== selectedWalletId) return wallet
-      const field: WalletField = { id: fieldId, label, value, type, options: type === 'radio' ? options : undefined, sensitive: editingField?.sensitive, attachments: editingField?.attachments, expiresOn: expiresOn || undefined, updatedAt: new Date().toISOString() }
+      const field: WalletField = { id: fieldId, label, value, type, options: type === 'radio' ? options : undefined, sensitive: type === 'password' ? true : editingField?.sensitive, attachments: editingField?.attachments, expiresOn: expiresOn || undefined, updatedAt: new Date().toISOString() }
       if (selectedSubcardId) return { ...wallet, updatedAt: new Date().toISOString(), subcards: (wallet.subcards ?? []).map((child) => child.id !== selectedSubcardId ? child : (editingField ? { ...child, updatedAt: new Date().toISOString(), fields: child.fields.map((item) => item.id === fieldId ? field : item) } : { ...child, updatedAt: new Date().toISOString(), fields: [...child.fields, field] })) }
       return editingField ? { ...wallet, updatedAt: new Date().toISOString(), fields: wallet.fields.map((item) => item.id === fieldId ? field : item) } : { ...wallet, updatedAt: new Date().toISOString(), fields: [...wallet.fields, field] }
     }))
