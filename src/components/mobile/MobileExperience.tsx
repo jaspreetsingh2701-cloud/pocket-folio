@@ -284,12 +284,12 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   const addAttachment = async (field: WalletField, file: File) => {
     if (!selectedWalletId || !selectedWallet) return
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+    const isSupportedType = file.type === 'application/pdf' || (file.type.startsWith('image/') && file.type !== 'image/svg+xml')
     if (file.size > 20 * 1024 * 1024) {
       notify('Each file must be 20 MB or smaller')
       return
     }
-    if (!allowedTypes.includes(file.type)) {
+    if (!isSupportedType) {
       notify('Choose a PDF or supported image file')
       return
     }
