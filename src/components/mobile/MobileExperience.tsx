@@ -401,7 +401,11 @@ export function MobileExperience() {
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
 
   if (!vaultSession || !storageReady) {
-    return <div className="mobile-experience"><div className="mobile-shell"><VaultAccess onUnlocked={handleVaultUnlocked} />{vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}</div></div>
+    return <div className="mobile-experience"><div className="mobile-shell">
+      {!isStandalone && <div className="vault-install-row"><button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install app</button></div>}
+      <VaultAccess onUnlocked={handleVaultUnlocked} />
+      {vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}
+    </div></div>
   }
 
   return (
