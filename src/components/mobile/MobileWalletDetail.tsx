@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
-import type { Wallet, WalletField } from './mobileData'
+import type { Wallet, WalletAttachment, WalletField } from './mobileData'
+import { MobileAttachments } from './MobileAttachments'
 
 interface Props {
   wallet: Wallet
@@ -15,6 +16,8 @@ interface Props {
   onDeleteField: (field: WalletField) => void
   onDeleteCard: () => void
   canDeleteCard: boolean
+  onAddAttachment: (file: File) => void
+  onDeleteAttachment: (attachment: WalletAttachment) => void
   onViewEmploymentHistory: () => void
   subcards?: Wallet[]
   onAddSubcard?: () => void
@@ -22,7 +25,7 @@ interface Props {
   isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
@@ -44,7 +47,8 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
             </div>
           </div>
         })}</div>
-        <div className="detail-management-actions">
+        <MobileAttachments attachments={wallet.attachments ?? []} onAdd={onAddAttachment} onDelete={onDeleteAttachment} />
+      <div className="detail-management-actions">
           <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
           {canDeleteCard && <button className="detail-delete-card" onClick={onDeleteCard}><Trash2 size={15} /> Delete card</button>}
           {wallet.id === 'work' && !isSubcard && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
