@@ -278,6 +278,36 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setScreen('WalletDetail')
   }
 
+  const deleteField = (field: WalletField) => {
+    if (!selectedWalletId || selectedWalletId === 'work') return
+    if (selectedWalletId === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) return
+    if (selectedWalletId === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) return
+    if (selectedWalletId === 'pf' && field.id === 'uan') return
+    if (!window.confirm(`Delete “${field.label}” from this card? This cannot be undone.`)) return
+    setCards((current) => current.map((wallet) => {
+      if (wallet.id !== selectedWalletId) return wallet
+      if (selectedSubcardId) return {
+        ...wallet,
+        subcards: (wallet.subcards ?? []).map((child) => child.id === selectedSubcardId
+          ? { ...child, fields: child.fields.filter((item) => item.id !== field.id) }
+          : child),
+      }
+      return { ...wallet, fields: wallet.fields.filter((item) => item.id !== field.id) }
+    }))
+    setSelectedFields((current) => current.filter((id) => id !== field.id))
+    notify(`${field.label} deleted`)
+  }
+
+  const deleteCard = () => {
+    if (!selectedWalletId || ['id', 'pay', 'pf', 'work'].includes(selectedWalletId)) return
+    const card = cards.find((wallet) => wallet.id === selectedWalletId)
+    if (!card || !window.confirm(`Delete “${card.title}” and all its saved values? This cannot be undone.`)) return
+    setCards((current) => current.filter((wallet) => wallet.id !== selectedWalletId))
+    setSelectedFields([])
+    goHome()
+    notify(`${card.title} deleted`)
+  }
+
   const saveField = (label: string, value: string, type: WalletField['type'] = 'input', options: string[] = []) => {
     if (!selectedWalletId) return
     const fieldId = editingField?.id ?? makeId()
@@ -445,7 +475,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         {showProfile ? (
           <MobileProfile fields={allFields} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
-          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
+          <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
           <MobileEmploymentHistory records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []} onBack={() => { setSelectedWalletId('work'); setScreen('WalletDetail') }} onAdd={addEmploymentRecord} />
         ) : screen === 'CardEditor' ? (
