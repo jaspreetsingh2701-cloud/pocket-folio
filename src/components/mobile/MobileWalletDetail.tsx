@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, BriefcaseBusiness, Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Wallet, WalletAttachment, WalletField } from './mobileData'
 import { MobileAttachments } from './MobileAttachments'
 
@@ -12,6 +12,7 @@ interface Props {
   onClear: () => void
   onEditCard: () => void
   onEditField: (field: WalletField) => void
+  onMoveField: (field: WalletField, direction: -1 | 1) => void
   onAddField: () => void
   onDeleteField: (field: WalletField) => void
   onDeleteCard: () => void
@@ -26,7 +27,7 @@ interface Props {
   isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, canDeleteFields, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
+export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onMoveField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, canDeleteFields, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
   const fields = wallet.fields
   return (
     <main className="mobile-content detail-screen">
@@ -43,10 +44,13 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
               {picked ? <Check size={19} /> : <Plus size={18} />}
             </button>
             <div className="detail-field-tools">
+              <button className="detail-field-edit" onClick={() => onMoveField(field, -1)} aria-label={`Move ${field.label} up`}><ArrowUp size={14} /></button>
+              <button className="detail-field-edit" onClick={() => onMoveField(field, 1)} aria-label={`Move ${field.label} down`}><ArrowDown size={14} /></button>
               <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
               {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
             </div>
             </div>
+            {field.expiresOn && <p className={`field-expiry ${new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'expired' : 'upcoming'}`}>{new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'} {new Date(field.expiresOn + 'T00:00:00').toLocaleDateString()}</p>}
             <MobileAttachments fieldLabel={field.label} attachments={field.attachments ?? []} onAdd={(file) => onAddAttachment(field, file)} onDelete={(attachment) => onDeleteAttachment(field, attachment)} />
           </div>
         })}</div>
