@@ -424,7 +424,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     if (!vaultSession || !vault || lockInProgressRef.current) return
     lockInProgressRef.current = true
     try {
-      await persistVaultData({ wallets: cards, forms: savedForms, profileName }, vault, vaultSession)
+      await persistVaultData({ wallets: cards, categories, forms: savedForms, profileName }, vault, vaultSession)
       vaultSession.lock()
       setVaultSession(null)
       setStorageReady(false)
