@@ -96,7 +96,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       setSerialized(contents)
       setBackupVault(parsed.vault)
       setBackupFileInfo({ name: file.name, size: file.size, lastModified: file.lastModified })
-      setBackupArchiveInfo({ version: parsed.formatVersion, createdAt: parsed.createdAt, recordCount: parsed.records.length })
+      setBackupArchiveInfo({ version: parsed.formatVersion, createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : 'Unknown', recordCount: parsed.records.length })
     } catch {
       setError('This file is not a supported Pocket Folio backup.')
     }
@@ -150,7 +150,7 @@ export function MobileBackup({ session, onRestored }: Props) {
       {backupVault && <div className="mobile-backup-restore">
         <p>Encrypted backup selected. Enter the credential used when this backup was created.</p>
         {backupFileInfo && <p className="backup-file-metadata"><strong>{backupFileInfo.name}</strong><br />{(backupFileInfo.size / (1024 * 1024)).toFixed(2)} MB · Modified {new Date(backupFileInfo.lastModified).toLocaleString()}</p>
-        {backupArchiveInfo && <p className="backup-file-metadata">Backup version {backupArchiveInfo.version} · Created {new Date(backupArchiveInfo.createdAt).toLocaleString()} · {backupArchiveInfo.recordCount} encrypted records</p>}}
+        {backupArchiveInfo && <p className="backup-file-metadata">Backup version {backupArchiveInfo.version} · Created {backupArchiveInfo.createdAt === 'Unknown' ? 'date unavailable' : new Date(backupArchiveInfo.createdAt).toLocaleString()} · {backupArchiveInfo.recordCount} encrypted records</p>}}
         <div className="mobile-backup-methods" role="group" aria-label="Backup unlock method">
           <button type="button" aria-pressed={unlockMethod === 'password'} onClick={() => { setUnlockMethod('password'); setError('') }}>Master password</button>
           <button type="button" aria-pressed={unlockMethod === 'recovery'} onClick={() => { setUnlockMethod('recovery'); setError('') }}>Recovery key</button>
