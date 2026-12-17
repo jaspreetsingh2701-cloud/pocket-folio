@@ -250,7 +250,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setSelectedSubcardId(null)
     setEditingCardId(null)
     setEditingField(null)
-    setShowProfile(false)
+    setProfilePage(null)
   }
 
   const returnFromDetail = () => {
@@ -456,7 +456,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   }
 
   const openEmploymentHistory = () => {
-    setShowProfile(false)
+    setProfilePage(null)
     setSelectedWalletId('work')
     setScreen('EmploymentHistory')
   }
@@ -476,7 +476,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setSelectedFields([])
       setSelectedCustomFields([])
       setSelectedWalletId(null)
-      setShowProfile(false)
+      setProfilePage(null)
       setNotice('')
     } catch (error) {
       console.error('Pocket Folio could not save before locking the vault.', error)
@@ -541,9 +541,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setStorageReady(true)
   }
 
-  const openProfile = () => {
+  const openProfile = (page: 'profile' | 'settings') => {
     setSelectedWalletId(null)
-    setShowProfile(true)
+    setProfilePage(page)
   }
 
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
@@ -566,7 +566,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             <span>{profilePage ? 'One-page profile' : `${profileName}’s pocket`}</span>
           </button>
           {profilePage
-            ? <button className="mobile-all-in-one profile-close" onClick={() => setShowProfile(false)}>Close</button>
+            ? <button className="mobile-all-in-one profile-close" onClick={() => setProfilePage(null)}>Close</button>
             : <div className="mobile-header-actions">{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-icon-nav" aria-label="Profile" title="Profile" onClick={() => openProfile('profile')}><UserRound size={19} /></button><button className="mobile-icon-nav" aria-label="Settings" title="Settings" onClick={() => openProfile('settings')}><Settings size={19} /></button></div>}
         </header>
 
