@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  decryptBytes,
   decryptJson,
   deriveRecoveryWrappingKey,
+  encryptBytes,
   encryptJson,
   generateDataEncryptionKey,
   generateRecoveryKey,
@@ -36,6 +38,16 @@ test('rejects modified ciphertext and mismatched record context', async () => {
     decryptJson({ ...encrypted, recordId: 'record-2' }, key),
     /authentication failed/,
   )
+})
+
+test('encrypts binary attachment bytes with authenticated record context', async () => {
+  const key = await generateDataEncryptionKey()
+  const original = new Uint8Array([0, 1, 2, 127, 128, 254, 255])
+  const encrypted = await encryptBytes(original, key, { vaultId, recordId: 'attachment:id:pan:file-1' })
+  assert.equal(encrypted.binary, true)
+  assert.notDeepEqual(encrypted.ciphertext, original)
+  assert.deepEqual(await decryptBytes(encrypted, key), original)
+  await assert.rejects(decryptBytes({ ...encrypted, recordId: 'attachment:id:aadhaar:file-1' }, key), /authentication failed/)
 })
 
 test('wraps and unwraps the vault data key with a recovery key', async () => {
