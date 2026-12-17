@@ -408,7 +408,7 @@ export async function clearLegacyAppData(storage) {
 
 
 const BACKUP_FORMAT = 'pocket-folio-encrypted-backup'
-const BACKUP_VERSION = 1
+const BACKUP_VERSION = 2
 const MAX_BACKUP_BYTES = 250 * 1024 * 1024
 const MAX_BACKUP_RECORDS = 10000
 
@@ -519,7 +519,7 @@ export function parseEncryptedBackup(serialized) {
   try { archive = JSON.parse(serialized) } catch {
     throw new Error('Backup file is not valid JSON')
   }
-  if (!archive || archive.format !== BACKUP_FORMAT || archive.formatVersion !== BACKUP_VERSION) {
+  if (!archive || archive.format !== BACKUP_FORMAT || ![1, BACKUP_VERSION].includes(archive.formatVersion)) {
     throw new Error('Unsupported backup format or version')
   }
   assertBackupDescriptor(archive.vault)
