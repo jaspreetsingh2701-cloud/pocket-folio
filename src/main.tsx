@@ -5,12 +5,12 @@ import App from './App'
 import './styles.css'
 
 if (
-  import.meta.env.PROD &&
   !Capacitor.isNativePlatform() &&
-  'serviceWorker' in navigator
+  'serviceWorker' in navigator &&
+  (import.meta.env.PROD || window.isSecureContext)
 ) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
       console.error('Pocket Folio offline support could not be enabled.', error)
     })
   })
