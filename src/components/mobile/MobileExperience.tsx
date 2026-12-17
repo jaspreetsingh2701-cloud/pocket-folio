@@ -36,7 +36,6 @@ function makeId() {
 
 
 function normalizeWallets(wallets: Wallet[]): Wallet[] {
-  const fixedOrder = ['id', 'pay', 'pf', 'work']
   const normalized: Wallet[] = wallets.map((wallet): Wallet => {
     if (wallet.id !== 'work' || wallet.subcards?.length) return { ...wallet, category: wallet.category ?? (wallet.id === 'id' ? 'Identity' : wallet.id === 'pay' || wallet.id === 'pf' ? 'Finance' : wallet.id === 'work' ? 'Work' : 'Personal') }
     const children: Wallet[] = []
@@ -56,8 +55,7 @@ function normalizeWallets(wallets: Wallet[]): Wallet[] {
     }
     return { ...wallet, category: wallet.category ?? 'Work', fields: [], subcards: children }
   })
-  const builtIns = fixedOrder.map((id) => normalized.find((wallet) => wallet.id === id)).filter((wallet): wallet is Wallet => Boolean(wallet))
-  return [...builtIns, ...normalized.filter((wallet) => !fixedOrder.includes(wallet.id))]
+  return normalized
 }
 
 interface MobileExperienceProps {
