@@ -42,7 +42,7 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
           const picked = selectedFields.includes(field.id)
           return <div key={field.id} className="detail-field-group"><div className="detail-field-row">
             <button className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
-              <span><small>{field.label}</small><strong>{field.sensitive && !revealedFieldIds.includes(field.id) ? (field.value.length > 4 ? field.value.replace(/\\S(?=.{4})/g, '•') : '••••') : field.value}</strong></span>
+              <span><small>{field.label}</small><strong>{field.sensitive && !revealedFieldIds.includes(field.id) ? (field.value.length > 4 ? field.value.replace(/\S(?=.{4})/g, '•') : '••••') : field.value}</strong></span>
               {picked ? <Check size={19} /> : <Plus size={18} />}
             </button>
             <div className="detail-field-tools">
