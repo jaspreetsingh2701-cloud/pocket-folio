@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { loadVaultDescriptor } from './mobileDatabase'
 
@@ -18,6 +18,7 @@ export function VaultAccess({ onUnlocked }: Props) {
   const [recoveryKey, setRecoveryKey] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -97,10 +98,10 @@ export function VaultAccess({ onUnlocked }: Props) {
                 <label htmlFor="recovery-key">Recovery key</label>
                 <input id="recovery-key" autoComplete="off" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} required />
                 <label htmlFor="new-vault-password">New master password</label>
-                <input id="new-vault-password" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+                <div className="vault-password-control"><input id="new-vault-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /><button type="button" className="vault-password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               </> : <>
                 <label htmlFor="vault-password">Master password</label>
-                <input id="vault-password" type="password" autoComplete={stage === 'create' ? 'new-password' : 'current-password'} minLength={stage === 'create' ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required />
+                <div className="vault-password-control"><input id="vault-password" type={showPassword ? 'text' : 'password'} autoComplete={stage === 'create' ? 'new-password' : 'current-password'} minLength={stage === 'create' ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" className="vault-password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               </>}
               <button disabled={busy || (stage === 'recover' ? !recoveryKey.trim() || newPassword.length < 12 : !password.trim())}>
                 {busy ? 'Please wait…' : stage === 'create' ? 'Create encrypted vault' : stage === 'recover' ? 'Recover and unlock' : 'Unlock vault'}
