@@ -322,11 +322,6 @@ export async function loadEncryptedAppData(session) {
       attachmentBytes.set(record.recordId, await decryptBytes(record, dataKey))
       return null
     }
-    if (record.binary === true) {
-      if (!record.recordId.startsWith('attachment:')) throw new Error('Backup contains an unknown binary record')
-      await decryptBytes(record, dataKey)
-      return { recordId: record.recordId, binary: true }
-    }
     const value = await decryptJson(record, dataKey)
     return { recordId: record.recordId, value, binary: false }
   }))
@@ -430,8 +425,13 @@ async function validateBackupRecords(records, session) {
       throw new Error('Backup contains an invalid or duplicate record')
     }
     seen.add(record.recordId)
+    if (record.binary === true) {
+      if (!record.recordId.startsWith('attachment:')) throw new Error('Backup contains an unknown binary record')
+      await decryptBytes(record, dataKey)
+      return { recordId: record.recordId, binary: true }
+    }
     const value = await decryptJson(record, dataKey)
-    return { recordId: record.recordId, value }
+    return { recordId: record.recordId, value, binary: false }
   }))
   const wallets = []
   const forms = []
