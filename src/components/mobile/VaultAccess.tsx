@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Eye, EyeOff } from 'lucide-react'
 import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { loadVaultDescriptor } from './mobileDatabase'
 
@@ -19,6 +19,7 @@ export function VaultAccess({ onUnlocked }: Props) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [recoveryCopied, setRecoveryCopied] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -80,6 +81,15 @@ export function VaultAccess({ onUnlocked }: Props) {
           <>
             <p className="vault-access-description">This key is the only way to recover your vault if you forget your password. Store it somewhere safe, separate from this device.</p>
             <code className="vault-recovery-key">{setup.recoveryKey}</code>
+            <button type="button" className="vault-copy-recovery" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(setup.recoveryKey)
+                setRecoveryCopied(true)
+                window.setTimeout(() => setRecoveryCopied(false), 1800)
+              } catch {
+                setError('Clipboard access is unavailable. Please select and copy the recovery key manually.')
+              }
+            }}>{recoveryCopied ? <Check size={15} /> : <Copy size={15} />}{recoveryCopied ? 'Copied' : 'Copy recovery key'}</button>
             <form onSubmit={submit}>
               <label htmlFor="recovery-confirm">Enter the recovery key to confirm</label>
               <input id="recovery-confirm" autoComplete="off" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} required />

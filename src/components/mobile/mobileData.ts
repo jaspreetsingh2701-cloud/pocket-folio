@@ -9,6 +9,7 @@ export interface WalletField {
   type?: WalletFieldType
   options?: string[]
   sensitive?: boolean
+  attachments?: WalletAttachment[]
 }
 
 export interface WalletAttachment {
@@ -16,7 +17,7 @@ export interface WalletAttachment {
   name: string
   mimeType: string
   size: number
-  dataUrl: string
+  dataUrl?: string
 }
 
 export interface Wallet {
@@ -26,6 +27,7 @@ export interface Wallet {
   fields: WalletField[]
   tone: string
   category?: string
+  /** Legacy card-level attachments are migrated into a field on load. */
   attachments?: WalletAttachment[]
   employmentHistory?: EmploymentRecord[]
   subcards?: Wallet[]

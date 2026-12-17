@@ -203,4 +203,55 @@ export async function decryptJson(envelope, dataKey) {
   }
 }
 
+
+export async function encryptBytes(value, dataKey, { vaultId, recordId }) {
+  assertAesKey(dataKey)
+  assertVaultId(vaultId)
+  if (typeof recordId !== 'string' || !recordId || recordId.length > 256) {
+    throw new Error('Invalid encrypted binary record identifier')
+  }
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value)
+  const nonce = randomBytes(NONCE_LENGTH)
+  const additionalData = encoder.encode(`pocket-folio:record:v${ENVELOPE_VERSION}:${vaultId}:${recordId}`)
+  const ciphertext = await cryptoApi().subtle.encrypt(
+    { name: AES_ALGORITHM, iv: nonce, additionalData, tagLength: TAG_LENGTH },
+    dataKey,
+    bytes,
+  )
+  return {
+    version: ENVELOPE_VERSION,
+    algorithm: AES_ALGORITHM,
+    vaultId,
+    recordId,
+    nonce: toBase64Url(nonce),
+    ciphertext: toBase64Url(new Uint8Array(ciphertext)),
+    binary: true,
+  }
+}
+
+export async function decryptBytes(envelope, dataKey) {
+  assertAesKey(dataKey)
+  if (!envelope || envelope.version !== ENVELOPE_VERSION || envelope.algorithm !== AES_ALGORITHM
+    || envelope.binary !== true) throw new Error('Unsupported encrypted binary record')
+  assertVaultId(envelope.vaultId)
+  if (typeof envelope.recordId !== 'string' || !envelope.recordId) {
+    throw new Error('Invalid encrypted binary record identifier')
+  }
+  const nonce = fromBase64Url(envelope.nonce)
+  if (nonce.length !== NONCE_LENGTH) throw new Error('Invalid encrypted binary record nonce')
+  const additionalData = encoder.encode(
+    `pocket-folio:record:v${ENVELOPE_VERSION}:${envelope.vaultId}:${envelope.recordId}`,
+  )
+  try {
+    const plaintext = await cryptoApi().subtle.decrypt(
+      { name: AES_ALGORITHM, iv: nonce, additionalData, tagLength: TAG_LENGTH },
+      dataKey,
+      fromBase64Url(envelope.ciphertext),
+    )
+    return new Uint8Array(plaintext)
+  } catch {
+    throw new Error('Unable to decrypt binary record: authentication failed or data is invalid')
+  }
+}
+
 export const cryptoEnvelopeVersion = ENVELOPE_VERSION

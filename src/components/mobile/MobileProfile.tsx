@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
-import { Eye, EyeOff, Plus, Pencil, Trash2 } from 'lucide-react'
-import type { WalletField } from './mobileData'
+import { MobileProfilePreview } from './MobileProfilePreview'
+import { Database, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import type { Wallet, WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
+interface Props { cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
@@ -13,9 +14,54 @@ const groups = [
   { title: 'EPF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
+export function MobileProfile({ cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
   const [revealed, setRevealed] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
+  const [storageEstimate, setStorageEstimate] = useState<{ usage: number; quota: number; persisted: boolean | null } | null>(null)
+  const [storageError, setStorageError] = useState('')
+  const [storageBusy, setStorageBusy] = useState(false)
+  const attachmentBytes = fields.reduce((total, field) => total + (field.attachments ?? []).reduce((sum, file) => sum + file.size, 0), 0)
+  const refreshStorage = useCallback(async () => {
+    try {
+      if (!navigator.storage?.estimate) {
+        await Promise.resolve()
+        setStorageError('Storage estimates are unavailable in this browser.')
+        return
+      }
+      const estimate = await navigator.storage.estimate()
+      const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null
+      setStorageEstimate({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0, persisted })
+      setStorageError('')
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : 'Could not read browser storage usage.')
+    }
+  }, [])
+  const handleRefreshStorage = async () => {
+    setStorageBusy(true)
+    await refreshStorage()
+    setStorageBusy(false)
+  }
+  const requestPersistentStorage = async () => {
+    if (!navigator.storage?.persist) {
+      setStorageError('This browser does not support persistent storage requests.')
+      return
+    }
+    setStorageBusy(true)
+    try {
+      await navigator.storage.persist()
+      await refreshStorage()
+    } catch {
+      setStorageError('Could not request persistent storage.')
+    } finally {
+      setStorageBusy(false)
+    }
+  }
+  useEffect(() => { void Promise.resolve().then(() => refreshStorage()) }, [refreshStorage])
+  const formatBytes = (bytes: number) => bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(0)} KB`
+    : bytes < 1024 * 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+  const storagePercent = storageEstimate?.quota ? Math.min(100, (storageEstimate.usage / storageEstimate.quota) * 100) : 0
   const addCategory = () => {
     const name = newCategory.trim().slice(0, 40)
     if (!name || categories.some((item) => item.toLowerCase() === name.toLowerCase())) return
@@ -41,7 +87,21 @@ export function MobileProfile({ fields, categories, onCategoriesChange, session,
         const value = field.sensitive && !revealed ? field.value.replace(/\S(?=.{4})/g, '•') : field.value
         return <div className="profile-field" key={field.id}><small>{field.label}</small><strong>{value}</strong></div>
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
+      <button className="profile-secondary" onClick={() => setPreviewOpen(true)}><Eye size={17} /> Preview complete profile &amp; export PDF</button>
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
+      <section className="profile-group storage-settings">
+        <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void handleRefreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
+        {storageEstimate ? <>
+          <div className="storage-usage-values"><strong>{formatBytes(storageEstimate.usage)} used</strong><span>{storageEstimate.quota ? `${formatBytes(Math.max(0, storageEstimate.quota - storageEstimate.usage))} available` : 'Available space unknown'}</span></div>
+          {storageEstimate.quota > 0 && <small>Estimated browser quota: {formatBytes(storageEstimate.quota)}</small>}
+          <div className="storage-meter-track" role="progressbar" aria-label="Browser storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(storagePercent)}><span style={{ width: `${storagePercent}%` }} /></div>
+          <small>{storagePercent.toFixed(1)}% of estimated browser storage used. This includes Pocket Folio, its offline cache and other data stored for this website.</small>
+          <div className="storage-usage-breakdown"><span>Attachments in your vault</span><strong>{formatBytes(attachmentBytes)}</strong></div>
+          <div className="storage-persistence-status"><ShieldCheck size={14} />{storageEstimate.persisted ? 'Persistent storage is enabled' : 'Browser may evict site data under storage pressure'}</div>
+          {!storageEstimate.persisted && <button className="profile-secondary" type="button" onClick={() => void requestPersistentStorage()} disabled={storageBusy}>Request persistent storage</button>}
+        </> : <p>Storage usage will appear when the browser supports storage estimates.</p>}
+        {storageError && <small className="storage-error" role="alert">{storageError}</small>}
+      </section>
       <section className="profile-group auto-lock-settings"><h2>Security</h2><label htmlFor="auto-lock-minutes">Lock vault after inactivity</label><select id="auto-lock-minutes" value={autoLockMinutes} onChange={(event) => onAutoLockMinutesChange(Number(event.target.value))}><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option></select><small>Your vault stays open when you briefly switch apps, then locks after this period without activity.</small></section>
       <section className="profile-group mobile-category-settings">
         <h2>Categories</h2>
@@ -51,6 +111,7 @@ export function MobileProfile({ fields, categories, onCategoriesChange, session,
       </section>
       <MobileBackup session={session} onRestored={onRestore} />
       <button className="profile-lock-button" onClick={onLock}>Lock vault</button>
+      {previewOpen && <MobileProfilePreview cards={cards} profileName={profileName} onClose={() => setPreviewOpen(false)} />}
     </main>
   )
 }
