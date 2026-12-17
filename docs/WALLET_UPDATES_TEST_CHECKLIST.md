@@ -4,6 +4,39 @@ Use this checklist to verify the ID, Pay, EPF, Work, and vault-recovery changes 
 
 **Test with synthetic data only.** Do not enter real identity numbers, UANs, salary details, or recovery keys while testing.
 
+## Current release scope — remaining work (excluding Android build)
+
+This is the working backlog for the Web release. A checkbox means the work or validation is still pending; do not mark it complete based on code presence alone.
+
+### Feature work still outstanding
+
+- [ ] **Desktop web parity:** connect the desktop workspace to the same encrypted vault used by the mobile experience. The current desktop Information page still displays sample content, and its Add information/detail actions are placeholders.
+- [ ] **Desktop information CRUD:** implement real create, view, edit, delete, and persistence flows for information records instead of sample data.
+- [ ] **Custom categories:** implement category creation and management; the current sidebar action is a placeholder.
+- [ ] **Encrypted document attachments:** add attachment upload, encryption before persistence, viewing/download, and inclusion in encrypted backups.
+- [ ] **Profile preview and PDF export:** generate a printable one-page profile from selected vault fields.
+- [ ] **Storage and large-file handling:** replace placeholder storage usage with real measurements and handle IndexedDB quota limits, large backup files, and interrupted operations safely.
+- [ ] **Cross-browser/offline readiness:** verify production service-worker caching, offline startup/navigation, and browser storage persistence/eviction behaviour.
+- [ ] **Help and settings completeness:** implement or deliberately remove visible placeholder destinations/actions (including Help & support and any desktop settings that are not functional).
+
+### Web release testing still outstanding
+
+- [ ] Run the full core vault, card, subcard, custom-field, saved-form, and profile journeys on the latest main build.
+- [ ] Test browser app switching on Chrome Android: return before the configured inactivity timeout and confirm the vault stays unlocked; return after the timeout and confirm it locks.
+- [ ] Test desktop Chrome/Edge app-tab switching and inactivity lock behaviour.
+- [ ] Test manual lock, refresh, tab close/reopen, and browser process restart; a new process must require unlock because the encryption key is memory-only.
+- [ ] Exercise encrypted backup export/import with valid, invalid, malformed, unsupported-version, and tampered files; verify the active vault is unchanged after a failed/cancelled restore.
+- [ ] Verify backup and restore preserve every supported record type and relationship. Add attachment cases when attachment support is implemented.
+- [ ] Complete the security review, including encryption/key lifecycle, migration, XSS exposure while unlocked, dependency audit, and sensitive-data logging.
+- [ ] Complete responsive, keyboard, screen-reader, empty/error-state, and visual checks.
+- [ ] Profile production load, bundle size, repeated navigation, heap growth, IndexedDB performance, and backup/restore performance.
+- [ ] Add or complete automated component, integration, and browser E2E coverage for critical journeys.
+- [ ] Run the final lint, typecheck, test suite, and production build; record the exact commit and results below.
+
+**Not part of the current Web release:** native Android SQLCipher/Keystore/biometric work and APK/device packaging. Android build remains the final project step, as agreed. Cloud sync, accounts, shared vaults, and automatic browser form filling remain out of scope for the initial release.
+
+---
+
 ## Test setup
 
 - [ ] Use the latest PR #30 branch/build.
