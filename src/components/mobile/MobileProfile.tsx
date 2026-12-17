@@ -85,7 +85,8 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       <section className="profile-group storage-settings">
         <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void refreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
         {storageEstimate ? <>
-          <div className="storage-usage-values"><strong>{formatBytes(storageEstimate.usage)}</strong><span>of {storageEstimate.quota ? formatBytes(storageEstimate.quota) : 'unknown quota'}</span></div>
+          <div className="storage-usage-values"><strong>{formatBytes(storageEstimate.usage)} used</strong><span>{storageEstimate.quota ? `${formatBytes(Math.max(0, storageEstimate.quota - storageEstimate.usage))} available` : 'Available space unknown'}</span></div>
+          {storageEstimate.quota > 0 && <small>Estimated browser quota: {formatBytes(storageEstimate.quota)}</small>}
           <div className="storage-meter-track" role="progressbar" aria-label="Browser storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(storagePercent)}><span style={{ width: `${storagePercent}%` }} /></div>
           <small>{storagePercent.toFixed(1)}% of estimated browser storage used. This includes Pocket Folio, its offline cache and other data stored for this website.</small>
           <div className="storage-usage-breakdown"><span>Attachments in your vault</span><strong>{formatBytes(attachmentBytes)}</strong></div>
