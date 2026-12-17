@@ -288,6 +288,11 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       notify('Each attachment must be 10 MB or smaller')
       return
     }
+    const existingAttachmentBytes = cards.reduce((total, wallet) => total + (wallet.attachments ?? []).reduce((sum, item) => sum + item.size, 0) + (wallet.subcards ?? []).reduce((sum, child) => sum + (child.attachments ?? []).reduce((childTotal, item) => childTotal + item.size, 0), 0), 0)
+    if (existingAttachmentBytes + file.size > 30 * 1024 * 1024) {
+      notify('Vault attachments are limited to 30 MB in total to keep encrypted backups manageable')
+      return
+    }
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
@@ -530,7 +535,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         </header>
 
         {showProfile ? (
-          <MobileProfile fields={allFields} categories={categories} onCategoriesChange={(next) => { setCategories(next); setCards((current) => current.map((wallet) => next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
+          <MobileProfile fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
