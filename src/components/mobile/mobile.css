@@ -520,3 +520,8 @@
 .field-expiry.upcoming{color:#5b32a6}
 .field-validation-error{color:#b42318;font-size:11px}
 @media(max-width:759px){.all-card-row-wrap{border-radius:16px;overflow:hidden}.all-card-row{border-radius:16px 16px 0 0}.all-card-tools{justify-content:flex-end}.card-drag-handle{margin-right:auto}}
+
+
+.expiry-reminder-banner{width:100%;margin:0 0 13px;padding:11px 14px;border:1px solid #f2d39a;border-radius:15px;background:#fff4d9;color:#593a12;display:flex;flex-direction:column;gap:4px;text-align:left}
+.expiry-reminder-banner strong{font-size:12px}
+.expiry-reminder-banner span{font-size:10px}
