@@ -29,7 +29,7 @@ export function MobileProfile({ fields, categories, onCategoriesChange, session,
     onCategoriesChange(categories.map((item) => item === current ? name : item))
   }
   const deleteCategory = (category: string) => {
-    if (category === 'Personal' || !window.confirm(\`Delete “\${category}”? Cards in this category will move to Personal.\`)) return
+    if (category === 'Personal' || !window.confirm(`Delete “${category}”? Cards in this category will move to Personal.`)) return
     onCategoriesChange(categories.filter((item) => item !== category))
   }
   return (
