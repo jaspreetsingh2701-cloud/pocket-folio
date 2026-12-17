@@ -34,7 +34,9 @@ export function MobileProfilePreview({ cards, profileName, onClose }: Props) {
               {card.fields.filter((field) => field.value || field.attachments?.length).map((field) => (
                 <div className="profile-preview-field" key={field.id}>
                   <span>{field.label}</span><strong>{displayValue(field, revealSensitive)}</strong>
-                  {field.attachments?.length ? <small>Attachments: {field.attachments.map((file) => file.name).join(', ')}</small> : null}
+                  {field.attachments?.map((file) => file.mimeType.startsWith('image/') && file.dataUrl
+                    ? <img className="profile-preview-attachment-image" key={file.id} src={file.dataUrl} alt={`${field.label}: ${file.name}`} />
+                    : <small key={file.id}>PDF attachment: {file.name}</small>)}
                 </div>
               ))}
             </div>
