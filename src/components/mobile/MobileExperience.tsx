@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
-import { Check, Download } from 'lucide-react'
+import { Check, Download, Settings, UserRound } from 'lucide-react'
 import { MobileAllCards } from './MobileAllCards'
 import { MobileCardEditor } from './MobileCardEditor'
 import { MobileEmploymentHistory } from './MobileEmploymentHistory'
@@ -79,7 +79,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [returnToAllCards, setReturnToAllCards] = useState(false)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
   const [selectedCustomFields, setSelectedCustomFields] = useState<WalletField[]>([])
-  const [showProfile, setShowProfile] = useState(false)
+  const [profilePage, setProfilePage] = useState<'profile' | 'settings' | null>(null)
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
   const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
   const [editingField, setEditingField] = useState<WalletField | null>(null)
@@ -250,7 +250,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setSelectedSubcardId(null)
     setEditingCardId(null)
     setEditingField(null)
-    setShowProfile(false)
+    setProfilePage(null)
   }
 
   const returnFromDetail = () => {
@@ -456,7 +456,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   }
 
   const openEmploymentHistory = () => {
-    setShowProfile(false)
+    setProfilePage(null)
     setSelectedWalletId('work')
     setScreen('EmploymentHistory')
   }
@@ -476,7 +476,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setSelectedFields([])
       setSelectedCustomFields([])
       setSelectedWalletId(null)
-      setShowProfile(false)
+      setProfilePage(null)
       setNotice('')
     } catch (error) {
       console.error('Pocket Folio could not save before locking the vault.', error)
@@ -541,9 +541,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setStorageReady(true)
   }
 
-  const openProfile = () => {
+  const openProfile = (page: 'profile' | 'settings') => {
     setSelectedWalletId(null)
-    setShowProfile(true)
+    setProfilePage(page)
   }
 
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
@@ -559,19 +559,19 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   return (
     <>
     <div className="mobile-experience">
-      <div className={`mobile-shell${showProfile ? ' profile-mode' : ''}`}>
+      <div className={`mobile-shell${profilePage ? ' profile-mode' : ''}`}>
         {!profileName ? <MobileWelcome onContinue={completeWelcome} /> : <>
-        <header className={`mobile-header${showProfile ? ' profile-open' : ''}`}>
+        <header className={`mobile-header${profilePage ? ' profile-open' : ''}`}>
           <button className="mobile-wordmark" onClick={goHome} aria-label="Go to wallet home">
-            <span>{showProfile ? 'One-page profile' : `${profileName}’s pocket`}</span>
+            <span>{profilePage ? 'One-page profile' : `${profileName}’s pocket`}</span>
           </button>
-          {showProfile
-            ? <button className="mobile-all-in-one profile-close" onClick={() => setShowProfile(false)}>Close</button>
-            : <div className="mobile-header-actions">{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-all-in-one" onClick={openProfile}>All in one</button></div>}
+          {profilePage
+            ? <button className="mobile-all-in-one profile-close" onClick={() => setProfilePage(null)}>Close</button>
+            : <div className="mobile-header-actions">{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-icon-nav" aria-label="Profile" title="Profile" onClick={() => openProfile('profile')}><UserRound size={19} /></button><button className="mobile-icon-nav" aria-label="Settings" title="Settings" onClick={() => openProfile('settings')}><Settings size={19} /></button></div>}
         </header>
 
-        {showProfile ? (
-          <MobileProfile cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
+        {profilePage ? (
+          <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
           <MobileWalletDetail wallet={selectedWallet} selectedFields={selectedFields} selectedCount={pickedFields.length} onToggle={toggleField} onBack={returnFromDetail} onCopy={() => copyFields(pickedFields)} onClear={clearPickedFields} onEditCard={() => openCardEditor(selectedWallet)} onEditField={openFieldEditor} onAddField={() => openFieldEditor()} onDeleteField={deleteField} onDeleteCard={deleteCard} canDeleteCard={!selectedSubcardId && !['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)} canDeleteFields={selectedWalletId !== 'work'} onAddAttachment={addAttachment} onDeleteAttachment={deleteAttachment} onViewEmploymentHistory={openEmploymentHistory} isSubcard={Boolean(selectedSubcardId)} subcards={selectedSubcardId ? [] : parentWallet?.subcards ?? []} onAddSubcard={addSubcard} onOpenSubcard={(child) => setSelectedSubcardId(child.id)} />
         ) : screen === 'EmploymentHistory' ? (
