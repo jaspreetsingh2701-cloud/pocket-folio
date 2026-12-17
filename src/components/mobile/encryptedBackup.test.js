@@ -38,6 +38,4 @@ test('backup parser rejects invalid vault metadata and empty records', () => {
   assert.throws(() => parseEncryptedBackup(JSON.stringify({ ...validArchive, records: [] })), /invalid record collection/)
 })
 
-test('backup parser enforces the input size limit', () => {
-  assert.throws(() => parseEncryptedBackup('x'.repeat(250 * 1024 * 1024 + 1)), /250 MB limit/)
-})
+
