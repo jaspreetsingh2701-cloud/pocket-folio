@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
 import { MobileProfilePreview } from './MobileProfilePreview'
@@ -22,7 +22,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
   const [storageError, setStorageError] = useState('')
   const [storageBusy, setStorageBusy] = useState(false)
   const attachmentBytes = fields.reduce((total, field) => total + (field.attachments ?? []).reduce((sum, file) => sum + file.size, 0), 0)
-  const refreshStorage = async () => {
+  const refreshStorage = useCallback(async () => {
     setStorageBusy(true)
     setStorageError('')
     try {
@@ -35,7 +35,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
     } finally {
       setStorageBusy(false)
     }
-  }
+  }, [])
   const requestPersistentStorage = async () => {
     if (!navigator.storage?.persist) {
       setStorageError('This browser does not support persistent storage requests.')
@@ -50,7 +50,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       setStorageBusy(false)
     }
   }
-  useEffect(() => { void refreshStorage() }, [])
+  useEffect(() => { void refreshStorage() }, [refreshStorage])
   const formatBytes = (bytes: number) => bytes < 1024 * 1024
     ? `${(bytes / 1024).toFixed(0)} KB`
     : bytes < 1024 * 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
