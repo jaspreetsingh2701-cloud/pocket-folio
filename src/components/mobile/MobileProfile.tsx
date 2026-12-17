@@ -5,7 +5,7 @@ import { MobileProfilePreview } from './MobileProfilePreview'
 import { Database, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
 
-interface Props { cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
+interface Props { page: 'profile' | 'settings'; cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
@@ -14,7 +14,7 @@ const groups = [
   { title: 'EPF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
+export function MobileProfile({ page, cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
   const [revealed, setRevealed] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
@@ -79,7 +79,9 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
     onCategoriesChange(categories.filter((item) => item !== category))
   }
   return (
-    <main className="mobile-content profile-screen">
+    <main className={`mobile-content profile-screen ${page}-screen`}>
+      <div className="profile-page-heading"><h1>{page === 'profile' ? 'Your profile' : 'Settings'}</h1><p>{page === 'profile' ? 'Your personal information, together in one place.' : 'Manage your vault, security and app preferences.'}</p></div>
+      {page === 'profile' && <>
       {groups.map((group) => <section className="profile-group" key={group.title}><h2>{group.title}</h2><div className="profile-fields">{group.ids.map((id) => {
         const field = fields.find((item) => item.id === id)
         if (!field) return null
@@ -89,6 +91,8 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
       <button className="profile-secondary" onClick={() => setPreviewOpen(true)}><Eye size={17} /> Preview complete profile &amp; export PDF</button>
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
+      </>}
+      {page === 'settings' && <>
       <section className="profile-group storage-settings">
         <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void handleRefreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
         {storageEstimate ? <>
@@ -111,6 +115,7 @@ export function MobileProfile({ cards, profileName, fields, categories, onCatego
       </section>
       <MobileBackup session={session} onRestored={onRestore} />
       <button className="profile-lock-button" onClick={onLock}>Lock vault</button>
+      </>}
       {previewOpen && <MobileProfilePreview cards={cards} profileName={profileName} onClose={() => setPreviewOpen(false)} />}
     </main>
   )
