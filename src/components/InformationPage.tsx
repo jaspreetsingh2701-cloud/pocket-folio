@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, BriefcaseBusiness, CreditCard, Eye, EyeOff, FileText, Folder, IdCard, Plus, Search, SlidersHorizontal, UserRound } from 'lucide-react'
 import type { Wallet } from './mobile/mobileData'
 import type { InformationCategory, InformationItem } from '../types/information'
+import type { LucideIcon } from 'lucide-react'
 import { InformationCard } from './InformationCard'
 
 const filters: Array<'All' | InformationCategory> = ['All', 'Personal', 'Finance', 'Work', 'Identity', 'Documents']
@@ -21,7 +22,7 @@ function categoryFor(wallet: Wallet): InformationCategory {
   return 'Personal'
 }
 
-function iconFor(category: InformationCategory) {
+function iconFor(category: InformationCategory): LucideIcon {
   if (category === 'Identity') return IdCard
   if (category === 'Finance') return CreditCard
   if (category === 'Work') return BriefcaseBusiness
@@ -33,6 +34,7 @@ function iconFor(category: InformationCategory) {
 function toInformationItems(cards: Wallet[]): InformationItem[] {
   return cards.flatMap((wallet) => [wallet, ...(wallet.subcards ?? [])].map((entry) => {
     const category = categoryFor(wallet)
+    const tone: InformationItem['tone'] = category === 'Finance' ? 'mint' : category === 'Work' ? 'peach' : category === 'Identity' ? 'blue' : 'lavender'
     return {
       id: entry.id,
       title: entry.title,
@@ -40,7 +42,7 @@ function toInformationItems(cards: Wallet[]): InformationItem[] {
       category,
       updatedAt: 'in vault',
       icon: iconFor(category),
-      tone: category === 'Finance' ? 'mint' : category === 'Work' ? 'peach' : category === 'Identity' ? 'blue' : 'lavender',
+      tone,
       fields: entry.fields.length,
     } satisfies InformationItem
   }))
