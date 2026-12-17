@@ -2,7 +2,7 @@ import type { FormTemplate, Wallet } from './mobileData'
 
 export interface MobileAppData {
   wallets: Wallet[]
-  categories: string[]
+  categories?: string[]
   forms: FormTemplate[]
   profileName: string
 }
