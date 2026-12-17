@@ -203,13 +203,19 @@ function flattenWalletTree(wallets) {
   return wallets.flatMap((wallet) => [wallet, ...flattenWalletTree(wallet.subcards ?? [])])
 }
 
+function stripAttachmentPayload(attachment) {
+  const metadata = { ...attachment }
+  delete metadata.dataUrl
+  return metadata
+}
+
 function stripAttachmentPayloads(wallet) {
   return {
     ...wallet,
-    attachments: wallet.attachments?.map(({ dataUrl: _dataUrl, ...metadata }) => metadata),
+    attachments: wallet.attachments?.map(stripAttachmentPayload),
     fields: wallet.fields.map((field) => ({
       ...field,
-      attachments: field.attachments?.map(({ dataUrl: _dataUrl, ...metadata }) => metadata),
+      attachments: field.attachments?.map(stripAttachmentPayload),
     })),
     subcards: wallet.subcards?.map(stripAttachmentPayloads),
   }
