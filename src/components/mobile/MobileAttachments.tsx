@@ -47,7 +47,7 @@ export function MobileAttachments({ fieldLabel, attachments, onAdd, onDelete }: 
         {attachments.length > 0 && <ul>{attachments.map((attachment) => (
           <li key={attachment.id}>
             {attachment.mimeType === 'application/pdf' ? <FileText size={15} /> : <Image size={15} />}
-            <span><strong>{attachment.name}</strong><small>{(attachment.size / (1024 * 1024)).toFixed(2)} MB</small></span>
+            <span><strong>{attachment.name}</strong><small>{attachment.mimeType || 'Unknown type'} · {(attachment.size / (1024 * 1024)).toFixed(2)} MB · {attachment.createdAt ? new Date(attachment.createdAt).toLocaleDateString() : 'Date unavailable'}</small></span>
             {attachment.dataUrl && <a href={attachment.dataUrl} target="_blank" rel="noreferrer" aria-label={`Preview ${attachment.name}`}>Preview</a>}
             {attachment.dataUrl && <a href={attachment.dataUrl} download={attachment.name} aria-label={`Download ${attachment.name}`}><Download size={14} /></a>}
             <button type="button" onClick={() => onDelete(attachment)} aria-label={`Delete ${attachment.name}`}><Trash2 size={14} /></button>
