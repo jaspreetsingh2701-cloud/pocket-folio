@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { TouchEvent } from 'react'
 import { ArrowUpRight, GripVertical, Plus } from 'lucide-react'
 import type { Wallet } from './mobileData'
 
@@ -29,7 +30,7 @@ export function MobileAllCards({ cards, onOpen, onAdd, onReorder }: Props) {
     custom.splice(to, 0, moved)
     onReorder([...fixed, ...custom])
   }
-  const finishTouchDrag = (event: React.TouchEvent<HTMLSpanElement>) => {
+  const finishTouchDrag = (event: TouchEvent<HTMLSpanElement>) => {
     const touch = event.changedTouches[0]
     const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest<HTMLElement>('[data-card-id]')
     const targetId = target?.dataset.cardId
