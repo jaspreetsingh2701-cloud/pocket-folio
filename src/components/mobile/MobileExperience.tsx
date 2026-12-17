@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import { Check, Download } from 'lucide-react'
@@ -56,7 +57,11 @@ function normalizeWallets(wallets: Wallet[]): Wallet[] {
   return [...builtIns, ...normalized.filter((wallet) => !fixedOrder.includes(wallet.id))]
 }
 
-export function MobileExperience() {
+interface MobileExperienceProps {
+  renderDesktop?: (data: { cards: Wallet[]; profileName: string }) => ReactNode
+}
+
+export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [profileName, setProfileName] = useState('')
   const [storageReady, setStorageReady] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
@@ -416,7 +421,7 @@ export function MobileExperience() {
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
 
   if (!vaultSession || !storageReady) {
-    return <div className="mobile-experience"><div className="mobile-shell">
+    return <div className="mobile-experience vault-locked"><div className="mobile-shell">
       {!isStandalone && <div className="vault-install-row"><button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install app</button></div>}
       <VaultAccess onUnlocked={handleVaultUnlocked} />
       {vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}
@@ -424,6 +429,7 @@ export function MobileExperience() {
   }
 
   return (
+    <>
     <div className="mobile-experience">
       <div className={`mobile-shell${showProfile ? ' profile-mode' : ''}`}>
         {!profileName ? <MobileWelcome onContinue={completeWelcome} /> : <>
@@ -458,5 +464,7 @@ export function MobileExperience() {
         </>}
       </div>
     </div>
+    {renderDesktop?.({ cards, profileName })}
+    </>
   )
 }

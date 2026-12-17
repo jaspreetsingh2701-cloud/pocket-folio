@@ -433,3 +433,14 @@
 .vault-access-panel form button.vault-password-toggle:hover{background:#f1ecf9}
 .vault-access-panel form button.vault-password-toggle svg{display:block;width:19px;height:19px;stroke:currentColor}
 .vault-access-panel form button.vault-password-toggle:focus-visible{outline:2px solid #5b32a6;outline-offset:2px}
+
+
+/* Desktop information detail view; preserves the existing library card layout. */
+.information-detail{margin-top:4px}
+.information-detail-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;color:#969baa;font-size:10px}
+.information-field-list{display:flex;flex-direction:column}
+.information-field{min-height:52px;display:flex;align-items:center;gap:12px;border-top:1px solid #f0f1f4;padding:9px 4px}
+.information-field>span{width:34%;font-size:10px;color:#858b99}
+.information-field>strong{min-width:0;flex:1;overflow-wrap:anywhere;font-size:11px;color:#424856;font-weight:600}
+.information-field>button{width:30px;height:30px;border:0;border-radius:7px;background:#f7f6fc;color:#7769c7;display:grid;place-items:center}
+@media(max-width:560px){.information-field{gap:8px}.information-field>span{width:30%}}
