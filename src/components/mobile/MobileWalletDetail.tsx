@@ -17,8 +17,8 @@ interface Props {
   onDeleteCard: () => void
   canDeleteCard: boolean
   canDeleteFields: boolean
-  onAddAttachment: (file: File) => void
-  onDeleteAttachment: (attachment: WalletAttachment) => void
+  onAddAttachment: (field: WalletField, file: File) => void
+  onDeleteAttachment: (field: WalletField, attachment: WalletAttachment) => void
   onViewEmploymentHistory: () => void
   subcards?: Wallet[]
   onAddSubcard?: () => void
@@ -46,9 +46,9 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
               <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
               {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
             </div>
+            <MobileAttachments fieldLabel={field.label} attachments={field.attachments ?? []} onAdd={(file) => onAddAttachment(field, file)} onDelete={(attachment) => onDeleteAttachment(field, attachment)} />
           </div>
         })}</div>
-        <MobileAttachments attachments={wallet.attachments ?? []} onAdd={onAddAttachment} onDelete={onDeleteAttachment} />
       <div className="detail-management-actions">
           <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
           {canDeleteCard && <button className="detail-delete-card" onClick={onDeleteCard}><Trash2 size={15} /> Delete card</button>}
