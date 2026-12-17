@@ -14,7 +14,7 @@ function flattenCards(cards: Wallet[]): Wallet[] {
 
 function displayValue(field: WalletField, reveal: boolean) {
   if (!field.sensitive || reveal) return field.value || '—'
-  return field.value.replace(/\\S(?=.{4})/g, '•')
+  return field.value.replace(/[^ ](?=.{4})/g, '•')
 }
 
 export function MobileProfilePreview({ cards, profileName, onClose }: Props) {
