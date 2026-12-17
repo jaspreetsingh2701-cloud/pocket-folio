@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
+import { MobileProfilePreview } from './MobileProfilePreview'
 import { Database, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
-import type { WalletField } from './mobileData'
+import type { Wallet, WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
+interface Props { cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
@@ -13,8 +14,9 @@ const groups = [
   { title: 'EPF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
+export function MobileProfile({ cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
   const [revealed, setRevealed] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<{ usage: number; quota: number; persisted: boolean | null } | null>(null)
   const [storageError, setStorageError] = useState('')
@@ -78,6 +80,7 @@ export function MobileProfile({ fields, categories, onCategoriesChange, session,
         const value = field.sensitive && !revealed ? field.value.replace(/\S(?=.{4})/g, '•') : field.value
         return <div className="profile-field" key={field.id}><small>{field.label}</small><strong>{value}</strong></div>
       })}</div>{group.title === 'Work' && <button className="profile-history-link" onClick={onViewEmploymentHistory}>View older employment details</button>}</section>)}
+      <button className="profile-secondary" onClick={() => setPreviewOpen(true)}><Eye size={17} /> Preview complete profile &amp; export PDF</button>
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
       <section className="profile-group storage-settings">
         <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void refreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
@@ -100,6 +103,7 @@ export function MobileProfile({ fields, categories, onCategoriesChange, session,
       </section>
       <MobileBackup session={session} onRestored={onRestore} />
       <button className="profile-lock-button" onClick={onLock}>Lock vault</button>
+      {previewOpen && <MobileProfilePreview cards={cards} profileName={profileName} onClose={() => setPreviewOpen(false)} />}
     </main>
   )
 }
