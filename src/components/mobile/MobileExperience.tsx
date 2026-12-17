@@ -146,9 +146,13 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   useEffect(() => {
     if (!storageReady || !vaultSession || !vault) return
     persistVaultData({ wallets: cards, categories, forms: savedForms, profileName }, vault, vaultSession)
+      .then(() => setVaultError(''))
       .catch((error: unknown) => {
         console.error('Pocket Folio could not persist encrypted data.', error)
-        setVaultError('Changes could not be saved securely. Please keep the app open and try again.')
+        const quotaExceeded = error instanceof DOMException && error.name === 'QuotaExceededError'
+        setVaultError(quotaExceeded
+          ? 'Device storage is full. Remove an attachment or free up device storage before making more changes.'
+          : 'Changes could not be saved securely. Please keep the app open and try again.')
       })
   }, [cards, categories, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
 
