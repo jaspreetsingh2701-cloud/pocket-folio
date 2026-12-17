@@ -27,7 +27,7 @@ test('backup parser accepts a supported versioned archive structure', () => {
 })
 
 test('backup parser accepts the new binary-attachment backup version', () => {
-  const parsed = parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 2 }))
+  const parsed = parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 }))
   assert.equal(parsed.formatVersion, 2)
 })
 
