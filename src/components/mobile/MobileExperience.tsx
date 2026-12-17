@@ -111,6 +111,16 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     ? parentWallet?.subcards?.find((wallet) => wallet.id === selectedSubcardId) ?? null
     : parentWallet
   const allFields = useMemo(() => cards.flatMap((wallet) => [...wallet.fields, ...(wallet.subcards ?? []).flatMap((child) => child.fields)]), [cards])
+  const expiryAlerts = useMemo(() => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const horizon = new Date(today)
+    horizon.setDate(horizon.getDate() + 30)
+    return cards.filter((card) => !card.archived).flatMap((card) => [
+      ...card.fields.map((field) => ({ card, child: null as Wallet | null, field })),
+      ...(card.subcards ?? []).flatMap((child) => child.fields.map((field) => ({ card, child, field }))),
+    ]).filter(({ field }) => field.expiresOn && new Date(field.expiresOn + 'T00:00:00') <= horizon)
+  }, [cards])
   const pickedFields = [...allFields.filter((field) => selectedFields.includes(field.id)), ...selectedCustomFields]
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
@@ -623,6 +633,16 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             ? <button className="mobile-all-in-one profile-close" onClick={() => setProfilePage(null)}>Close</button>
             : <div className="mobile-header-actions"><button className="mobile-icon-nav" aria-label="Search" title="Search" onClick={openSearch}><Search size={19} /></button>{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-icon-nav" aria-label="Profile" title="Profile" onClick={() => openProfile('profile')}><UserRound size={19} /></button><button className="mobile-icon-nav" aria-label="Settings" title="Settings" onClick={() => openProfile('settings')}><Settings size={19} /></button></div>}
         </header>
+
+        {!profilePage && screen === 'Home' && expiryAlerts.length > 0 && <button className="expiry-reminder-banner" onClick={() => {
+          const item = expiryAlerts[0]
+          setSelectedWalletId(item.card.id)
+          setSelectedSubcardId(item.child?.id ?? null)
+          setScreen('WalletDetail')
+        }}>
+          <strong>{expiryAlerts.length} expiry {expiryAlerts.length === 1 ? 'reminder' : 'reminders'}</strong>
+          <span>{expiryAlerts[0].field.label} · {expiryAlerts[0].card.title} · {expiryAlerts[0].field.expiresOn}</span>
+        </button>}
 
         {profilePage ? (
           <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
