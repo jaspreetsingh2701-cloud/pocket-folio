@@ -451,6 +451,22 @@ async function validateBackupRecords(records, session) {
     else if (recordId === 'profile:name' && typeof value === 'string' && !profileFound) profileFound = true
     else throw new Error('Backup contains an invalid or mismatched record')
   }
+  const expectedBinaryIds = new Set()
+  for (const wallet of flattenWalletTree(wallets)) {
+    for (const field of wallet.fields) {
+      for (const attachment of field.attachments ?? []) {
+        if (typeof attachment.dataUrl !== 'string') expectedBinaryIds.add(`attachment:${wallet.id}:${field.id}:${attachment.id}`)
+      }
+    }
+    for (const attachment of wallet.attachments ?? []) {
+      if (typeof attachment.dataUrl !== 'string') expectedBinaryIds.add(`attachment:${wallet.id}:legacy-documents:${attachment.id}`)
+    }
+  }
+  const actualBinaryIds = new Set(values.filter((item) => item.binary).map((item) => item.recordId))
+  if (expectedBinaryIds.size !== actualBinaryIds.size
+    || [...expectedBinaryIds].some((recordId) => !actualBinaryIds.has(recordId))) {
+    throw new Error('Backup attachment records do not match their field metadata')
+  }
   if (!profileFound) throw new Error('Backup is missing the profile record')
 }
 
