@@ -25,6 +25,7 @@ export interface Wallet {
   owner: string
   fields: WalletField[]
   tone: string
+  category?: string
   attachments?: WalletAttachment[]
   employmentHistory?: EmploymentRecord[]
   subcards?: Wallet[]
