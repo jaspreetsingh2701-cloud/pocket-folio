@@ -28,7 +28,7 @@ export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: P
   return (
     <main className="mobile-content forms-screen">
       <section className="form-builder-card">
-        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><h1>{initialForm ? 'Edit saved form' : 'Build your form'}</h1></div>
+        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><div><span>CREATE A QUICK ACTION</span><h1>{initialForm ? 'Edit saved form' : 'Build Your Form'}</h1></div><small>＋ Add fields</small></div>
         <label className="form-label form-name"><input aria-label="Form name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Form name, e.g. Visa application" /></label>
         <div className="form-section-title">Tap the vault fields it needs</div>
         <div className="field-chip-grid">{fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div>
