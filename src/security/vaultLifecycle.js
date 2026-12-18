@@ -152,3 +152,45 @@ export async function recoverVaultWithNewPassword(vault, recoveryKey, newPasswor
 }
 
 export const vaultDescriptorVersion = VAULT_VERSION
+
+
+/**
+ * Session-only key handoff. sessionStorage survives a page refresh in the same
+ * tab, but is cleared when that tab's browsing session ends. Never store the
+ * master password or recovery key.
+ */
+export async function serializeVaultSession(session) {
+  if (!session?.isUnlocked || typeof session.getDataKey !== 'function') {
+    throw new Error('An unlocked vault session is required')
+  }
+  const raw = new Uint8Array(await cryptoApi().subtle.exportKey('raw', session.getDataKey()))
+  try {
+    let binary = ''
+    for (const byte of raw) binary += String.fromCharCode(byte)
+    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '')
+  } finally {
+    raw.fill(0)
+  }
+}
+
+export async function restoreVaultSession(vault, serializedKey) {
+  assertVault(vault)
+  if (typeof serializedKey !== 'string' || !/^[A-Za-z0-9_-]+$/.test(serializedKey)) {
+    throw new Error('Invalid session key')
+  }
+  const base64 = serializedKey.replaceAll('-', '+').replaceAll('_', '/')
+  const binary = atob(base64 + '='.repeat((4 - base64.length % 4) % 4))
+  const raw = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  if (raw.length !== 32) {
+    raw.fill(0)
+    throw new Error('Invalid session key length')
+  }
+  try {
+    const dataKey = await cryptoApi().subtle.importKey(
+      'raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'],
+    )
+    return createSession(vault.id, dataKey)
+  } finally {
+    raw.fill(0)
+  }
+}
