@@ -80,7 +80,7 @@ export function MobileProfile({ page, cards, profileName, fields, categories, on
   }
   return (
     <main className={`mobile-content profile-screen ${page}-screen`}>
-      <div className="profile-page-heading"><h1>{page === 'profile' ? 'Your profile' : 'Settings'}</h1><p>{page === 'profile' ? 'Your personal information, together in one place.' : 'Manage your vault, security and app preferences.'}</p></div>
+      <div className="profile-page-heading mockup-settings-heading"><span>YOUR DEVICE</span><h1>{page === 'profile' ? 'Your profile' : 'Settings'}</h1><p>{page === 'profile' ? 'Your personal information, together in one place.' : 'Appearance, security and your encrypted backup.'}</p></div>
       {page === 'profile' && <>
       {groups.map((group) => <section className="profile-group" key={group.title}><h2>{group.title}</h2><div className="profile-fields">{group.ids.map((id) => {
         const field = fields.find((item) => item.id === id)

@@ -34,10 +34,10 @@ export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onTo
   return (
     <main className="mobile-content detail-screen">
       <div className={`detail-card wallet-${wallet.tone}`}>
-        <div className="detail-top"><strong>{wallet.title}</strong><div>{!isSubcard && <button className="detail-edit-card" onClick={onEditCard}>Edit card</button>}<button onClick={onBack}>Put back</button></div></div>
+        <div className="detail-top mockup-detail-top"><button className="mockup-back-link" onClick={onBack}>‹ ID</button><strong>{wallet.title}</strong><div>{!isSubcard && <button className="detail-edit-card" onClick={onEditCard}>Edit card</button>}<button onClick={onBack}>Close</button></div></div>
         <p className="detail-owner">{wallet.owner}</p>
         {!isSubcard && <section className="nested-card-section"><div className="nested-card-heading"><strong>{wallet.id === 'work' ? 'Employment records' : 'Inside this card'}</strong>{onAddSubcard && <button onClick={onAddSubcard}><Plus size={14} /> Add</button>}</div>{subcards.length ? subcards.map((card) => <button className={`nested-card-row wallet-${card.tone}`} key={card.id} onClick={() => onOpenSubcard?.(card)}><span><strong>{card.title}</strong><small>{card.fields.length} saved fields</small></span><Plus size={16} /></button>) : <p className="nested-card-empty">Create a subcard to group related details.</p>}</section>}
-        <p className="detail-prompt">Tap what you need</p>
+        <div className="mockup-detail-heading"><div><span>YOUR SAVED INFORMATION</span><h2>All Details</h2></div><button type="button" onClick={() => window.print()}>Export PDF</button></div><p className="detail-prompt">Select details to copy</p>
         <div className="detail-fields">{fields.filter((field) => field.id !== 'member-id' || fields.find((item) => item.id === 'has-uan')?.value === 'Yes').map((field) => {
           const picked = selectedFields.includes(field.id)
           return <div key={field.id} className="detail-field-group"><div className="detail-field-row">
