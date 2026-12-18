@@ -19,7 +19,14 @@ interface Props {
 }
 
 export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onEditSavedForm, onDeleteSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
-  const visibleCards = [...cards.filter((card) => !card.archived).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))].slice(0, 6)
+  const homeOrder = ['id', 'work', 'pay', 'pf']
+  const visibleCards = [...cards.filter((card) => !card.archived)].sort((a, b) => {
+    const pinOrder = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+    if (pinOrder) return pinOrder
+    const aOrder = homeOrder.indexOf(a.id)
+    const bOrder = homeOrder.indexOf(b.id)
+    return (aOrder < 0 ? homeOrder.length : aOrder) - (bOrder < 0 ? homeOrder.length : bOrder)
+  }).slice(0, 5)
 
   return (
     <main className="mobile-content mobile-home">
