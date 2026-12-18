@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
 import { MobileProfilePreview } from './MobileProfilePreview'
-import { Database, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { Database, Download, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
 
-interface Props { page: 'profile' | 'settings'; cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void }
+interface Props { page: 'profile' | 'settings'; cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void; showInstallOption: boolean; onInstall: () => Promise<void> }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
@@ -14,7 +14,7 @@ const groups = [
   { title: 'EPF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ page, cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock }: Props) {
+export function MobileProfile({ page, cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock, showInstallOption, onInstall }: Props) {
   const [revealed, setRevealed] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
@@ -106,6 +106,7 @@ export function MobileProfile({ page, cards, profileName, fields, categories, on
         </> : <p>Storage usage will appear when the browser supports storage estimates.</p>}
         {storageError && <small className="storage-error" role="alert">{storageError}</small>}
       </section>
+      {showInstallOption && <section className="profile-group app-install-settings"><h2>Install app</h2><p>Add Pocket Folio to your device for a convenient app-like experience.</p><button className="profile-secondary" type="button" onClick={() => { void onInstall() }}><Download size={17} />Install Pocket Folio</button><small>If the install prompt is not available, open your browser menu and choose Install app or Add to Home screen.</small></section>}
       <section className="profile-group auto-lock-settings"><h2>Security</h2><label htmlFor="auto-lock-minutes">Lock vault after inactivity</label><select id="auto-lock-minutes" value={autoLockMinutes} onChange={(event) => onAutoLockMinutesChange(Number(event.target.value))}><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={0}>Never</option></select><small>Choose Never to disable automatic locking. Use this only on a device you physically control.</small></section>
       <section className="profile-group mobile-category-settings">
         <h2>Categories</h2>
