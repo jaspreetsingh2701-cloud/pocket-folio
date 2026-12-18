@@ -23,7 +23,7 @@ export function VaultAccess({ onUnlocked }: Props) {
 
   useEffect(() => {
     let active = true
-    loadVaultDescriptor().then((saved) => {
+    loadVaultDescriptor().then(async (saved) => {
       if (!active) return
       setVault(saved)
       if (saved) {
