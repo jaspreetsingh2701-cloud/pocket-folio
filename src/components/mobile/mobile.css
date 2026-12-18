@@ -903,3 +903,50 @@
 .mobile-experience[data-theme] .vault-access{padding-top:12vh}
 @media(max-width:380px){.mobile-experience[data-theme] .wallet-stack{--card-height:6.6rem;--card-step:3.15rem;height:17.6rem}.mobile-experience[data-theme] .wallet-stack.cards-6{height:22.3rem}.mobile-experience[data-theme] .detail-card{padding:12px 10px}}
 @media print{.mobile-header,.mobile-tabbar,.detail-actions,.detail-field-tools,.picked-bar{display:none!important}.mobile-experience{display:block!important}.detail-card{box-shadow:none!important;border:0!important}}
+
+/* Home screen: match the supplied Pocket Folio home mockup (solid stacked cards, tan leather pocket with cream panel). */
+.mobile-home .mobile-greeting{margin:0 2px 12px}
+.mobile-home .mobile-greeting>span{color:#8a7a68;font-size:8px;letter-spacing:1.4px}
+.mobile-home .mobile-greeting h1{color:#2b2118;font-size:24px;letter-spacing:-.6px;margin:4px 0 4px}
+.mobile-home .mobile-greeting p{color:#6d6154;font-size:10px}
+.mobile-shell:has(.mobile-home){background:#f3ede4;color:#2b2118}
+.mobile-shell:has(.mobile-home) .mobile-header{margin-bottom:6px}
+.mobile-shell:has(.mobile-home) .mobile-wordmark{display:none}
+.mobile-shell:has(.mobile-home) .mobile-icon-nav{background:#fff;color:#2b2118;border-color:#e2d8c8;width:34px;height:34px;border-radius:50%}
+.mobile-home .wallet-stack{--card-height:6.7rem;--card-step:3.3rem;height:auto;min-height:0;margin:0 0 0;padding:0;display:flex;flex-direction:column;gap:-1.2rem}
+.mobile-home .wallet-stack::before{display:none}
+.mobile-home .wallet-card{position:relative;top:auto!important;left:auto!important;width:100%;height:var(--card-height);margin-bottom:-1.25rem;border-radius:17px;box-shadow:0 -5px 12px #2b211826,inset 0 1px 0 #ffffffb0;padding:12px 14px;transform:none!important;z-index:auto!important;animation:none}
+.mobile-home .wallet-card:last-child{margin-bottom:0}
+.mobile-home .wallet-card-top>strong{font-size:17px;color:#fff}
+.mobile-home .wallet-card-top>span{color:#fff;font-size:10px}
+.mobile-home .wallet-card-owner{color:#fff;font-size:9px;margin-top:6px}
+.mobile-home .wallet-card-hint{color:#fff;opacity:.85}
+.mobile-home .wallet-card::before{opacity:.25}
+.mobile-home .wallet-sky,.mobile-experience[data-theme] .mobile-home .wallet-sky{background:linear-gradient(135deg,#2c7f93,#1b5a6b)!important}
+.mobile-home .wallet-pink,.mobile-experience[data-theme] .mobile-home .wallet-pink{background:linear-gradient(135deg,#b8485e,#8e2f44)!important}
+.mobile-home .wallet-yellow,.mobile-experience[data-theme] .mobile-home .wallet-yellow{background:linear-gradient(135deg,#e8b65c,#c98e33)!important}
+.mobile-home .wallet-yellow .wallet-card-top>strong,.mobile-home .wallet-yellow .wallet-card-top>span,.mobile-home .wallet-yellow .wallet-card-owner,.mobile-home .wallet-yellow .wallet-card-hint{color:#2b2118}
+.mobile-home .wallet-mint,.mobile-experience[data-theme] .mobile-home .wallet-mint{background:linear-gradient(135deg,#2f7a4e,#1f5a38)!important}
+.mobile-home .wallet-indigo{background:linear-gradient(135deg,#2c3f73,#1d2b52)!important}
+.mobile-home .grab-panel{margin:-56px 0 0;padding:0;border:0;border-radius:0;clip-path:none;background:none;box-shadow:none;min-height:0;position:relative;z-index:4;color:#2b2118;overflow:visible}
+.mobile-home .grab-panel::before,.mobile-home .grab-panel::after{display:none}
+.mobile-home .grab-pocket{position:relative;padding:58px 18px 20px;border-radius:30px 30px 26px 26px;background:var(--grain),linear-gradient(180deg,#d4a774,#b98456);background-blend-mode:multiply;box-shadow:0 -8px 18px #2b211833;clip-path:polygon(0 0,40% 0,50% 4%,60% 0,100% 0,100% 100%,0 100%)}
+.mobile-home .grab-pocket-inner{background:#fbf6ee;border-radius:18px;padding:16px;box-shadow:0 6px 14px #2b211830;position:relative;margin-top:-2px}
+.mobile-home .grab-heading>div{color:#7a5a3a}
+.mobile-home .grab-heading h2{color:#2b2118;font-size:17px}
+.mobile-home .grab-heading p{color:#6d6154;margin:3px 0 10px}
+.mobile-home .quick-set-grid button{background:#fff;color:#2b2118;border-radius:22px;min-height:42px;font-size:12px;box-shadow:0 1px 3px #2b211822}
+.mobile-home .new-form-button{background:#fbf6ee;color:#2b2118;border:1.5px dashed #c89a68;height:42px;border-radius:22px;width:100%;margin-top:9px}
+.mobile-home .wallet-management-actions{display:flex;gap:8px;margin-top:9px}
+.mobile-home .wallet-management-actions button{flex:1;height:40px;border-radius:20px;background:#efe6d8;color:#2b2118;border:0;font-size:11px}
+.mobile-experience[data-theme] .mobile-home .grab-panel{background:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;padding:0!important;margin:-56px 0 0!important;border-radius:0!important}
+.mobile-experience[data-theme] .mobile-home .grab-pocket{background:var(--grain),linear-gradient(180deg,#d4a774,#b98456)!important;background-blend-mode:multiply;padding:58px 18px 22px;border-radius:30px 30px 26px 26px;clip-path:none}
+.mobile-home .grab-pocket-inner *{color:#2b2118}
+.mobile-home .grab-pocket-inner .grab-heading h2{color:#2b2118!important}
+.mobile-home .grab-pocket-inner .grab-heading p{color:#6d6154!important}
+.mobile-home .grab-pocket-inner .grab-heading>div{color:#b07a3e!important}
+.mobile-home .wallet-management-actions button{color:#2b2118!important;background:#efe6d8!important}
+.mobile-home .wallet-management-actions button svg{color:#2b2118}
+.mobile-home .wallet-card-hint{font-size:8px}
+.mobile-home .grab-pocket-inner .quick-set-grid button,.mobile-home .grab-pocket-inner .new-form-button{background:#fff!important;color:#2b2118!important}
+.mobile-home .grab-pocket-inner .new-form-button{background:#fbf6ee!important}
