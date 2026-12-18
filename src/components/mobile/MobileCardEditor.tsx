@@ -19,15 +19,15 @@ export function MobileCardEditor({ wallet, owner, categories, onSave, onCancel }
   const [category, setCategory] = useState(wallet?.category ?? 'Personal')
   return (
     <main className="mobile-content card-editor-screen">
-      <div className="editor-heading"><button onClick={onCancel} aria-label="Go back"><ArrowLeft size={18} /></button><h1>{wallet ? 'Edit card' : 'Create a card'}</h1></div>
+      <div className="editor-heading mockup-editor-heading"><button onClick={onCancel} aria-label="Go back"><ArrowLeft size={18} /></button><div><span>CUSTOMISE YOUR CARD</span><h1>{wallet ? 'Edit Card / Customise' : 'Create a card'}</h1></div><small>1.00 sec</small></div>
       <section className={`card-editor-preview wallet-${tone}`}><strong>{title.trim() || 'Your new card'}</strong><span>{wallet?.owner ?? owner}</span></section>
       <label className="form-label">Card name<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Travel" /></label>
       <label className="form-label">Category<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-      <div className="card-theme-heading">Choose a color theme</div>
+      <div className="card-theme-heading">Card colour</div>
       <div className="card-theme-grid">{themes.map((theme) => <button key={theme.id} className={tone === theme.id ? 'theme-choice selected' : 'theme-choice'} onClick={() => setTone(theme.id)} aria-label={`${theme.label} theme`} aria-pressed={tone === theme.id}>
         <span style={{ background: theme.color }} />{tone === theme.id && <Check size={15} />}
       </button>)}</div>
-      <p className="editor-hint">Add or edit values after creating your card.</p>
+      <p className="editor-hint">Choose a colour and name. You can add or edit the card details next.</p>
       <button className="save-form-button card-editor-save" onClick={() => title.trim() && onSave(title.trim(), tone, category)}>{wallet ? 'Save card changes' : 'Create card'}</button>
     </main>
   )

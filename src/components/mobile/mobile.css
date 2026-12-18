@@ -801,3 +801,105 @@
  body:has(.mobile-experience[data-theme="light"]){background:#eee7dc}
  body:has(.mobile-experience[data-theme="dark"]){background:#10162d}
 }
+
+/* Screen-level composition matching the supplied eight-screen Pocket Folio reference. */
+.mobile-experience[data-theme] .mobile-shell{max-width:520px;padding-left:18px;padding-right:18px}
+.mobile-experience[data-theme] .mobile-header{margin-bottom:13px}
+.mobile-experience[data-theme] .mobile-wordmark{font-size:17px;letter-spacing:-.45px}
+.mobile-experience[data-theme] .mobile-home{padding-top:2px}
+.mobile-experience[data-theme] .mockup-home-greeting{margin:0 3px 13px}
+.mobile-experience[data-theme] .mockup-home-greeting h1{font-size:25px;line-height:1.12;letter-spacing:-.8px;margin:5px 0}
+.mobile-experience[data-theme] .mockup-home-greeting p{font-size:10px}
+.mobile-experience[data-theme] .wallet-stack{--card-height:7.2rem;--card-step:3.45rem;height:19.2rem;margin-bottom:0}
+.mobile-experience[data-theme] .wallet-stack.cards-1{height:8rem}
+.mobile-experience[data-theme] .wallet-stack.cards-2{height:11.4rem}
+.mobile-experience[data-theme] .wallet-stack.cards-3{height:14.9rem}
+.mobile-experience[data-theme] .wallet-stack.cards-4{height:18.4rem}
+.mobile-experience[data-theme] .wallet-stack.cards-5{height:21.9rem}
+.mobile-experience[data-theme] .wallet-stack.cards-6{height:25.4rem}
+.mobile-experience[data-theme] .wallet-card{border-radius:17px;padding:12px 14px}
+.mobile-experience[data-theme] .wallet-card-top>strong{font-size:17px}
+.mobile-experience[data-theme] .wallet-card-owner{margin-top:7px;font-size:9px}
+.mobile-experience[data-theme] .wallet-card-hint{font-size:8px;margin-top:3px}
+.mobile-experience[data-theme] .grab-panel{clip-path:none;border-radius:18px;margin:0 -1px;padding:17px 15px 19px;min-height:0;background:linear-gradient(145deg,#79583f,#5e422f)}
+.mobile-experience[data-theme] .grab-panel:before{clip-path:none;border-radius:13px;inset:7px}
+.mobile-experience[data-theme] .grab-panel:after{display:none}
+.mobile-experience[data-theme] .grab-heading h2{font-size:16px}
+.mobile-experience[data-theme] .grab-heading p{font-size:10px;margin:5px 0 11px}
+.mobile-experience[data-theme] .quick-set-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mobile-experience[data-theme] .quick-set-grid button{min-height:45px;border-radius:12px;font-size:10px}
+.mobile-experience[data-theme] .new-form-button{height:40px;min-width:0;width:100%;border-radius:12px;margin-top:9px}
+.mobile-experience[data-theme] .wallet-management-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.mobile-experience[data-theme] .wallet-management-actions button{font-size:10px}
+.mobile-experience[data-theme] .detail-screen{padding-top:2px}
+.mobile-experience[data-theme] .detail-card{min-height:calc(100dvh - 95px);padding:14px 13px 20px;border-radius:19px}
+.mobile-experience[data-theme] .mockup-detail-top{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.mobile-experience[data-theme] .mockup-detail-top .mockup-back-link{justify-self:start;font-size:12px}
+.mobile-experience[data-theme] .mockup-detail-top>strong{font-size:16px;justify-self:center}
+.mobile-experience[data-theme] .mockup-detail-top>div{justify-self:end;display:flex;gap:7px}
+.mobile-experience[data-theme] .mockup-detail-top>div button{font-size:9px;padding:5px 7px;border-radius:8px;background:#ffffff65}
+.mobile-experience[data-theme] .detail-owner{margin:10px 0 0;font-size:10px}
+.mobile-experience[data-theme] .mockup-detail-heading{display:flex;justify-content:space-between;align-items:center;margin:13px 0 8px}
+.mobile-experience[data-theme] .mockup-detail-heading span,.mockup-settings-heading>span{font-size:8px;letter-spacing:1px;font-weight:800;opacity:.65}
+.mobile-experience[data-theme] .mockup-detail-heading h2{font-size:17px;margin:2px 0 0;font-weight:800}
+.mobile-experience[data-theme] .mockup-detail-heading>button{border:0;border-radius:8px;padding:7px 9px;font-size:9px;font-weight:800;background:var(--app-accent);color:white}
+.mobile-experience[data-theme] .detail-prompt{font-size:9px;margin:8px 0}
+.mobile-experience[data-theme] .detail-fields{gap:5px}
+.mobile-experience[data-theme] .detail-field{min-height:43px;padding:7px 10px;border-radius:9px}
+.mobile-experience[data-theme] .detail-field small{font-size:8px}
+.mobile-experience[data-theme] .detail-field strong{font-size:10px}
+.mobile-experience[data-theme] .detail-field-tools{gap:2px}
+.mobile-experience[data-theme] .detail-field-tools button{width:22px;height:22px}
+.mobile-experience[data-theme] .nested-card-section{margin-top:10px}
+.mobile-experience[data-theme] .mockup-search-heading{display:flex;align-items:center;gap:10px}
+.mobile-experience[data-theme] .mockup-search-heading>div{flex:1}
+.mobile-experience[data-theme] .mockup-search-heading>div span,.mockup-editor-heading>div span,.form-builder-heading>div span{font-size:8px;letter-spacing:1px;font-weight:800;opacity:.65}
+.mobile-experience[data-theme] .mockup-search-heading h1,.mockup-editor-heading h1{font-size:18px;margin:2px 0}
+.mobile-experience[data-theme] .mockup-search-filters{display:flex;gap:6px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}
+.mobile-experience[data-theme] .mockup-search-filters button{white-space:nowrap;border:1px solid var(--app-line);border-radius:20px;padding:7px 12px;background:var(--app-paper);color:var(--app-ink);font-size:9px}
+.mobile-experience[data-theme] .mockup-search-filters button.active{background:var(--app-accent);border-color:var(--app-accent);color:#fff}
+.mobile-experience[data-theme] .global-search-input{min-height:43px;border-radius:12px;padding:0 11px}
+.mobile-experience[data-theme] .global-search-input input{font-size:11px}
+.mobile-experience[data-theme] .global-search-results{gap:7px}
+.mobile-experience[data-theme] .global-search-result{min-height:53px;border-radius:12px;padding:9px 11px}
+.mobile-experience[data-theme] .global-search-result strong{font-size:11px}
+.mobile-experience[data-theme] .global-search-result small{font-size:8px}
+.mobile-experience[data-theme] .mockup-editor-heading{display:flex;align-items:center;gap:9px}
+.mobile-experience[data-theme] .mockup-editor-heading>div{flex:1}
+.mobile-experience[data-theme] .mockup-editor-heading>small{font-size:8px}
+.mobile-experience[data-theme] .card-editor-preview{min-height:95px;border-radius:15px;padding:14px;margin:12px 0}
+.mobile-experience[data-theme] .card-editor-preview strong{font-size:17px}
+.mobile-experience[data-theme] .card-editor-screen .form-label{margin:10px 0;font-size:9px}
+.mobile-experience[data-theme] .card-editor-screen .form-label input,.card-editor-screen .form-label select{height:38px;border-radius:9px;font-size:10px}
+.mobile-experience[data-theme] .card-theme-heading{font-size:10px;font-weight:800;margin:14px 0 8px}
+.mobile-experience[data-theme] .card-theme-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.mobile-experience[data-theme] .theme-choice{height:35px;border-radius:9px;position:relative}
+.mobile-experience[data-theme] .theme-choice>span{width:100%;height:100%;border-radius:7px}
+.mobile-experience[data-theme] .theme-choice>svg{position:absolute;inset:9px;margin:auto}
+.mobile-experience[data-theme] .card-editor-save{margin-top:16px}
+.mobile-experience[data-theme] .form-builder-card{padding:15px 13px;border-radius:17px}
+.mobile-experience[data-theme] .form-builder-heading{align-items:center}
+.mobile-experience[data-theme] .form-builder-heading>div{flex:1}
+.mobile-experience[data-theme] .form-builder-heading h1{font-size:17px}
+.mobile-experience[data-theme] .form-builder-heading>small{font-size:8px;white-space:nowrap}
+.mobile-experience[data-theme] .mockup-settings-heading{margin-bottom:13px}
+.mobile-experience[data-theme] .mockup-settings-heading h1{font-size:19px;margin:3px 0}
+.mobile-experience[data-theme] .mockup-settings-heading p{font-size:9px}
+.mobile-experience[data-theme] .appearance-theme-options{gap:7px}
+.mobile-experience[data-theme] .appearance-theme-option{padding:8px;border-radius:10px}
+.mobile-experience[data-theme] .profile-group{border-radius:13px;padding:11px;margin-bottom:7px}
+.mobile-experience[data-theme] .profile-group h2{font-size:12px;margin-bottom:7px}
+.mobile-experience[data-theme] .profile-group p,.mobile-experience[data-theme] .profile-group small{font-size:9px}
+.mobile-experience[data-theme] .profile-secondary,.mobile-experience[data-theme] .profile-lock-button{height:37px;border-radius:10px;font-size:9px}
+.mobile-experience[data-theme] .mockup-vault-emblem{width:78px;height:78px;margin:0 auto 15px;display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#e6d3a6,#c7a66b);color:#75572e;box-shadow:inset 0 2px 5px #fff8,0 7px 16px #4b35202b}
+.mobile-experience[data-theme] .vault-access-panel{text-align:center;border-radius:20px;padding:23px 19px}
+.mobile-experience[data-theme] .vault-access-panel form{text-align:left}
+.mobile-experience[data-theme] .vault-access-panel h1{font-size:20px}
+.mobile-experience[data-theme] .vault-access-description,.mobile-experience[data-theme] .vault-access-footnote{font-size:9px;line-height:1.55}
+.mobile-experience[data-theme] .vault-access-panel label{font-size:9px}
+.mobile-experience[data-theme] .vault-access-panel input{height:40px;border-radius:9px;font-size:10px}
+.mobile-experience[data-theme] .vault-access-panel form button{height:41px;border-radius:10px;font-size:10px}
+.mobile-experience[data-theme] .vault-access-brand{margin-bottom:24px}
+.mobile-experience[data-theme] .vault-access{padding-top:12vh}
+@media(max-width:380px){.mobile-experience[data-theme] .wallet-stack{--card-height:6.6rem;--card-step:3.15rem;height:17.6rem}.mobile-experience[data-theme] .wallet-stack.cards-6{height:22.3rem}.mobile-experience[data-theme] .detail-card{padding:12px 10px}}
+@media print{.mobile-header,.mobile-tabbar,.detail-actions,.detail-field-tools,.picked-bar{display:none!important}.mobile-experience{display:block!important}.detail-card{box-shadow:none!important;border:0!important}}

@@ -19,6 +19,14 @@ export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: P
     setAnswer('')
     onNotify('Question added to this form')
   }
+  const fieldGroups: Array<{ title: string; fields: WalletField[] }> = [
+    { title: 'ID', fields: fields.filter((field) => /name|email|mobile|phone|pan|aadhaar|passport|license|voter|address|birth/.test(field.label.toLowerCase())) },
+    { title: 'Work', fields: fields.filter((field) => /company|employer|joining|exit|designation|work|office|employee|member/.test(field.label.toLowerCase())) },
+    { title: 'Pay', fields: fields.filter((field) => /salary|ctc|pay|bank|uan|epf|pf|account|tax/.test(field.label.toLowerCase())) },
+  ]
+  const groupedIds = new Set(fieldGroups.flatMap((group) => group.fields.map((field) => field.id)))
+  const otherFields = fields.filter((field) => !groupedIds.has(field.id))
+  if (otherFields.length) fieldGroups.push({ title: 'Other', fields: otherFields })
   const saveForm = () => {
     if (!name.trim()) { onNotify('Enter a form name'); return }
     if (!picked.length && !customQuestions.length) { onNotify('Choose at least one field'); return }
@@ -28,10 +36,10 @@ export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: P
   return (
     <main className="mobile-content forms-screen">
       <section className="form-builder-card">
-        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><h1>{initialForm ? 'Edit saved form' : 'Build your form'}</h1></div>
+        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><div><span>CREATE A QUICK ACTION</span><h1>{initialForm ? 'Edit saved form' : 'Build Your Form'}</h1></div><small>＋ Add fields</small></div>
         <label className="form-label form-name"><input aria-label="Form name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Form name, e.g. Visa application" /></label>
         <div className="form-section-title">Tap the vault fields it needs</div>
-        <div className="field-chip-grid">{fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div>
+        {fieldGroups.filter((group) => group.fields.length).map((group) => <section className="mockup-form-group" key={group.title}><h2>{group.title}</h2><div className="field-chip-grid">{group.fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div></section>)}
         <label className="form-label custom-question">Add your own question<input aria-label="Add your own question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Question, e.g. Passport number" /></label>
         <label className="form-label answer-field"><span>Your answer</span><input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Your answer" /></label>
         <button className="add-question" onClick={addQuestion}><Plus size={16} /> Add question</button>

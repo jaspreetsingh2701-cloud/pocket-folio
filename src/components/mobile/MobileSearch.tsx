@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { Search, X, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Wallet } from './mobileData'
 
@@ -6,22 +6,24 @@ interface Props { cards: Wallet[]; onOpen: (wallet: Wallet) => void; onClose: ()
 
 export function MobileSearch({ cards, onOpen, onClose }: Props) {
   const [query, setQuery] = useState('')
+  const [activeCategory, setActiveCategory] = useState('All')
   const results = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
     if (!term) return []
-    return cards.filter((card) => !card.archived && (
+    return cards.filter((card) => !card.archived && (activeCategory === 'All' || (card.category ?? 'Personal') === activeCategory) && (
       card.title.toLocaleLowerCase().includes(term)
       || (card.category ?? '').toLocaleLowerCase().includes(term)
       || card.fields.some((field) => field.label.toLocaleLowerCase().includes(term) || field.value.toLocaleLowerCase().includes(term))
       || card.subcards?.some((child) => child.title.toLocaleLowerCase().includes(term)
         || child.fields.some((field) => field.label.toLocaleLowerCase().includes(term) || field.value.toLocaleLowerCase().includes(term)))
     )).slice(0, 30)
-  }, [cards, query])
+  }, [cards, query, activeCategory])
 
   return (
     <main className="mobile-content mobile-search-screen">
-      <div className="editor-heading"><button onClick={onClose} aria-label="Close search"><X size={18} /></button><h1>Search your vault</h1></div>
+      <div className="editor-heading mockup-search-heading"><button onClick={onClose} aria-label="Close search"><X size={18} /></button><div><span>FIND IT IN SECONDS</span><h1>Search Vault</h1></div><SlidersHorizontal size={18} /></div>
       <label className="global-search-input"><Search size={18} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search cards, labels or values…" /><button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button></label>
+      <div className="mockup-search-filters" aria-label="Filter by category">{['All', ...Array.from(new Set(cards.filter((card) => !card.archived).map((card) => card.category ?? 'Personal')))].map((category) => <button type="button" key={category} className={activeCategory === category ? 'active' : ''} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       {!query.trim() ? <p className="search-empty">Search across your cards and saved fields. Sensitive values are matched locally and never sent anywhere.</p>
         : results.length ? <div className="global-search-results">{results.map((card) => {
           const matched = card.fields.filter((field) => field.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || field.value.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
