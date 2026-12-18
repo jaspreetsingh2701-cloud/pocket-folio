@@ -1,5 +1,6 @@
 import { ArrowRight, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { quickSets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { MobileWalletLeatherPocket } from './MobileWalletLeatherPocket'
 
 interface Props {
   userName: string
@@ -31,6 +32,7 @@ export function MobileWalletHome({ userName, selectedFields, cards, savedForms, 
             <span className="wallet-card-owner">{card.owner}</span><span className="wallet-card-hint">{card.fields.length + (card.subcards?.length ?? 0)} saved details · Tap to pull out</span>
           </button>
         })}
+        <MobileWalletLeatherPocket />
       </section>
       <section className="grab-panel">
         <div className="grab-heading"><div><Sparkles size={17} /><h2>Grab a set</h2></div><p>One tap picks everything a form asks for.</p></div>
