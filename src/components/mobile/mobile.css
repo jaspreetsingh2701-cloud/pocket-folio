@@ -903,3 +903,169 @@
 .mobile-experience[data-theme] .vault-access{padding-top:12vh}
 @media(max-width:380px){.mobile-experience[data-theme] .wallet-stack{--card-height:6.6rem;--card-step:3.15rem;height:17.6rem}.mobile-experience[data-theme] .wallet-stack.cards-6{height:22.3rem}.mobile-experience[data-theme] .detail-card{padding:12px 10px}}
 @media print{.mobile-header,.mobile-tabbar,.detail-actions,.detail-field-tools,.picked-bar{display:none!important}.mobile-experience{display:block!important}.detail-card{box-shadow:none!important;border:0!important}}
+
+
+/* Reference-matched light Home (Wallet) screen. Scoped so dark theme and other
+   screens retain their existing styling. */
+.mobile-experience[data-theme="light"]{
+  background:#f3eee3;
+  color:#30271f;
+}
+.mobile-experience[data-theme="light"] .mobile-shell{
+  background:#f3eee3;
+  color:#30271f;
+}
+.mobile-experience[data-theme="light"] .mobile-header{
+  color:#29231e;
+  margin-bottom:13px;
+}
+.mobile-experience[data-theme="light"] .mobile-wordmark{
+  color:#29231e;
+}
+.mobile-experience[data-theme="light"] .mobile-greeting{
+  color:#29231e;
+  margin:0 4px 12px;
+}
+.mobile-experience[data-theme="light"] .mockup-home-greeting h1{
+  font:800 25px/1.05 Manrope,sans-serif;
+  letter-spacing:-.8px;
+  margin:0 0 3px;
+}
+.mobile-experience[data-theme="light"] .mockup-home-greeting>span{
+  display:block;
+  color:#786b5d;
+  font-size:8px;
+  letter-spacing:1.1px;
+}
+.mobile-experience[data-theme="light"] .mockup-home-greeting p{
+  margin-top:2px;
+  color:#786b5d;
+  font-size:9px;
+}
+.mobile-experience[data-theme="light"] .wallet-stack{
+  --card-height:clamp(5.9rem,22vw,6.7rem);
+  --card-step:clamp(2.55rem,9.4vw,2.9rem);
+  height:clamp(17.4rem,66vw,19rem);
+  margin:0 0 0;
+  padding:0 3px;
+}
+.mobile-experience[data-theme="light"] .wallet-stack::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:67%;
+  left:-12px;
+  right:-12px;
+  height:245px;
+  border:1px solid #9b6948;
+  border-radius:26px 26px 34px 34px;
+  background:
+    radial-gradient(ellipse at 50% 0%,#e9c39b 0%,#d7a77b 58%,#bd895f 100%);
+  box-shadow:inset 0 5px 12px #70462b55,0 8px 18px #6f4d3025;
+}
+.mobile-experience[data-theme="light"] .wallet-card{
+  width:calc(100% - 8px);
+  height:var(--card-height);
+  min-height:var(--card-height);
+  padding:11px 13px;
+  border:1px solid #ffffff70;
+  border-radius:15px;
+  box-shadow:0 5px 12px #26374635,inset 0 1px 0 #ffffff55;
+}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(1){top:0;left:0;z-index:1;transform:none}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(2){top:var(--card-step);left:0;z-index:2;transform:none}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(3){top:calc(var(--card-step)*2);left:0;z-index:3;transform:none}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(4){top:calc(var(--card-step)*3);left:0;z-index:4;transform:none}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(5){top:calc(var(--card-step)*4);left:0;z-index:5;transform:none}
+.mobile-experience[data-theme="light"] .wallet-card:nth-child(n+6){display:none}
+.mobile-experience[data-theme="light"] .wallet-card:before{
+  background:linear-gradient(120deg,#ffffff18,transparent 70%);
+  opacity:1;
+}
+.mobile-experience[data-theme="light"] .wallet-sky{background:linear-gradient(110deg,#258e9b,#147d8c)}
+.mobile-experience[data-theme="light"] .wallet-pink{background:linear-gradient(110deg,#c64e76,#a92e5c)}
+.mobile-experience[data-theme="light"] .wallet-yellow{background:linear-gradient(110deg,#f5c46b,#e9a94e)}
+.mobile-experience[data-theme="light"] .wallet-mint{background:linear-gradient(110deg,#398f6c,#247858)}
+.mobile-experience[data-theme="light"] .wallet-card-top,
+.mobile-experience[data-theme="light"] .wallet-card-owner,
+.mobile-experience[data-theme="light"] .wallet-card-hint{color:#fff}
+.mobile-experience[data-theme="light"] .wallet-card-top>strong{
+  font:800 16px Manrope,sans-serif;
+  letter-spacing:-.3px;
+}
+.mobile-experience[data-theme="light"] .wallet-card-top>span{
+  font-size:9px;
+  font-weight:700;
+}
+.mobile-experience[data-theme="light"] .wallet-card-owner{
+  margin-top:4px;
+  font-size:9px;
+  opacity:.88;
+}
+.mobile-experience[data-theme="light"] .grab-panel{
+  z-index:6;
+  margin:-1.2rem -9px 0;
+  padding:27px 17px 20px;
+  border:1px solid #a87550;
+  border-radius:28px 28px 30px 30px;
+  background:
+    radial-gradient(ellipse at 50% 0%,#f0d2b1 0%,#dfb58e 55%,#c9966d 100%);
+  color:#34251b;
+  box-shadow:inset 0 3px 7px #fff5e6a0,inset 0 -7px 14px #885b3a35,0 9px 20px #72503528;
+}
+.mobile-experience[data-theme="light"] .grab-panel:before{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:0;height:19px;
+  border-top:2px solid #f5dfc5;
+  border-radius:50% 50% 0 0 / 100% 100% 0 0;
+  pointer-events:none;
+}
+.mobile-experience[data-theme="light"] .grab-heading>div{color:#745039}
+.mobile-experience[data-theme="light"] .grab-heading h2,
+.mobile-experience[data-theme="light"] .section-heading h2{color:#35261d;font-size:15px}
+.mobile-experience[data-theme="light"] .grab-heading p{color:#70563f;font-size:9px;margin:4px 0 10px}
+.mobile-experience[data-theme="light"] .quick-set-grid{display:flex;flex-wrap:wrap;gap:6px}
+.mobile-experience[data-theme="light"] .quick-set-grid button{
+  min-height:30px;
+  padding:0 11px;
+  border:1px solid #e8d7c4;
+  border-radius:18px;
+  background:#f8efe3;
+  color:#392b20;
+  font-size:9px;
+  font-weight:600;
+  box-shadow:0 2px 3px #8a624022;
+}
+.mobile-experience[data-theme="light"] .new-form-button{
+  height:39px;min-width:130px;margin-top:9px;
+  border:1px dashed #9b714f;border-radius:13px;
+  color:#503a29;font-size:10px;
+}
+.mobile-experience[data-theme="light"] .saved-sets{color:#3c2c20}
+.mobile-experience[data-theme="light"] .saved-sets p{color:#765d48}
+.mobile-experience[data-theme="light"] .wallet-management-actions button{
+  color:#523c2a;
+}
+.mobile-experience[data-theme="light"] .picked-bar{
+  position:relative;
+  bottom:auto;
+  z-index:7;
+  margin:10px -5px 0;
+  padding:5px 0 0;
+  min-height:32px;
+  border-radius:0;
+  background:transparent;
+  color:#fdf5e9;
+  box-shadow:none;
+}
+.mobile-experience[data-theme="light"] .picked-bar strong,
+.mobile-experience[data-theme="light"] .picked-bar button{color:#fff7eb;font-size:9px}
+.mobile-experience[data-theme="light"] .picked-bar .picked-copy{
+  padding:6px 11px;
+  border-radius:9px;
+  background:#f7ead8;
+  color:#4a3425;
+}
+
+.mobile-experience[data-theme="light"] .wallet-blue{background:linear-gradient(110deg,#28669a,#164b7b)}

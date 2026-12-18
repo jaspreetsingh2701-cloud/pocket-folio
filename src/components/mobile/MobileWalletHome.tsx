@@ -19,16 +19,23 @@ interface Props {
 }
 
 export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onEditSavedForm, onDeleteSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
-  const visibleCards = [...cards.filter((card) => !card.archived).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))].slice(0, 6)
+  const homeOrder = ['id', 'work', 'pay', 'pf']
+  const visibleCards = [...cards.filter((card) => !card.archived)].sort((a, b) => {
+    const pinOrder = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+    if (pinOrder) return pinOrder
+    const aOrder = homeOrder.indexOf(a.id)
+    const bOrder = homeOrder.indexOf(b.id)
+    return (aOrder < 0 ? homeOrder.length : aOrder) - (bOrder < 0 ? homeOrder.length : bOrder)
+  }).slice(0, 5)
 
   return (
     <main className="mobile-content mobile-home">
-      <section className="mobile-greeting mockup-home-greeting"><span>YOUR PERSONAL VAULT</span><h1>{userName}’s pocket</h1><p>Your details, kept close and ready when you need them.</p></section>
+      <section className="mobile-greeting mockup-home-greeting"><h1>{userName}’s pocket</h1><span>YOUR PERSONAL VAULT</span><p>Everything in its place.</p></section>
       <section className={`wallet-stack cards-${visibleCards.length}`} aria-label="Your wallets">
         {visibleCards.map((card) => {
           return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
             <span className="wallet-card-top"><strong>{card.title}</strong><span>{card.pinned ? '★ Pinned' : 'Pull out'}</span></span>
-            <span className="wallet-card-owner">{card.owner}</span><span className="wallet-card-hint">{card.fields.length + (card.subcards?.length ?? 0)} saved details · Tap to pull out</span>
+            <span className="wallet-card-owner">{card.category ?? "Personal"} · {card.fields.length + (card.subcards?.length ?? 0)} values</span>
           </button>
         })}
       </section>
