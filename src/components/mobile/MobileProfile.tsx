@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
 import { MobileProfilePreview } from './MobileProfilePreview'
-import { Database, Download, Eye, EyeOff, Plus, Pencil, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { Database, Download, Eye, EyeOff, Moon, Plus, Pencil, RefreshCw, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
 
-interface Props { page: 'profile' | 'settings'; cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void; showInstallOption: boolean; onInstall: () => Promise<void> }
+interface Props { page: 'profile' | 'settings'; cards: Wallet[]; profileName: string; fields: WalletField[]; categories: string[]; onCategoriesChange: (categories: string[]) => void; session: VaultSession; autoLockMinutes: number; onAutoLockMinutesChange: (minutes: number) => void; onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>; onViewEmploymentHistory: () => void; onLock: () => void; showInstallOption: boolean; onInstall: () => Promise<void>; theme: 'light' | 'dark'; onThemeChange: (theme: 'light' | 'dark') => void }
 
 const groups = [
   { title: 'ID', ids: ['full-name', 'email', 'mobile', 'pan', 'aadhaar', 'driving-license', 'voter-id', 'address'] },
@@ -14,7 +14,7 @@ const groups = [
   { title: 'EPF', ids: ['uan'] },
 ]
 
-export function MobileProfile({ page, cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock, showInstallOption, onInstall }: Props) {
+export function MobileProfile({ page, cards, profileName, fields, categories, onCategoriesChange, session, autoLockMinutes, onAutoLockMinutesChange, onRestore, onViewEmploymentHistory, onLock, showInstallOption, onInstall, theme, onThemeChange }: Props) {
   const [revealed, setRevealed] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
@@ -93,6 +93,7 @@ export function MobileProfile({ page, cards, profileName, fields, categories, on
       <button className="profile-secondary" onClick={() => setRevealed((value) => !value)}>{revealed ? <EyeOff size={17} /> : <Eye size={17} />}{revealed ? 'Mask sensitive details' : 'Show full ID numbers'}</button>
       </>}
       {page === 'settings' && <>
+      <section className="profile-group appearance-settings"><h2>Appearance</h2><p>Choose how Pocket Folio looks on this device.</p><div className="appearance-theme-options"><button type="button" className={`appearance-theme-option${theme === 'light' ? ' selected' : ''}`} aria-pressed={theme === 'light'} onClick={() => onThemeChange('light')}><span className="appearance-theme-swatch light-swatch"><Sun size={18} /></span><strong>Light</strong><small>Warm sand</small></button><button type="button" className={`appearance-theme-option${theme === 'dark' ? ' selected' : ''}`} aria-pressed={theme === 'dark'} onClick={() => onThemeChange('dark')}><span className="appearance-theme-swatch dark-swatch"><Moon size={18} /></span><strong>Dark</strong><small>Midnight navy</small></button></div></section>
       <section className="profile-group storage-settings">
         <div className="storage-settings-heading"><Database size={18} /><h2>Device storage</h2><button type="button" onClick={() => void handleRefreshStorage()} disabled={storageBusy} aria-label="Refresh storage usage"><RefreshCw size={14} /></button></div>
         {storageEstimate ? <>

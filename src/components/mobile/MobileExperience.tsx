@@ -64,6 +64,9 @@ interface MobileExperienceProps {
 
 export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [profileName, setProfileName] = useState('')
+  const [mobileTheme, setMobileTheme] = useState<'light' | 'dark'>(() => {
+    try { return localStorage.getItem('pocket-folio-theme') === 'dark' ? 'dark' : 'light' } catch { return 'light' }
+  })
   const [storageReady, setStorageReady] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
   const [vaultSession, setVaultSession] = useState<VaultSession | null>(null)
@@ -165,6 +168,11 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
           : 'Changes could not be saved securely. Please keep the app open and try again.')
       })
   }, [cards, categories, savedForms, profileName, storageReady, vault, vaultSession, persistVaultData])
+
+  const changeMobileTheme = (nextTheme: 'light' | 'dark') => {
+    setMobileTheme(nextTheme)
+    try { localStorage.setItem('pocket-folio-theme', nextTheme) } catch { /* Theme remains active for this session. */ }
+  }
 
   const changeAutoLockMinutes = (minutes: number) => {
     if (![0, 5, 10, 15, 30].includes(minutes)) return
@@ -617,7 +625,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const editingWallet = editingCardId ? cards.find((wallet) => wallet.id === editingCardId) : undefined
 
   if (!vaultSession || !storageReady) {
-    return <div className="mobile-experience vault-locked"><div className="mobile-shell">
+    return <div className="mobile-experience vault-locked" data-theme={mobileTheme}><div className="mobile-shell">
       <VaultAccess onUnlocked={handleVaultUnlocked} />
       {vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}
     </div></div>
@@ -625,7 +633,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   return (
     <>
-    <div className="mobile-experience">
+    <div className="mobile-experience" data-theme={mobileTheme}>
       <div className={`mobile-shell${profilePage ? ' profile-mode' : ''}`}>
         {!profileName ? <MobileWelcome onContinue={completeWelcome} /> : <>
         <header className={`mobile-header${profilePage ? ' profile-open' : ''}`}>
@@ -648,7 +656,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         </button>}
 
         {profilePage ? (
-          <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} showInstallOption={!isStandalone} onInstall={handleInstall} />
+          <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} showInstallOption={!isStandalone} onInstall={handleInstall} theme={mobileTheme} onThemeChange={changeMobileTheme} />
         ) : screen === 'Search' ? (
           <MobileSearch cards={cards} onOpen={(wallet) => openWallet(wallet)} onClose={closeSearch} />
         ) : screen === 'WalletDetail' && selectedWallet ? (

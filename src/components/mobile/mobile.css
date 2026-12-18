@@ -532,3 +532,272 @@
 .all-card-tools{width:100%;box-sizing:border-box}
 .card-restore-button{align-self:flex-end;margin:7px 8px 0 0}
 .backup-file-metadata{padding:10px 12px;border-radius:12px;background:#eee7fa;color:#38215f;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+
+
+/* Pocket Folio visual refresh: Warm Sand / Midnight Navy. Theme is scoped to the mobile app only. */
+.mobile-experience[data-theme="light"] {
+  --app-bg:#eee7dc; --app-surface:#f6f0e6; --app-paper:#fffaf1; --app-paper-2:#f1e6d7;
+  --app-ink:#30251d; --app-muted:#78695a; --app-line:#dfd0bd; --app-accent:#8a6243;
+  --app-accent-strong:#67472f; --app-accent-soft:#ead9c5; --app-shadow:0 12px 28px #4b35201c;
+  background:var(--app-bg);color:var(--app-ink);
+}
+.mobile-experience[data-theme="light"] .mobile-shell {
+  background:radial-gradient(ellipse at 50% -15%,#fffaf2 0,#f3ebdf 55%,#e9dece 100%);
+  color:var(--app-ink);
+}
+.mobile-experience[data-theme="light"] .mobile-header,
+.mobile-experience[data-theme="light"] .mobile-wordmark,
+.mobile-experience[data-theme="light"] .mobile-greeting,
+.mobile-experience[data-theme="light"] .mobile-greeting h1,
+.mobile-experience[data-theme="light"] .simple-page-heading,
+.mobile-experience[data-theme="light"] .editor-heading,
+.mobile-experience[data-theme="light"] .archived-cards-section h2 {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .mobile-greeting>span,
+.mobile-experience[data-theme="light"] .mobile-greeting p,
+.mobile-experience[data-theme="light"] .profile-page-heading p,
+.mobile-experience[data-theme="light"] .simple-page-heading span {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .mobile-icon-nav {border-color:#9b80674d;background:#ffffff8a;color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .mobile-all-in-one {background:var(--app-accent);color:#fffaf1}
+.mobile-experience[data-theme="light"] .wallet-card {border:1px solid #ffffffa8;box-shadow:0 10px 20px #4b35202b,inset 0 1px 0 #ffffffa8}
+.mobile-experience[data-theme="light"] .wallet-sky {background:linear-gradient(120deg,#8bcbd0,#c4e2dd 70%,#e4e4d2)}
+.mobile-experience[data-theme="light"] .wallet-pink,.mobile-experience[data-theme="light"] .wallet-rose {background:linear-gradient(120deg,#d58b9c,#edc2c0 70%,#f3d9c5)}
+.mobile-experience[data-theme="light"] .wallet-yellow {background:linear-gradient(120deg,#e5b65f,#f1d39b 70%,#f5e5c6)}
+.mobile-experience[data-theme="light"] .wallet-mint {background:linear-gradient(120deg,#729d7f,#b6c9a7 70%,#d8dfc4)}
+.mobile-experience[data-theme="light"] .wallet-lavender {background:linear-gradient(120deg,#a69ac1,#d3c8d9 70%,#eee1d8)}
+.mobile-experience[data-theme="light"] .wallet-blue {background:linear-gradient(120deg,#638ca8,#a8c5d4 70%,#d5e1df)}
+.mobile-experience[data-theme="light"] .wallet-card-top,
+.mobile-experience[data-theme="light"] .wallet-card-owner {color:#29231d}
+.mobile-experience[data-theme="light"] .wallet-card-hint {color:#514538}
+.mobile-experience[data-theme="light"] .grab-panel {
+  border:1px solid #b99570;
+  background:radial-gradient(circle,#fff4df1c .6px,transparent 1px) 0 0/5px 5px,
+    repeating-linear-gradient(118deg,#fff7e80b 0 1px,transparent 1px 4px),
+    linear-gradient(145deg,#8b674b,#76543d 52%,#5e422f);
+  box-shadow:inset 0 9px 18px #3d291e55,0 14px 25px #4a35252e;
+}
+.mobile-experience[data-theme="light"] .grab-panel::before {border-color:#e6c69a}
+.mobile-experience[data-theme="light"] .grab-heading h2,
+.mobile-experience[data-theme="light"] .section-heading h2,
+.mobile-experience[data-theme="light"] .saved-sets {color:#fff8ed}
+.mobile-experience[data-theme="light"] .grab-heading p,
+.mobile-experience[data-theme="light"] .saved-sets p {color:#f0dfcc}
+.mobile-experience[data-theme="light"] .grab-heading>div,
+.mobile-experience[data-theme="light"] .section-heading {color:#f0cf9f}
+.mobile-experience[data-theme="light"] .quick-set-grid button,
+.mobile-experience[data-theme="light"] .new-form-button {background:#fff8ed;color:#4b3526}
+.mobile-experience[data-theme="light"] .new-form-button {border-color:#e4c9a6}
+.mobile-experience[data-theme="light"] .wallet-management-actions button {color:#fff5e9}
+.mobile-experience[data-theme="light"] .picked-bar {background:#684a34;color:#fff8ed;box-shadow:0 9px 24px #3b281d40}
+.mobile-experience[data-theme="light"] .picked-bar button {color:#fff8ed}
+.mobile-experience[data-theme="light"] .picked-bar .picked-copy {background:#f0d6b4;color:#4b3526}
+.mobile-experience[data-theme="light"] .detail-card {border-color:#ffffffb5;box-shadow:var(--app-shadow)}
+.mobile-experience[data-theme="light"] .detail-top,
+.mobile-experience[data-theme="light"] .detail-top button,
+.mobile-experience[data-theme="light"] .detail-owner,
+.mobile-experience[data-theme="light"] .detail-prompt {color:#30251d}
+.mobile-experience[data-theme="light"] .detail-field {background:#fffaf1;color:#30251d;border-color:#e7d9c8}
+.mobile-experience[data-theme="light"] .detail-field small {color:#78695a}
+.mobile-experience[data-theme="light"] .detail-field.picked {background:#67472f;color:#fffaf1;border-color:#67472f}
+.mobile-experience[data-theme="light"] .detail-field.picked small {color:#ead9c5}
+.mobile-experience[data-theme="light"] .detail-actions button {border-color:#bda58c;background:#ffffff80;color:#4b3526}
+.mobile-experience[data-theme="light"] .detail-actions .detail-copy,
+.mobile-experience[data-theme="light"] .save-form-button,
+.mobile-experience[data-theme="light"] .profile-lock-button {background:#67472f;color:#fffaf1}
+.mobile-experience[data-theme="light"] .detail-field-edit {background:#f0e4d4;color:#67472f}
+.mobile-experience[data-theme="light"] .detail-field-delete {background:#f8e8e3;color:#a3483e}
+.mobile-experience[data-theme="light"] .profile-screen,
+.mobile-experience[data-theme="light"] .mobile-shell.profile-mode {background:var(--app-surface);color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .profile-page-heading,
+.mobile-experience[data-theme="light"] .profile-heading {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .profile-page-heading p {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .profile-group {background:var(--app-paper);color:var(--app-ink);border:1px solid var(--app-line);box-shadow:0 4px 12px #4b35200b}
+.mobile-experience[data-theme="light"] .profile-group h2 {color:var(--app-accent-strong)}
+.mobile-experience[data-theme="light"] .profile-field small,
+.mobile-experience[data-theme="light"] .auto-lock-settings>small {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .profile-secondary {background:var(--app-accent-soft);color:var(--app-accent-strong)}
+.mobile-experience[data-theme="light"] .profile-primary {background:var(--app-accent);color:#fffaf1}
+.mobile-experience[data-theme="light"] .profile-lock-button {background:var(--app-accent-strong);color:#fffaf1}
+.mobile-experience[data-theme="light"] .mobile-header.profile-open .mobile-wordmark {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .mobile-header.profile-open .mobile-all-in-one {color:var(--app-accent-strong)}
+.mobile-experience[data-theme="light"] .forms-screen {background:var(--app-surface)}
+.mobile-experience[data-theme="light"] .form-builder-card {background:var(--app-paper);color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .form-builder-heading h1,
+.mobile-experience[data-theme="light"] .form-label,
+.mobile-experience[data-theme="light"] .form-section-title {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .form-label input,
+.mobile-experience[data-theme="light"] .field-chip {background:#f2e8da;color:#433327;border-color:#e3d2bf}
+.mobile-experience[data-theme="light"] .field-chip.chosen {background:#76543d;color:#fff8ed;border-color:#76543d}
+.mobile-experience[data-theme="light"] .add-question {background:#ead9c5;color:#67472f}
+.mobile-experience[data-theme="light"] .choose-fields-hint {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .all-card-row,
+.mobile-experience[data-theme="light"] .global-search-result,
+.mobile-experience[data-theme="light"] .nested-card-row {background:var(--app-paper);color:var(--app-ink);border:1px solid var(--app-line)}
+.mobile-experience[data-theme="light"] .all-card-row strong,
+.mobile-experience[data-theme="light"] .all-card-row small,
+.mobile-experience[data-theme="light"] .global-search-result,
+.mobile-experience[data-theme="light"] .nested-card-row strong {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .all-card-tools {background:#eee2d2;color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .all-card-tools>button,
+.mobile-experience[data-theme="light"] .card-reorder-buttons button {background:#fff8ed;color:#67472f}
+.mobile-experience[data-theme="light"] .global-search-input {background:var(--app-paper);border-color:var(--app-line);color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .global-search-input input {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .search-empty {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .simple-page-heading h1,
+.mobile-experience[data-theme="light"] .editor-heading h1 {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .card-editor-preview {background:#76543d;color:#fff8ed}
+.mobile-experience[data-theme="light"] .theme-choice {background:#f3e8d9;color:#67472f}
+.mobile-experience[data-theme="light"] .theme-choice.selected {background:#67472f;color:#fff8ed}
+.mobile-experience[data-theme="light"] .editor-hint,
+.mobile-experience[data-theme="light"] .all-cards-hint {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .vault-access {background:radial-gradient(ellipse at 50% 0,#fffaf1,#eee3d3 72%,#e4d5c2);color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .vault-access-panel {background:#fffaf1;border:1px solid #e2d1bd;box-shadow:0 18px 45px #49321d1c;color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .vault-access-panel h1,
+.mobile-experience[data-theme="light"] .vault-access-panel label {color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .vault-access-description,
+.mobile-experience[data-theme="light"] .vault-access-footnote {color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .vault-access-panel input {background:#f7efe5;border:1px solid var(--app-line);color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .vault-access-panel form button {background:var(--app-accent);color:#fffaf1}
+.mobile-experience[data-theme="light"] .vault-text-button {color:var(--app-accent-strong)}
+.mobile-experience[data-theme="light"] .vault-recovery-key {background:#f3e8da;color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .mobile-toast {background:#fffaf1;color:var(--app-ink)}
+.mobile-experience[data-theme="light"] .expiry-reminder-banner {background:#fff2d8;border-color:#e8c98e;color:#65451f}
+.mobile-experience[data-theme="light"] .mobile-tabbar {background:#fffaf1eF;border-color:#d8c8b5;box-shadow:0 12px 32px #4b352026}
+.mobile-experience[data-theme="light"] .mobile-tabbar button {color:#8a7968}
+.mobile-experience[data-theme="light"] .mobile-tabbar button.active {color:#67472f}
+
+.mobile-experience[data-theme="dark"] {
+  --app-bg:#10162d; --app-surface:#151d38; --app-paper:#1e294b; --app-paper-2:#283457;
+  --app-ink:#f4f2ff; --app-muted:#aeb8d4; --app-line:#3a476d; --app-accent:#9a7cff;
+  --app-accent-strong:#8060f0; --app-accent-soft:#34305d; --app-shadow:0 12px 30px #05081780;
+  background:var(--app-bg);color:var(--app-ink);
+}
+.mobile-experience[data-theme="dark"] .mobile-shell {background:radial-gradient(ellipse at 50% -12%,#29345d 0,#18213f 52%,#10162d 100%);color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .mobile-header,
+.mobile-experience[data-theme="dark"] .mobile-wordmark,
+.mobile-experience[data-theme="dark"] .mobile-greeting,
+.mobile-experience[data-theme="dark"] .mobile-greeting h1,
+.mobile-experience[data-theme="dark"] .simple-page-heading,
+.mobile-experience[data-theme="dark"] .editor-heading,
+.mobile-experience[data-theme="dark"] .archived-cards-section h2 {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .mobile-greeting>span,
+.mobile-experience[data-theme="dark"] .mobile-greeting p,
+.mobile-experience[data-theme="dark"] .profile-page-heading p,
+.mobile-experience[data-theme="dark"] .simple-page-heading span {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .mobile-icon-nav {border-color:#8d9bc24d;background:#ffffff0d;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .mobile-all-in-one {background:#34305d;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .wallet-sky {background:linear-gradient(125deg,#087e93,#16b7bd 68%,#1b697f)}
+.mobile-experience[data-theme="dark"] .wallet-pink,.mobile-experience[data-theme="dark"] .wallet-rose {background:linear-gradient(125deg,#8b315f,#d34f80 68%,#7a3c83)}
+.mobile-experience[data-theme="dark"] .wallet-yellow {background:linear-gradient(125deg,#a66a20,#e6a832 68%,#f0c45b)}
+.mobile-experience[data-theme="dark"] .wallet-mint {background:linear-gradient(125deg,#17684f,#27a77a 68%,#6bc18d)}
+.mobile-experience[data-theme="dark"] .wallet-lavender {background:linear-gradient(125deg,#53438e,#8873d7 68%,#b09be8)}
+.mobile-experience[data-theme="dark"] .wallet-blue {background:linear-gradient(125deg,#174a9c,#2477d3 68%,#4b9bd9)}
+.mobile-experience[data-theme="dark"] .wallet-card-top,
+.mobile-experience[data-theme="dark"] .wallet-card-owner {color:#fff}
+.mobile-experience[data-theme="dark"] .wallet-card-hint {color:#fff;opacity:.78}
+.mobile-experience[data-theme="dark"] .wallet-card {border:1px solid #ffffff40;box-shadow:0 12px 22px #05081780,inset 0 1px 0 #ffffff30}
+.mobile-experience[data-theme="dark"] .grab-panel {border:1px solid #43527d;background:radial-gradient(circle,#c8d5ff12 .6px,transparent 1px) 0 0/5px 5px,linear-gradient(145deg,#344366,#263452 55%,#1d2b49);box-shadow:inset 0 9px 18px #080e20aa,0 14px 25px #05081780}
+.mobile-experience[data-theme="dark"] .grab-panel::before {border-color:#8b7add}
+.mobile-experience[data-theme="dark"] .grab-heading h2,
+.mobile-experience[data-theme="dark"] .section-heading h2,
+.mobile-experience[data-theme="dark"] .saved-sets {color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .grab-heading p,
+.mobile-experience[data-theme="dark"] .saved-sets p {color:#c1cbe4}
+.mobile-experience[data-theme="dark"] .grab-heading>div,
+.mobile-experience[data-theme="dark"] .section-heading {color:#b4a0ff}
+.mobile-experience[data-theme="dark"] .quick-set-grid button {background:#303d60;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .new-form-button {border-color:#8994bd;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .picked-bar {background:#292347;color:#f4f2ff;box-shadow:0 9px 24px #05081780}
+.mobile-experience[data-theme="dark"] .picked-bar button {color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .picked-bar .picked-copy {background:#8060f0;color:#fff}
+.mobile-experience[data-theme="dark"] .detail-card {border-color:#62719a;box-shadow:var(--app-shadow)}
+.mobile-experience[data-theme="dark"] .detail-top,
+.mobile-experience[data-theme="dark"] .detail-top button,
+.mobile-experience[data-theme="dark"] .detail-owner,
+.mobile-experience[data-theme="dark"] .detail-prompt {color:#fff}
+.mobile-experience[data-theme="dark"] .detail-field {background:#263353;color:#f4f2ff;border-color:#3f4d73}
+.mobile-experience[data-theme="dark"] .detail-field small {color:#b8c3df}
+.mobile-experience[data-theme="dark"] .detail-field.picked {background:#8060f0;color:#fff;border-color:#8060f0}
+.mobile-experience[data-theme="dark"] .detail-field.picked small {color:#f0ebff}
+.mobile-experience[data-theme="dark"] .detail-actions button {border-color:#53628b;background:#ffffff0c;color:#e5e8f5}
+.mobile-experience[data-theme="dark"] .detail-actions .detail-copy,
+.mobile-experience[data-theme="dark"] .save-form-button,
+.mobile-experience[data-theme="dark"] .profile-lock-button {background:#8060f0;color:#fff}
+.mobile-experience[data-theme="dark"] .profile-screen,
+.mobile-experience[data-theme="dark"] .mobile-shell.profile-mode {background:var(--app-surface);color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .profile-page-heading,
+.mobile-experience[data-theme="dark"] .profile-heading {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .profile-page-heading p {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .profile-group {background:var(--app-paper);color:var(--app-ink);border:1px solid var(--app-line);box-shadow:0 5px 15px #05081740}
+.mobile-experience[data-theme="dark"] .profile-group h2 {color:#b6a4ff}
+.mobile-experience[data-theme="dark"] .profile-field small,
+.mobile-experience[data-theme="dark"] .auto-lock-settings>small {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .profile-secondary {background:#34305d;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .profile-primary {background:#8060f0;color:#fff}
+.mobile-experience[data-theme="dark"] .mobile-header.profile-open .mobile-wordmark {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .mobile-header.profile-open .mobile-all-in-one {color:#c7baff}
+.mobile-experience[data-theme="dark"] .forms-screen {background:var(--app-surface)}
+.mobile-experience[data-theme="dark"] .form-builder-card {background:var(--app-paper);color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .form-builder-heading h1,
+.mobile-experience[data-theme="dark"] .form-label,
+.mobile-experience[data-theme="dark"] .form-section-title {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .form-label input,
+.mobile-experience[data-theme="dark"] .field-chip {background:#293656;color:#f4f2ff;border-color:#3b4a70}
+.mobile-experience[data-theme="dark"] .field-chip.chosen {background:#6c55c8;color:#fff;border-color:#9c86ff}
+.mobile-experience[data-theme="dark"] .add-question {background:#34305d;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .choose-fields-hint {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .all-card-row,
+.mobile-experience[data-theme="dark"] .global-search-result,
+.mobile-experience[data-theme="dark"] .nested-card-row {background:var(--app-paper);color:var(--app-ink);border:1px solid var(--app-line)}
+.mobile-experience[data-theme="dark"] .all-card-row strong,
+.mobile-experience[data-theme="dark"] .all-card-row small,
+.mobile-experience[data-theme="dark"] .global-search-result,
+.mobile-experience[data-theme="dark"] .nested-card-row strong {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .all-card-tools {background:#18223e;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .all-card-tools>button,
+.mobile-experience[data-theme="dark"] .card-reorder-buttons button {background:#303d60;color:#e7eaff}
+.mobile-experience[data-theme="dark"] .global-search-input {background:var(--app-paper);border-color:var(--app-line);color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .global-search-input input {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .search-empty {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .simple-page-heading h1,
+.mobile-experience[data-theme="dark"] .editor-heading h1 {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .card-editor-preview {background:#344366;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .theme-choice {background:#293656;color:#f4f2ff}
+.mobile-experience[data-theme="dark"] .theme-choice.selected {background:#8060f0;color:#fff}
+.mobile-experience[data-theme="dark"] .editor-hint,
+.mobile-experience[data-theme="dark"] .all-cards-hint {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .vault-access {background:radial-gradient(ellipse at 50% 0,#29345d,#18213f 72%,#10162d);color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .vault-access-panel {background:#1e294b;border:1px solid #3a476d;box-shadow:0 18px 45px #05081780;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .vault-access-panel h1,
+.mobile-experience[data-theme="dark"] .vault-access-panel label {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .vault-access-description,
+.mobile-experience[data-theme="dark"] .vault-access-footnote {color:var(--app-muted)}
+.mobile-experience[data-theme="dark"] .vault-access-panel input {background:#293656;border:1px solid #3a476d;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .vault-access-panel form button {background:#8060f0;color:#fff}
+.mobile-experience[data-theme="dark"] .vault-text-button {color:#c7baff}
+.mobile-experience[data-theme="dark"] .vault-recovery-key {background:#293656;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .mobile-toast {background:#1e294b;color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .expiry-reminder-banner {background:#42351e;border-color:#76603b;color:#ffe5a7}
+.mobile-experience[data-theme="dark"] .mobile-tabbar {background:#18213ff2;border-color:#3a476d;box-shadow:0 12px 32px #05081780}
+.mobile-experience[data-theme="dark"] .mobile-tabbar button {color:#aeb8d4}
+.mobile-experience[data-theme="dark"] .mobile-tabbar button.active {color:#b7a4ff}
+.mobile-experience[data-theme="light"] .app-shell {background:var(--app-bg)}
+.mobile-experience[data-theme="dark"] .app-shell {background:var(--app-bg)}
+.mobile-experience[data-theme="light"] .appearance-theme-options,
+.mobile-experience[data-theme="dark"] .appearance-theme-options {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.appearance-theme-option {display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;text-align:left;padding:10px;border:1px solid var(--app-line);border-radius:14px;background:var(--app-paper-2);color:var(--app-ink)}
+.appearance-theme-option.selected {outline:2px solid var(--app-accent);outline-offset:1px}
+.appearance-theme-swatch {grid-row:span 2;width:40px;height:40px;display:grid;place-items:center;border-radius:11px}
+.appearance-theme-swatch.light-swatch {background:#f3e7d5;color:#805b3e;border:1px solid #d9c3a8}
+.appearance-theme-swatch.dark-swatch {background:#18213f;color:#c2b2ff;border:1px solid #3c4a72}
+.appearance-theme-option strong {font-size:12px}
+.appearance-theme-option small {font-size:10px;color:var(--app-muted)}
+.mobile-experience[data-theme="light"] .mobile-tabbar {background:#fffaf1ef}
+.mobile-experience[data-theme="light"] .profile-page-heading h1 {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .profile-page-heading h1 {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .all-card-tools {color:var(--app-ink)}
+.mobile-experience[data-theme="dark"] .detail-field-tools button {background:#303d60;color:#e7eaff}
+.mobile-experience[data-theme="light"] .detail-field-tools button {background:#f0e4d4;color:#67472f}
+@media(max-width:759px){
+ body:has(.mobile-experience[data-theme="light"]){background:#eee7dc}
+ body:has(.mobile-experience[data-theme="dark"]){background:#10162d}
+}
