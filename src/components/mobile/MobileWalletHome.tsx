@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onEditSavedForm, onDeleteSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
-  const visibleCards = cards.slice(0, 6)
+  const visibleCards = [...cards.filter((card) => !card.archived).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))].slice(0, 6)
 
   return (
     <main className="mobile-content mobile-home">
@@ -27,7 +27,7 @@ export function MobileWalletHome({ userName, selectedFields, cards, savedForms, 
       <section className={`wallet-stack cards-${visibleCards.length}`} aria-label="Your wallets">
         {visibleCards.map((card) => {
           return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
-            <span className="wallet-card-top"><strong>{card.title}</strong><span>Pull out</span></span>
+            <span className="wallet-card-top"><strong>{card.title}</strong><span>{card.pinned ? '★ Pinned' : 'Pull out'}</span></span>
             <span className="wallet-card-owner">{card.owner}</span>
           </button>
         })}

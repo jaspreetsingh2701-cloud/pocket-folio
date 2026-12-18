@@ -1,6 +1,6 @@
 export type WalletId = string
 
-export type WalletFieldType = 'input' | 'textarea' | 'radio' | 'checkbox' | 'date' | 'number'
+export type WalletFieldType = 'input' | 'textarea' | 'radio' | 'checkbox' | 'date' | 'number' | 'email' | 'tel' | 'url' | 'password'
 
 export interface WalletField {
   id: string
@@ -9,6 +9,8 @@ export interface WalletField {
   type?: WalletFieldType
   options?: string[]
   sensitive?: boolean
+  expiresOn?: string
+  updatedAt?: string
   attachments?: WalletAttachment[]
 }
 
@@ -17,6 +19,7 @@ export interface WalletAttachment {
   name: string
   mimeType: string
   size: number
+  createdAt?: string
   dataUrl?: string
 }
 
@@ -27,6 +30,9 @@ export interface Wallet {
   fields: WalletField[]
   tone: string
   category?: string
+  pinned?: boolean
+  archived?: boolean
+  updatedAt?: string
   /** Legacy card-level attachments are migrated into a field on load. */
   attachments?: WalletAttachment[]
   employmentHistory?: EmploymentRecord[]

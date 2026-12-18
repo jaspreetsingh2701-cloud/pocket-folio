@@ -106,7 +106,7 @@ export function MobileProfile({ page, cards, profileName, fields, categories, on
         </> : <p>Storage usage will appear when the browser supports storage estimates.</p>}
         {storageError && <small className="storage-error" role="alert">{storageError}</small>}
       </section>
-      <section className="profile-group auto-lock-settings"><h2>Security</h2><label htmlFor="auto-lock-minutes">Lock vault after inactivity</label><select id="auto-lock-minutes" value={autoLockMinutes} onChange={(event) => onAutoLockMinutesChange(Number(event.target.value))}><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option></select><small>Your vault stays open when you briefly switch apps, then locks after this period without activity.</small></section>
+      <section className="profile-group auto-lock-settings"><h2>Security</h2><label htmlFor="auto-lock-minutes">Lock vault after inactivity</label><select id="auto-lock-minutes" value={autoLockMinutes} onChange={(event) => onAutoLockMinutesChange(Number(event.target.value))}><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={0}>Never</option></select><small>Choose Never to disable automatic locking. Use this only on a device you physically control.</small></section>
       <section className="profile-group mobile-category-settings">
         <h2>Categories</h2>
         <p>Organise your cards. Deleting a category moves its cards to Personal.</p>
