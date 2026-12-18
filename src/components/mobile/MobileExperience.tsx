@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import { Check, Search, Settings, UserRound } from 'lucide-react'
@@ -147,6 +148,14 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       lastActivityRef.current = Date.now()
       setVault(descriptor)
       setVaultSession(session)
+      // Keep the unlocked key only for this tab session so a refresh does not
+      // force another password prompt. Never persist the password or recovery key.
+      try {
+        const serializedKey = await serializeVaultSession(session)
+        globalThis.sessionStorage?.setItem(`pocket-folio-session:${descriptor.id}`, serializedKey)
+      } catch {
+        // If session storage is unavailable, normal password unlock remains available.
+      }
       setStorageReady(true)
     } catch (error) {
       session.lock()
@@ -539,6 +548,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     try {
       await persistVaultData({ wallets: cards, categories, forms: savedForms, profileName }, vault, vaultSession)
       vaultSession.lock()
+      try { globalThis.sessionStorage?.removeItem(`pocket-folio-session:${vault.id}`) } catch { /* Storage may be unavailable. */ }
       setVaultSession(null)
       setStorageReady(false)
       setCards([])
@@ -611,6 +621,12 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setProfileName(data.profileName)
     setVault(descriptor)
     setVaultSession(session)
+    try {
+      const serializedKey = await serializeVaultSession(session)
+      globalThis.sessionStorage?.setItem(`pocket-folio-session:${descriptor.id}`, serializedKey)
+    } catch {
+      // Backup restore still works; the user may need to unlock again after refresh.
+    }
     setStorageReady(true)
   }
 

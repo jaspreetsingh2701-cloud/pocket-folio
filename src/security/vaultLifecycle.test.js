@@ -7,6 +7,8 @@ import {
   recoverVaultWithNewPassword,
   unlockVault,
   unlockVaultWithRecoveryKey,
+  serializeVaultSession,
+  restoreVaultSession,
 } from './vaultLifecycle.js'
 
 test('creates a pending vault and requires recovery-key confirmation', async () => {
@@ -80,4 +82,20 @@ test('unlocks a backup descriptor with its recovery key without changing the des
     unlockVaultWithRecoveryKey(setup.vault, 'incorrect recovery key'),
     /Unable to unlock vault/,
   )
+})
+
+
+test('restores an unlocked session from a tab-scoped serialized key after refresh', async () => {
+  const setup = await createVaultSetup('master password')
+  const confirmed = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
+  const serialized = await serializeVaultSession(confirmed.session)
+  const restored = await restoreVaultSession(setup.vault, serialized)
+  const record = await encryptJson({ survives: 'refresh' }, restored.getDataKey(), {
+    vaultId: setup.vault.id,
+    recordId: 'refresh-session-test',
+  })
+  assert.deepEqual(await decryptJson(record, confirmed.session.getDataKey()), { survives: 'refresh' })
+  restored.lock()
+  assert.equal(restored.isUnlocked, false)
+  await assert.rejects(restoreVaultSession(setup.vault, 'invalid'), /Invalid session key/)
 })

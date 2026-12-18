@@ -37,3 +37,6 @@ export function recoverVaultWithNewPassword(
   newPassword: string,
 ): Promise<{ vault: VaultDescriptor; session: VaultSession }>
 export const vaultDescriptorVersion: number
+
+export function serializeVaultSession(session: VaultSession): Promise<string>
+export function restoreVaultSession(vault: VaultDescriptor, serializedKey: string): Promise<VaultSession>

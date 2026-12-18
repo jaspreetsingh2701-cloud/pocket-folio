@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Check, Copy, Eye, EyeOff, LockKeyhole } from 'lucide-react'
-import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
+import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, restoreVaultSession, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { loadVaultDescriptor } from './mobileDatabase'
 
 interface Props {
@@ -23,9 +23,23 @@ export function VaultAccess({ onUnlocked }: Props) {
 
   useEffect(() => {
     let active = true
-    loadVaultDescriptor().then((saved) => {
+    loadVaultDescriptor().then(async (saved) => {
       if (!active) return
       setVault(saved)
+      if (saved) {
+        // Restore only within this tab's browser session; sessionStorage survives refresh.
+        try {
+          const serializedKey = globalThis.sessionStorage?.getItem(`pocket-folio-session:${saved.id}`)
+          if (serializedKey) {
+            const session = await restoreVaultSession(saved, serializedKey)
+            if (!active) { session.lock(); return }
+            await onUnlocked(saved, session, false)
+            return
+          }
+        } catch {
+          try { globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`) } catch { /* Storage may be unavailable. */ }
+        }
+      }
       setStage(saved ? 'unlock' : 'create')
     }).catch(() => {
       if (active) {
