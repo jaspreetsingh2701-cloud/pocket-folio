@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
-import { Check, Download, Search, Settings, UserRound } from 'lucide-react'
+import { Check, Search, Settings, UserRound } from 'lucide-react'
 import { MobileAllCards } from './MobileAllCards'
 import { MobileCardEditor } from './MobileCardEditor'
 import { MobileEmploymentHistory } from './MobileEmploymentHistory'
@@ -618,7 +618,6 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   if (!vaultSession || !storageReady) {
     return <div className="mobile-experience vault-locked"><div className="mobile-shell">
-      {!isStandalone && <div className="vault-install-row"><button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install app</button></div>}
       <VaultAccess onUnlocked={handleVaultUnlocked} />
       {vaultError && <p className="vault-access-error" role="alert">{vaultError}</p>}
     </div></div>
@@ -635,7 +634,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
           </button>
           {profilePage
             ? <button className="mobile-all-in-one profile-close" onClick={() => setProfilePage(null)}>Close</button>
-            : <div className="mobile-header-actions"><button className="mobile-icon-nav" aria-label="Search" title="Search" onClick={openSearch}><Search size={19} /></button>{!isStandalone && <button className="mobile-install-button" onClick={() => { void handleInstall() }}><Download size={14} />Install</button>}<button className="mobile-icon-nav" aria-label="Profile" title="Profile" onClick={() => openProfile('profile')}><UserRound size={19} /></button><button className="mobile-icon-nav" aria-label="Settings" title="Settings" onClick={() => openProfile('settings')}><Settings size={19} /></button></div>}
+            : <div className="mobile-header-actions"><button className="mobile-icon-nav" aria-label="Search" title="Search" onClick={openSearch}><Search size={19} /></button><button className="mobile-icon-nav" aria-label="Profile" title="Profile" onClick={() => openProfile('profile')}><UserRound size={19} /></button><button className="mobile-icon-nav" aria-label="Settings" title="Settings" onClick={() => openProfile('settings')}><Settings size={19} /></button></div>}
         </header>
 
         {!profilePage && screen === 'Home' && expiryAlerts.length > 0 && <button className="expiry-reminder-banner" onClick={() => {
@@ -649,7 +648,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         </button>}
 
         {profilePage ? (
-          <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} />
+          <MobileProfile page={profilePage} cards={cards} profileName={profileName} fields={allFields} categories={categories} onCategoriesChange={(next) => { const removed = categories.filter((item) => !next.includes(item)); const added = next.filter((item) => !categories.includes(item)); setCategories(next); setCards((current) => current.map((wallet) => removed.length === 1 && added.length === 1 && wallet.category === removed[0] ? { ...wallet, category: added[0] } : next.includes(wallet.category ?? '') ? wallet : { ...wallet, category: 'Personal' })) }} session={vaultSession} autoLockMinutes={autoLockMinutes} onAutoLockMinutesChange={changeAutoLockMinutes} onRestore={restoreBackupIntoApp} onViewEmploymentHistory={openEmploymentHistory} onLock={lockVault} showInstallOption={!isStandalone} onInstall={handleInstall} />
         ) : screen === 'Search' ? (
           <MobileSearch cards={cards} onOpen={(wallet) => openWallet(wallet)} onClose={closeSearch} />
         ) : screen === 'WalletDetail' && selectedWallet ? (
