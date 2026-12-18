@@ -23,12 +23,12 @@ export function MobileWalletHome({ userName, selectedFields, cards, savedForms, 
 
   return (
     <main className="mobile-content mobile-home">
-      <section className="mobile-greeting mockup-home-greeting"><span>YOUR PERSONAL VAULT</span><h1>{userName}’s pocket</h1><p>Your details, kept close and ready when you need them.</p></section>
+      <section className="mobile-greeting mockup-home-greeting"><h1>{userName}’s pocket</h1><span>YOUR PERSONAL VAULT</span><p>Everything in its place.</p></section>
       <section className={`wallet-stack cards-${visibleCards.length}`} aria-label="Your wallets">
         {visibleCards.map((card) => {
           return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
             <span className="wallet-card-top"><strong>{card.title}</strong><span>{card.pinned ? '★ Pinned' : 'Pull out'}</span></span>
-            <span className="wallet-card-owner">{card.owner}</span><span className="wallet-card-hint">{card.fields.length + (card.subcards?.length ?? 0)} saved details · Tap to pull out</span>
+            <span className="wallet-card-owner">{card.category ?? "Personal"} · {card.fields.length + (card.subcards?.length ?? 0)} values</span>
           </button>
         })}
       </section>
