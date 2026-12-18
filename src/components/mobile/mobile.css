@@ -495,3 +495,40 @@
 .profile-preview-attachment-image{display:block;max-width:100%;max-height:130px;object-fit:contain;object-position:left;border:1px solid #e7e0ef;border-radius:7px;margin-top:5px;break-inside:avoid}.mobile-toast-error{max-width:calc(100% - 24px);background:#fff0f0;color:#9b2525;border:1px solid #e7b4b4}
 
 .mobile-icon-nav{width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff45;border-radius:50%;background:#ffffff12;color:#fff;cursor:pointer;transition:background .18s,border-color .18s}.mobile-icon-nav:hover,.mobile-icon-nav:focus-visible{background:#ffffff28;border-color:#ffffffa0;outline:none}.profile-page-heading{margin:0 4px 22px;color:#fff}.profile-page-heading h1{margin:8px 0 6px;font:800 30px/1.1 Manrope,sans-serif;letter-spacing:-1px}.profile-page-heading p{margin:0;color:#d0c6eb;font-size:12px;line-height:1.5}.settings-screen .profile-page-heading{margin-bottom:20px}
+
+
+/* Mobile vault usability additions */
+.mobile-icon-nav{width:34px;height:34px;border:1px solid #ffffff40;border-radius:12px;background:#ffffff12;color:inherit;display:grid;place-items:center}
+.mobile-header-actions{display:flex;align-items:center;gap:7px}
+.all-card-tools{display:flex;align-items:center;gap:4px;padding:5px 7px;background:#fff;border-radius:0 0 15px 15px;color:#39245d}
+.all-card-tools>button,.card-reorder-buttons button{width:28px;height:28px;border:0;border-radius:8px;background:#f2edfb;color:#39245d;display:grid;place-items:center}
+.card-drag-handle{width:27px;height:28px;display:grid;place-items:center;cursor:grab;touch-action:none;color:#39245d}
+.card-reorder-buttons{display:flex;gap:3px}
+.archived-cards-section{margin-top:25px}
+.archived-cards-section h2{color:white;font:700 15px Manrope,sans-serif}
+.card-restore-button{display:flex;align-items:center;gap:6px;padding:8px 12px;border:0;border-radius:12px;background:#e9e0fa;color:#2b1750;font-size:11px;font-weight:700}
+.global-search-input{height:52px;margin:15px 0;padding:0 13px;border:1px solid #d9c9f4;border-radius:16px;background:white;color:#2b1750;display:flex;align-items:center;gap:9px}
+.global-search-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#211044;font-size:14px}
+.global-search-input button{border:0;background:transparent;color:#6e5a90}
+.global-search-results{display:flex;flex-direction:column;gap:9px}
+.global-search-result{min-height:65px;padding:12px 14px;border:0;border-radius:16px;color:#211044;display:flex;align-items:center;justify-content:space-between;text-align:left}
+.global-search-result>span{display:flex;flex-direction:column;gap:5px}
+.global-search-result small{font-size:10px;opacity:.75}
+.search-empty{padding:20px 8px;color:#d8c9f1;font-size:12px;line-height:1.6}
+.field-expiry{margin:5px 4px;font-size:10px;font-weight:700}
+.field-expiry.expired{color:#9b2525}
+.field-expiry.upcoming{color:#5b32a6}
+.field-validation-error{color:#b42318;font-size:11px}
+@media(max-width:759px){.all-card-row-wrap{border-radius:16px;overflow:hidden}.all-card-row{border-radius:16px 16px 0 0}.all-card-tools{justify-content:flex-end}.card-drag-handle{margin-right:auto}}
+
+
+.expiry-reminder-banner{width:100%;margin:0 0 13px;padding:11px 14px;border:1px solid #f2d39a;border-radius:15px;background:#fff4d9;color:#593a12;display:flex;flex-direction:column;gap:4px;text-align:left}
+.expiry-reminder-banner strong{font-size:12px}
+.expiry-reminder-banner span{font-size:10px}
+
+
+.all-card-row-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.all-card-row-wrap .all-card-row{width:100%;flex:initial}
+.all-card-tools{width:100%;box-sizing:border-box}
+.card-restore-button{align-self:flex-end;margin:7px 8px 0 0}
+.backup-file-metadata{padding:10px 12px;border-radius:12px;background:#eee7fa;color:#38215f;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
