@@ -903,3 +903,97 @@
 .mobile-experience[data-theme] .vault-access{padding-top:12vh}
 @media(max-width:380px){.mobile-experience[data-theme] .wallet-stack{--card-height:6.6rem;--card-step:3.15rem;height:17.6rem}.mobile-experience[data-theme] .wallet-stack.cards-6{height:22.3rem}.mobile-experience[data-theme] .detail-card{padding:12px 10px}}
 @media print{.mobile-header,.mobile-tabbar,.detail-actions,.detail-field-tools,.picked-bar{display:none!important}.mobile-experience{display:block!important}.detail-card{box-shadow:none!important;border:0!important}}
+
+
+/* Reference-led saddle leather pocket. Scoped to the Home wallet stack only. */
+.mobile-experience[data-theme] .wallet-stack {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+.mobile-experience[data-theme] .wallet-leather-pocket-art {
+  position: absolute;
+  z-index: 8;
+  top: calc(var(--card-step) * var(--wallet-pocket-card-index, 4) - 2px);
+  left: -8px;
+  width: calc(100% + 16px);
+  height: clamp(16.5rem, 68vw, 18rem);
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 9px 10px #28170f35);
+}
+.mobile-experience[data-theme] .wallet-pocket-body {
+  fill: url(#wallet-pocket-light-leather);
+  stroke: #704326;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.mobile-experience[data-theme] .wallet-pocket-glow {
+  fill: url(#wallet-pocket-light-glow);
+}
+.mobile-experience[data-theme] .wallet-pocket-shade {
+  fill: url(#wallet-pocket-light-shade);
+}
+.mobile-experience[data-theme] .wallet-pocket-grain {
+  fill: #f7dfc4;
+  opacity: .13;
+  mix-blend-mode: soft-light;
+}
+.mobile-experience[data-theme] .wallet-pocket-lip {
+  fill: none;
+  stroke: #e8c096;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: .9;
+}
+.mobile-experience[data-theme] .wallet-pocket-inner-edge {
+  fill: none;
+  stroke: #4e2c19;
+  stroke-width: 1;
+  opacity: .24;
+}
+.mobile-experience[data-theme] .wallet-pocket-stitches {
+  fill: none;
+  stroke: #e4b785;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-dasharray: 1.5 4.1;
+  opacity: .95;
+}
+.mobile-experience[data-theme="dark"] .wallet-leather-pocket-art {
+  filter: drop-shadow(0 10px 11px #0506178c);
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-body {
+  fill: url(#wallet-pocket-dark-leather);
+  stroke: #17172f;
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-glow {
+  fill: url(#wallet-pocket-dark-glow);
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-shade {
+  fill: url(#wallet-pocket-dark-shade);
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-grain {
+  fill: #d8d0ff;
+  opacity: .1;
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-lip {
+  stroke: #8d83b7;
+  opacity: .72;
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-inner-edge {
+  stroke: #090a20;
+  opacity: .42;
+}
+.mobile-experience[data-theme="dark"] .wallet-pocket-stitches {
+  stroke: #a99bd8;
+  opacity: .62;
+}
+
+/* Keep the curved opening aligned with the last visible card at every wallet count. */
+.mobile-experience[data-theme] .wallet-stack.cards-1 { --wallet-pocket-card-index: .48; }
+.mobile-experience[data-theme] .wallet-stack.cards-2 { --wallet-pocket-card-index: 1; }
+.mobile-experience[data-theme] .wallet-stack.cards-3 { --wallet-pocket-card-index: 2; }
+.mobile-experience[data-theme] .wallet-stack.cards-4 { --wallet-pocket-card-index: 3; }
+.mobile-experience[data-theme] .wallet-stack.cards-5 { --wallet-pocket-card-index: 4; }
+.mobile-experience[data-theme] .wallet-stack.cards-6 { --wallet-pocket-card-index: 5; }
