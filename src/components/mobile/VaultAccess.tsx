@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Check, Copy, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { createVaultSetup, confirmVaultRecoveryKey, unlockVault, recoverVaultWithNewPassword, type PendingVaultSetup, type VaultDescriptor, type VaultSession } from '../../security/vaultLifecycle'
 import { loadVaultDescriptor } from './mobileDatabase'
 
@@ -74,7 +74,7 @@ export function VaultAccess({ onUnlocked }: Props) {
     <main className="vault-access">
       <div className="vault-access-brand"><span className="mobile-brand-mark"><i /><i /><i /><i /></span><strong>Pocket Folio</strong></div>
       <section className="vault-access-panel">
-        <span className="vault-access-eyebrow">PRIVATE BY DESIGN · STORED ON THIS DEVICE</span>
+        <div className="mockup-vault-emblem" aria-hidden="true"><LockKeyhole size={34} strokeWidth={1.7} /></div><span className="vault-access-eyebrow">PRIVATE BY DESIGN · STORED ON THIS DEVICE</span>
         <h1>{heading}</h1>
         {stage === 'recover' && <button type="button" className="vault-text-button vault-back-button" onClick={() => { setError(''); setRecoveryKey(''); setNewPassword(''); setStage('unlock') }}><ArrowLeft size={15} /> Back to unlock</button>}
         {stage === 'confirm-recovery' && setup ? (
