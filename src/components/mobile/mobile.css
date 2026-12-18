@@ -1067,3 +1067,5 @@
   background:#f7ead8;
   color:#4a3425;
 }
+
+.mobile-experience[data-theme="light"] .wallet-blue{background:linear-gradient(110deg,#28669a,#164b7b)}
