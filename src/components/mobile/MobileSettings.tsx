@@ -1,7 +1,9 @@
+import { StoragePanel, type StorageProps } from './StoragePanel'
+import { ResetApp } from './ResetApp'
 import { ExportDetails } from './ExportDetails'
 import { useOfflineStatus } from '../../offlineApp'
 import { WalletPicker } from './WalletPicker'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
 import { PageHeader } from './WalletUI'
@@ -29,14 +31,13 @@ import {
   Download,
   Plus,
   Pencil,
-  RefreshCw,
   ShieldCheck,
   Trash2,
   KeyRound,
   Timer,
   ChevronRight,
 } from 'lucide-react'
-import type { WalletField, Wallet } from './mobileData'
+import type { Wallet } from './mobileData'
 
 interface Props {
   onBack: () => void
@@ -49,7 +50,8 @@ interface Props {
   profileName: string
   onBin: () => void
   cards: Wallet[]
-  fields: WalletField[]
+  storage: StorageProps
+  onErase: (password: string) => Promise<void>
   categories: string[]
   onCategoriesChange: (categories: string[]) => void
   session: VaultSession
@@ -96,7 +98,8 @@ export function MobileSettings({
   onProfiles,
   profileName,
   cards,
-  fields,
+  storage,
+  onErase,
   categories,
   onCategoriesChange,
   session,
@@ -111,66 +114,6 @@ export function MobileSettings({
 }: Props) {
   const offlineStatus = useOfflineStatus()
   const [newCategory, setNewCategory] = useState('')
-  const [storageEstimate, setStorageEstimate] = useState<{
-    usage: number
-    quota: number
-    persisted: boolean | null
-  } | null>(null)
-  const [storageError, setStorageError] = useState('')
-  const [storageBusy, setStorageBusy] = useState(false)
-  const attachmentBytes = fields.reduce(
-    (total, field) => total + (field.attachments ?? []).reduce((sum, file) => sum + file.size, 0),
-    0,
-  )
-  const refreshStorage = useCallback(async () => {
-    try {
-      if (!navigator.storage?.estimate) {
-        await Promise.resolve()
-        setStorageError('Storage estimates are unavailable in this browser.')
-        return
-      }
-      const estimate = await navigator.storage.estimate()
-      const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : null
-      setStorageEstimate({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0, persisted })
-      setStorageError('')
-    } catch (error) {
-      setStorageError(
-        error instanceof Error ? error.message : 'Could not read browser storage usage.',
-      )
-    }
-  }, [])
-  const handleRefreshStorage = async () => {
-    setStorageBusy(true)
-    await refreshStorage()
-    setStorageBusy(false)
-  }
-  const requestPersistentStorage = async () => {
-    if (!navigator.storage?.persist) {
-      setStorageError('This browser does not support persistent storage requests.')
-      return
-    }
-    setStorageBusy(true)
-    try {
-      await navigator.storage.persist()
-      await refreshStorage()
-    } catch {
-      setStorageError('Could not request persistent storage.')
-    } finally {
-      setStorageBusy(false)
-    }
-  }
-  useEffect(() => {
-    void Promise.resolve().then(() => refreshStorage())
-  }, [refreshStorage])
-  const formatBytes = (bytes: number) =>
-    bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(0)} KB`
-      : bytes < 1024 * 1024 * 1024
-        ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-        : `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
-  const storagePercent = storageEstimate?.quota
-    ? Math.min(100, (storageEstimate.usage / storageEstimate.quota) * 100)
-    : 0
   const addCategory = () => {
     const name = newCategory.trim().slice(0, 40)
     if (!name || categories.some((item) => item.toLowerCase() === name.toLowerCase())) return
@@ -450,82 +393,21 @@ export function MobileSettings({
             session={session}
             onRestored={onRestore}
           />
+          <ResetApp
+            onErase={onErase}
+            onResetAppearance={() => {
+              updatePreferences({
+                layout: 'cards',
+                leather: 'Cognac',
+                largeText: false,
+                reduceMotion: false,
+              })
+              onThemeChange('light')
+            }}
+          />
         </>
       )}
-      {page === 'Storage' && (
-        <div className="settings-extra">
-          <section className="profile-group storage-settings">
-            <div className="storage-settings-heading">
-              <Database size={18} />
-              <h2>Device storage</h2>
-              <button
-                type="button"
-                onClick={() => void handleRefreshStorage()}
-                disabled={storageBusy}
-                aria-label="Refresh storage usage"
-              >
-                <RefreshCw size={14} />
-              </button>
-            </div>
-            {storageEstimate ? (
-              <>
-                <div className="storage-usage-values">
-                  <strong>{formatBytes(storageEstimate.usage)} used</strong>
-                  <span>
-                    {storageEstimate.quota
-                      ? `${formatBytes(Math.max(0, storageEstimate.quota - storageEstimate.usage))} available`
-                      : 'Available space unknown'}
-                  </span>
-                </div>
-                {storageEstimate.quota > 0 && (
-                  <small>Estimated browser quota: {formatBytes(storageEstimate.quota)}</small>
-                )}
-                <div
-                  className="storage-meter-track"
-                  role="progressbar"
-                  aria-label="Browser storage used"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(storagePercent)}
-                >
-                  <span style={{ width: `${storagePercent}%` }} />
-                </div>
-                <small>
-                  {storagePercent.toFixed(1)}% of estimated browser storage used. This includes
-                  Pocket Folio, its offline cache and other data stored for this website.
-                </small>
-                <div className="storage-usage-breakdown">
-                  <span>Attachments in this profile</span>
-                  <strong>{formatBytes(attachmentBytes)}</strong>
-                </div>
-                <div className="storage-persistence-status">
-                  <ShieldCheck size={14} />
-                  {storageEstimate.persisted
-                    ? 'Persistent storage is enabled'
-                    : 'Browser may evict site data under storage pressure'}
-                </div>
-                {!storageEstimate.persisted && (
-                  <button
-                    className="profile-secondary"
-                    type="button"
-                    onClick={() => void requestPersistentStorage()}
-                    disabled={storageBusy}
-                  >
-                    Request persistent storage
-                  </button>
-                )}
-              </>
-            ) : (
-              <p>Storage usage will appear when the browser supports storage estimates.</p>
-            )}
-            {storageError && (
-              <small className="storage-error" role="alert">
-                {storageError}
-              </small>
-            )}
-          </section>
-        </div>
-      )}
+      {page === 'Storage' && <StoragePanel {...storage} />}
       {page === 'Categories' && (
         <div className="settings-extra">
           <section className="profile-group mobile-category-settings">

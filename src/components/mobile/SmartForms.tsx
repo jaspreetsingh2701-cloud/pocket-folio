@@ -1,3 +1,4 @@
+import { AttachmentViewer } from './AttachmentViewer'
 import { useState } from 'react'
 import {
   Share2,
@@ -61,6 +62,7 @@ export function SmartForms({
 }: Props) {
   const [id, setId] = useState(initialId)
   const form = forms.find((item) => item.id === id)
+  const [preview, setPreview] = useState<number | null>(null)
   const [editing, setEditing] = useState<WalletField | null>(null)
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -183,16 +185,32 @@ export function SmartForms({
         </button>
       </div>
       {editing && (
-        <WalletSheet title={editing.label} onClose={() => setEditing(null)}>
+        <WalletSheet
+          title={editing.label}
+          onClose={() => {
+            setEditing(null)
+            setPreview(null)
+          }}
+        >
           {ready(editing) ? (
             <>
               <p>{displayValue(editing)}</p>
-              {editing.attachments?.map((file) => (
-                <a className="text-action" key={file.id} download={file.name} href={file.dataUrl}>
+              {!!editing.attachments?.length && (
+                <button className="text-action" onClick={() => setPreview(0)}>
                   <Paperclip size={17} />
-                  {file.name}
-                </a>
-              ))}
+                  View attachments ({editing.attachments.length})
+                </button>
+              )}
+              {preview !== null && editing.attachments?.[preview] && (
+                <AttachmentViewer
+                  key={editing.attachments[preview].id}
+                  file={editing.attachments[preview]}
+                  index={preview}
+                  count={editing.attachments.length}
+                  onNavigate={setPreview}
+                  onClose={() => setPreview(null)}
+                />
+              )}
             </>
           ) : (
             <form

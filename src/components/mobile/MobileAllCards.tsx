@@ -1,4 +1,5 @@
-import { useState, type TouchEvent } from 'react'
+import { ReorderCards } from './ReorderCards'
+import { useState } from 'react'
 import {
   Archive,
   ArrowDown,
@@ -18,6 +19,7 @@ import { CardLink, PageHeader, CardBadge, IconButton } from './WalletUI'
 import { WalletSheet } from './WalletSheet'
 import { activeCards, pinLimit } from './walletDisplay'
 interface Props {
+  haptics: boolean
   compact: boolean
   onDelete: (card: Wallet) => void
   onBack: () => void
@@ -32,6 +34,7 @@ interface Props {
 }
 
 export function MobileAllCards({
+  haptics,
   compact,
   onDelete,
   onBack,
@@ -44,7 +47,7 @@ export function MobileAllCards({
   onArchive,
   onRestore,
 }: Props) {
-  const [draggedId, setDraggedId] = useState<string | null>(null)
+  const [reordering, setReordering] = useState(false)
   const active = activeCards(cards)
   const pins = active.filter((card) => card.pinned)
   const [options, setOptions] = useState<Wallet | null>(null)
@@ -60,24 +63,6 @@ export function MobileAllCards({
   }
   const archived = cards.filter((card) => card.archived)
 
-  const reorder = (targetId: string) => {
-    if (!draggedId || draggedId === targetId) {
-      setDraggedId(null)
-      return
-    }
-    const next = [...active]
-    const from = next.findIndex((card) => card.id === draggedId)
-    const to = next.findIndex((card) => card.id === targetId)
-    if (from < 0 || to < 0 || !!next[from].pinned !== !!next[to].pinned) {
-      setDraggedId(null)
-      return
-    }
-    const [moved] = next.splice(from, 1)
-    next.splice(to, 0, moved)
-    onReorder([...next, ...archived])
-    setDraggedId(null)
-  }
-
   const moveByKeyboard = (cardId: string, direction: -1 | 1) => {
     const next = [...active]
     const from = next.findIndex((card) => card.id === cardId)
@@ -88,20 +73,18 @@ export function MobileAllCards({
     onReorder([...next, ...archived])
   }
 
-  const finishTouchDrag = (event: TouchEvent<HTMLSpanElement>) => {
-    const touch = event.changedTouches[0]
-    if (!touch) {
-      setDraggedId(null)
-      return
-    }
-    const target = document
-      .elementFromPoint(touch.clientX, touch.clientY)
-      ?.closest<HTMLElement>('[data-card-id]')
-    const targetId = target?.dataset.cardId
-    if (targetId) reorder(targetId)
-    else setDraggedId(null)
-  }
-
+  if (reordering)
+    return (
+      <ReorderCards
+        cards={active}
+        haptics={haptics}
+        onBack={() => setReordering(false)}
+        onDone={(next) => {
+          onReorder([...next, ...archived])
+          setReordering(false)
+        }}
+      />
+    )
   return (
     <main className="mobile-content">
       <PageHeader
@@ -115,7 +98,14 @@ export function MobileAllCards({
         }
       />
       <div className="tw:flex tw:items-center tw:justify-between tw:mb-3">
-        <small>{active.length} cards</small>
+        <button
+          className="soft-button"
+          disabled={active.length < 2}
+          onClick={() => setReordering(true)}
+        >
+          <GripVertical size={16} />
+          Reorder
+        </button>
         <button className="soft-button" onClick={() => setShowPins(true)}>
           <Pin size={16} />
           {pins.length} of {pinLimit} pinned
@@ -123,26 +113,11 @@ export function MobileAllCards({
       </div>
       <div className={compact ? 'wallet-panel manage-list' : ''}>
         {active.map((card) => (
-          <div
-            key={card.id}
-            className={compact ? 'manage-row' : ''}
-            data-card-id={card.id}
-            draggable
-            onDragStart={() => setDraggedId(card.id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => reorder(card.id)}
-            onDragEnd={() => setDraggedId(null)}
-          >
+          <div key={card.id} className={compact ? 'manage-row' : ''} data-card-id={card.id}>
             <CardLink card={card} compact={compact} manage onOpen={() => onOpen(card)} />
             <div className={compact ? 'inline-actions' : 'card-actions'}>
               {!compact && (
-                <button
-                  className="card-drag-handle"
-                  onClick={() => setOptions(card)}
-                  onTouchStart={() => setDraggedId(card.id)}
-                  onTouchEnd={finishTouchDrag}
-                  onTouchCancel={() => setDraggedId(null)}
-                >
+                <button className="card-drag-handle" onClick={() => setReordering(true)}>
                   <GripVertical size={17} />
                   Move
                 </button>

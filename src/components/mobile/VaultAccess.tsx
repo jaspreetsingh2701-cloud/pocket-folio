@@ -143,8 +143,10 @@ export function VaultAccess({ onUnlocked }: Props) {
 
   if (stage === 'loading')
     return (
-      <main className="vault-access">
-        <p>Opening your local vault…</p>
+      <main className="launch-status">
+        <img className="launch-logo" src="/pocket-folio-icon.svg" alt="" />
+        <strong>Pocket Folio</strong>
+        <small role="status">Opening your vault…</small>
       </main>
     )
 

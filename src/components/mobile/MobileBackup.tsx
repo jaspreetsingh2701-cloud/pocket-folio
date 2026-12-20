@@ -1,3 +1,4 @@
+import { storageIssue } from './storagePolicy'
 import type { Wallet } from './mobileData'
 import { readLastBackup, readBackupSize, recordBackup, updatedCardsSince } from './backupReminder'
 import { useState, type ChangeEvent } from 'react'
@@ -179,7 +180,11 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
         importedSession = undefined
         return
       }
-      const restoredVault = await restoreEncryptedBackup(serialized, importedSession)
+      const restoredVault = await restoreEncryptedBackup(
+        serialized,
+        importedSession,
+        session.vaultId,
+      )
       restoreCommitted = true
       await onRestored(restoredVault, importedSession)
       setSerialized('')
@@ -189,8 +194,15 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
       setPassword('')
       setRecoveryKey('')
       setMessage('Encrypted backup imported successfully.')
-    } catch {
+    } catch (error) {
       importedSession?.lock()
+      const issue = storageIssue(error)
+      if (issue) {
+        setError(
+          issue + '. The backup was not imported. Free space in Settings → Storage and try again.',
+        )
+        return
+      }
       setError(
         restoreCommitted
           ? 'The backup was restored, but the screen could not refresh. Reopen the app to load it.'

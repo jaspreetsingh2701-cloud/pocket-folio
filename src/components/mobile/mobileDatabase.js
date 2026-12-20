@@ -1,3 +1,4 @@
+import { checkStorageGrowth } from './storagePolicy.js'
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
@@ -46,7 +47,7 @@ function requestResult(request) {
 function transactionDone(transaction) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB transaction failed'))
+    transaction.onerror = (event) => reject(event.target.error ?? transaction.error ?? new Error('IndexedDB transaction failed'))
     transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'))
   })
 }
@@ -267,6 +268,7 @@ export async function saveVaultDescriptor(vault, session) {
   const database = await openDatabase()
   try {
     const transaction = database.transaction(STORES.vaults, 'readwrite')
+    await requireActiveVault(transaction, session.vaultId)
     transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
     await transactionDone(transaction)
   } finally {
@@ -301,7 +303,28 @@ function collectAttachmentEntries(wallets) {
   return entries
 }
 
-export async function saveEncryptedAppData(data, session) {
+// Check in the same transaction as the write. A tab left open through a reset
+// must never recreate the previous vault or overwrite its replacement.
+async function requireActiveVault(transaction, expectedId) {
+  const active = await requestResult(transaction.objectStore(STORES.vaults).get('active'))
+  if (active?.descriptor.id !== expectedId) throw new Error('The active vault changed. Reopen Pocket Folio.')
+}
+
+export async function eraseVault(session) {
+  assertUnlockedSession(session)
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(Object.values(STORES), 'readwrite')
+    await requireActiveVault(transaction, session.vaultId)
+    for (const name of Object.values(STORES)) transaction.objectStore(name).clear()
+    await transactionDone(transaction)
+    session.lock()
+  } finally {
+    database.close()
+  }
+}
+
+export async function saveEncryptedAppData(data, session, newVault) {
   const dataKey = assertUnlockedSession(session)
   const jsonRecords = await buildEncryptedRecords(data, session, dataKey)
   const database = await openDatabase()
@@ -319,7 +342,12 @@ export async function saveEncryptedAppData(data, session) {
       return encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, { vaultId: session.vaultId, recordId })
     }))
     const records = [...jsonRecords, ...attachmentRecords]
-    const writeTransaction = database.transaction(STORES.encryptedRecords, 'readwrite')
+    await checkStorageGrowth(existing, records)
+    assertUnlockedSession(session)
+    if (newVault && (newVault.id !== session.vaultId || newVault.version !== 1)) throw new Error('Invalid vault descriptor')
+    const writeTransaction = database.transaction([STORES.encryptedRecords, STORES.vaults], 'readwrite')
+    await requireActiveVault(writeTransaction, newVault ? undefined : session.vaultId)
+    if (newVault) writeTransaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: newVault })
     const store = writeTransaction.objectStore(STORES.encryptedRecords)
     store.clear()
     records.forEach((record) => store.put(record))
@@ -567,7 +595,7 @@ export function parseEncryptedBackup(serialized) {
  * from its own descriptor. All crypto and validation completes before the
  * read-write transaction begins; descriptor and records then commit together.
  */
-export async function restoreEncryptedBackup(serialized, session) {
+export async function restoreEncryptedBackup(serialized, session, currentVaultId) {
   const archive = parseEncryptedBackup(serialized)
   assertUnlockedSession(session)
   if (archive.vault.id !== session.vaultId) {
@@ -576,7 +604,11 @@ export async function restoreEncryptedBackup(serialized, session) {
   await validateBackupRecords(archive.records, session)
   const database = await openDatabase()
   try {
+    const read = database.transaction(STORES.encryptedRecords, 'readonly')
+    const existing = await requestResult(read.objectStore(STORES.encryptedRecords).getAll())
+    await checkStorageGrowth(existing, archive.records)
     const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readwrite')
+    if (currentVaultId) await requireActiveVault(transaction, currentVaultId)
     transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: archive.vault })
     const recordStore = transaction.objectStore(STORES.encryptedRecords)
     recordStore.clear()

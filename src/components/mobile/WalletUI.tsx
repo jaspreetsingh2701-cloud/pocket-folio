@@ -68,8 +68,10 @@ export function CardBadge({ card }: { card: Wallet }) {
 export function WalletCard({
   card,
   variant = 'full',
+  accessory,
 }: {
   card: Wallet
+  accessory?: ReactNode
   variant?: 'full' | 'stack'
 }) {
   return (
@@ -84,14 +86,20 @@ export function WalletCard({
         </span>
       )}
       {variant === 'full' && (
-        <span className="card-shield">
-          <CardIcon card={card} />
-        </span>
+        <span className="card-shield">{accessory || <CardIcon card={card} />}</span>
       )}
     </span>
   )
 }
-export function CardHeading({ card, compact }: { card: Wallet; compact: boolean }) {
+export function CardHeading({
+  card,
+  compact,
+  accessory,
+}: {
+  card: Wallet
+  compact: boolean
+  accessory?: ReactNode
+}) {
   return compact ? (
     <div className="summary-heading tw:flex tw:items-center tw:gap-3">
       <CardBadge card={card} />
@@ -99,9 +107,10 @@ export function CardHeading({ card, compact }: { card: Wallet; compact: boolean 
         <h1>{card.title}</h1>
         <small>{cardSummary(card)}</small>
       </div>
+      {accessory}
     </div>
   ) : (
-    <WalletCard card={card} />
+    <WalletCard card={card} accessory={accessory} />
   )
 }
 export function CardLink({

@@ -347,41 +347,42 @@
   font-weight: 600;
   white-space: pre-wrap;
 }
-.field-attachments,
-.field-management {
-  padding-bottom: 10px;
-}
-
-.field-attachments ul {
-  list-style: none;
-  background: var(--soft);
-  border-radius: 11px;
-  padding: 0 10px;
-}
-.field-attachments li,
-.field-attachments button,
-.field-attachments a {
-  display: flex;
+.mobile-shell .file-count {
+  display: inline-flex;
+  gap: 4px;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  color: var(--accent);
-  font-size: 14px;
-}
-.field-attachments li + li {
-  border-top: 1px solid var(--line);
-}
-.field-attachments .file-name {
-  flex: 1;
-  min-width: 0;
-  color: var(--ink);
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 16px;
   font-weight: 600;
-  text-align: left;
+  font-size: 13px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.mobile-shell .card-shield .file-count {
+  background: #15130f44;
+  color: white;
+  border: 1px solid #ffffff66;
+}
+.mobile-shell .wallet-sheet:has(.attachment-preview) {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top);
+}
+.wallet-sheet h2 {
   overflow-wrap: anywhere;
 }
-.field-attachments li button:last-child {
-  justify-content: center;
-  width: 36px;
+.preview-viewport {
+  height: 60dvh;
+  overflow: auto;
+  background: var(--soft);
+  border-radius: 14px;
+  align-content: safe center;
+}
+.preview-viewport img {
+  width: 100%;
+  display: block;
 }
 .profile-field {
   min-height: 44px;
@@ -770,7 +771,7 @@
   .profile-preview-actions,
   .detail-action,
   .selection-bar,
-  .field-attachments {
+  .wallet-sheet {
     display: none !important;
   }
   .mobile-shell,

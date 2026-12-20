@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { MobileAppData } from './mobileDatabase'
-import type { FormTemplate, Wallet } from './mobileData'
+import type { FormTemplate, Wallet, WalletAttachment } from './mobileData'
 import { createCard, type CardTemplate } from './cardTemplates'
 import { initialSets } from './walletSets'
 import { makeId } from './walletRecords'
@@ -64,7 +64,25 @@ export function usePockets() {
   function switchProfile(next: Pocket) {
     if (next.id !== id) select(next, [active, ...others.filter((item) => item.id !== next.id)])
   }
+  function removeAttachment(target: WalletAttachment) {
+    function remove(card: Wallet): Wallet {
+      return {
+        ...card,
+        fields: card.fields.map((field) =>
+          field.attachments?.includes(target)
+            ? { ...field, attachments: field.attachments.filter((file) => file !== target) }
+            : field,
+        ),
+        subcards: card.subcards?.map(remove),
+      }
+    }
+    setCards((current) => current.map(remove))
+    setOthers((current) =>
+      current.map((pocket) => ({ ...pocket, wallets: pocket.wallets.map(remove) })),
+    )
+  }
   return {
+    removeAttachment,
     active,
     others,
     data,

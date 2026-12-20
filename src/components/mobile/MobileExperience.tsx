@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { SaveWarning } from './SaveWarning'
+import { storageIssue } from './storagePolicy'
+import { resetVault, subscribeToReset } from './resetVault'
 import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
@@ -74,15 +77,11 @@ function getLocalStorage(): Storage | undefined {
 }
 
 async function readAttachment(file: File): Promise<WalletAttachment> {
-  if (
-    !file.size ||
-    file.size > 20 * 1024 * 1024 ||
-    !(
-      file.type === 'application/pdf' ||
-      (file.type.startsWith('image/') && file.type !== 'image/svg+xml')
-    )
-  )
-    throw Error('Unsupported file')
+  if (!file.size) throw Error('This file is empty.')
+  if (file.size > 20 * 1024 * 1024) throw Error('Each file must be 20 MB or smaller.')
+  const image = file.type.startsWith('image/') && file.type !== 'image/svg+xml'
+  if (!image && file.type !== 'application/pdf')
+    throw Error('Choose a PDF or supported image (excluding SVG).')
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () =>
@@ -112,6 +111,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     active,
     others,
     data: vaultData,
+    removeAttachment,
     loadProfiles,
     createProfile,
     switchProfile,
@@ -125,6 +125,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [storageReady, setStorageReady] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
   const [vaultSession, setVaultSession] = useState<VaultSession | null>(null)
+  const [retry, setRetry] = useState(0)
+  const [saveError, setSaveError] = useState('')
+  useEffect(() => subscribeToReset(), [])
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
   const cards = useMemo(() => allCards.filter((card) => !card.deletedAt), [allCards])
@@ -178,8 +181,8 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       const operation = persistQueueRef.current
         .catch(() => undefined)
         .then(async () => {
+          if (session.vaultId !== descriptor.id) throw Error('Vault changed')
           await saveEncryptedAppData(data, session)
-          await saveVaultDescriptor(descriptor, session)
         })
       persistQueueRef.current = operation
       return operation
@@ -227,8 +230,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         let data: MobileAppData
         if (isNewVault) {
           data = await loadAppData({ storage: getLocalStorage(), defaultWallets: [] })
-          await saveEncryptedAppData(data, session)
-          await saveVaultDescriptor(descriptor, session)
+          await saveEncryptedAppData(data, session, descriptor)
           await clearLegacyAppData(getLocalStorage())
         } else {
           data = await loadEncryptedAppData(session)
@@ -252,7 +254,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       } catch (error) {
         session.lock()
         console.error('Pocket Folio could not unlock encrypted local data.', error)
-        setVaultError('The vault could not be opened. Your existing data has not been removed.')
+        setVaultError(
+          storageIssue(error) ??
+            'The vault could not be opened. Your existing data has not been removed.',
+        )
         setStorageReady(false)
         return false
       }
@@ -262,18 +267,24 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   useEffect(() => {
     if (!storageReady || !vaultSession || !vault) return
+    let current = true
     persistVaultData(vaultData, vault, vaultSession)
-      .then(() => setVaultError(''))
-      .catch((error: unknown) => {
-        console.error('Pocket Folio could not persist encrypted data.', error)
-        const quotaExceeded = error instanceof DOMException && error.name === 'QuotaExceededError'
-        setVaultError(
-          quotaExceeded
-            ? 'Device storage is full. Remove an attachment or free up device storage before making more changes.'
-            : 'Changes could not be saved securely. Please keep the app open and try again.',
-        )
+      .then(() => {
+        if (current) {
+          setSaveError('')
+          setVaultError('')
+        }
       })
-  }, [vaultData, storageReady, vault, vaultSession, persistVaultData])
+      .catch((error: unknown) => {
+        if (!current) return
+        console.error('Pocket Folio could not persist encrypted data.', error)
+        setSaveError(storageIssue(error) ?? 'Unable to save securely')
+        setNotice('')
+      })
+    return () => {
+      current = false
+    }
+  }, [vaultData, storageReady, vault, vaultSession, persistVaultData, retry])
 
   const changeAutoLockMinutes = (minutes: number) => {
     if (![0, 5, 10, 15, 30].includes(minutes)) return
@@ -462,6 +473,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       ),
     )
     notify(card.title + ' archived', card.id)
+    if (screen === 'WalletDetail') goHome()
   }
 
   const restoreCard = (card: Wallet) => {
@@ -580,120 +592,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     }
     setCards((current) => current.map(update))
   }
-  const addAttachment = async (field: WalletField, file: File) => {
-    if (!selectedWalletId || !selectedWallet) return
-    const isSupportedType =
-      file.type === 'application/pdf' ||
-      (file.type.startsWith('image/') && file.type !== 'image/svg+xml')
-    if (file.size > 20 * 1024 * 1024) {
-      notify('Each file must be 20 MB or smaller')
-      return
-    }
-    if (!isSupportedType) {
-      notify('Choose a PDF or supported image file')
-      return
-    }
-    try {
-      try {
-        if (navigator.storage?.estimate) {
-          const estimate = await navigator.storage.estimate()
-          const available = (estimate.quota ?? 0) - (estimate.usage ?? 0)
-          if (estimate.quota && available < file.size * 1.4) {
-            notify(
-              'There may not be enough device storage for this file. Free up space or choose a smaller file.',
-            )
-            return
-          }
-        }
-      } catch {
-        // Quota estimates are advisory; IndexedDB remains the final authority.
-      }
-      const attachment = await readAttachment(file)
-      setCards((current) =>
-        current.map((wallet) => {
-          if (wallet.id !== selectedWalletId) return wallet
-          if (selectedSubcardId)
-            return {
-              ...wallet,
-              updatedAt: new Date().toISOString(),
-              subcards: (wallet.subcards ?? []).map((child) =>
-                child.id !== selectedSubcardId
-                  ? child
-                  : {
-                      ...child,
-                      updatedAt: new Date().toISOString(),
-                      fields: child.fields.map((item) =>
-                        item.id === field.id
-                          ? { ...item, attachments: [...(item.attachments ?? []), attachment] }
-                          : item,
-                      ),
-                    },
-              ),
-            }
-          return {
-            ...wallet,
-            updatedAt: new Date().toISOString(),
-            fields: wallet.fields.map((item) =>
-              item.id === field.id
-                ? { ...item, attachments: [...(item.attachments ?? []), attachment] }
-                : item,
-            ),
-          }
-        }),
-      )
-      notify('File added. Encrypting and saving to your vault…')
-    } catch {
-      notify('Could not read this file. Please try another one.')
-    }
-  }
-
-  const deleteAttachment = (field: WalletField, attachment: WalletAttachment) => {
-    if (
-      !selectedWalletId ||
-      !window.confirm(`Delete “${attachment.name}” attached to “${field.label}”?`)
-    )
-      return
-    setCards((current) =>
-      current.map((wallet) => {
-        if (wallet.id !== selectedWalletId) return wallet
-        if (selectedSubcardId)
-          return {
-            ...wallet,
-            updatedAt: new Date().toISOString(),
-            subcards: (wallet.subcards ?? []).map((child) =>
-              child.id !== selectedSubcardId
-                ? child
-                : {
-                    ...child,
-                    updatedAt: new Date().toISOString(),
-                    fields: child.fields.map((item) =>
-                      item.id === field.id
-                        ? {
-                            ...item,
-                            attachments: (item.attachments ?? []).filter(
-                              (file) => file.id !== attachment.id,
-                            ),
-                          }
-                        : item,
-                    ),
-                  },
-            ),
-          }
-        return {
-          ...wallet,
-          updatedAt: new Date().toISOString(),
-          fields: wallet.fields.map((item) =>
-            item.id === field.id
-              ? {
-                  ...item,
-                  attachments: (item.attachments ?? []).filter((file) => file.id !== attachment.id),
-                }
-              : item,
-          ),
-        }
-      }),
-    )
-    notify('Attachment deleted')
+  const deleteAttachment = (field: WalletField, file: WalletAttachment) => {
+    if (window.confirm('Delete “' + file.name + '” attached to “' + field.label + '”?'))
+      removeAttachment(file)
   }
 
   const deleteField = (field: WalletField) => {
@@ -871,6 +772,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         /* Storage may be unavailable. */
       }
       setVaultSession(null)
+      setSaveError('')
       setQuery('')
       setCategory('All')
       setReviewing(false)
@@ -1015,7 +917,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     'data-text': preferences.largeText ? 'large' : 'normal',
     style: palette,
   }
-  if (!vaultSession || !storageReady) {
+  if (!vaultSession || !vault || !storageReady) {
     return (
       <div className="mobile-experience vault-locked" {...appearance}>
         <div className="mobile-shell">
@@ -1045,6 +947,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setFromProfile(false)
     setSettingsOrigin(false)
     goHome()
+  }
+  const storage = {
+    data: vaultData,
+    onRemove: removeAttachment,
   }
   const renderScreen = () => {
     if (!profileName || screen === 'AddProfile')
@@ -1117,7 +1023,16 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             setProfilePage(null)
             setScreen('Bin')
           }}
-          fields={allFields}
+          storage={storage}
+          onErase={async (password) => {
+            if (lockInProgressRef.current) throw new Error('Please wait for the vault to lock.')
+            lockInProgressRef.current = true
+            try {
+              await resetVault(vaultSession, password, persistQueueRef.current)
+            } finally {
+              lockInProgressRef.current = false
+            }
+          }}
           categories={categories}
           onCategoriesChange={(next) => {
             const removed = categories.filter((item) => !next.includes(item))
@@ -1203,6 +1118,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
           onCopy={() => setReviewing(true)}
           onClear={clearPickedFields}
           onEditCard={() => openCardEditor(selectedWallet)}
+          onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
+          onDuplicate={() => duplicateCard(selectedWallet)}
+          onArchive={() => archiveCard(selectedWallet)}
           onEditField={openFieldEditor}
           onMoveField={moveField}
           onAddField={() => openFieldEditor()}
@@ -1212,7 +1130,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             !selectedSubcardId && !['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)
           }
           canDeleteFields={selectedWalletId !== 'work'}
-          onAddAttachment={addAttachment}
+          onAddAttachment={(field, file) => saveAnswer(selectedWallet, field, file)}
           onDeleteAttachment={deleteAttachment}
           onViewEmploymentHistory={openEmploymentHistory}
           isSubcard={Boolean(selectedSubcardId)}
@@ -1260,6 +1178,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     if (screen === 'AllCards')
       return (
         <MobileAllCards
+          haptics={preferences.haptics}
           compact={compact}
           onDelete={(card) => setCardAction({ type: 'remove', card })}
           onBack={goHome}
@@ -1426,7 +1345,14 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             />
           )}
 
-          {notice && (
+          {saveError && (
+            <SaveWarning
+              issue={saveError}
+              storage={storage}
+              onRetry={() => setRetry((value) => value + 1)}
+            />
+          )}
+          {notice && !saveError && (
             <div className="mobile-toast" role="status">
               <Check size={16} />
               {notice}

@@ -254,6 +254,47 @@ body:has(.wallet-sheet[open]) {
     transform: none;
   }
 }
+.sort-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  background: var(--paper, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 8px;
+  padding: 6px 8px 6px 0;
+}
+.sort-row.lifted {
+  box-shadow: 0 12px 24px #25160642;
+  border-color: var(--accent);
+  padding-left: 12px;
+  background: var(--soft);
+  transform: rotate(-1deg);
+}
+.sort-grip {
+  touch-action: none;
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  color: var(--accent);
+}
+.mobile-shell input.quota-slider {
+  display: block;
+  width: 100%;
+  height: 38px;
+  accent-color: var(--accent);
+  padding: 0;
+  appearance: auto;
+}
+.mobile-shell .wallet-sheet:has(.save-warning) {
+  inset: max(8px, env(safe-area-inset-top)) 0 auto;
+  width: min(94vw, 470px);
+  border: 1px solid var(--error);
+  border-radius: 16px;
+}
 .mobile-shell .summary-heading {
   padding: 6px 0 14px;
   border-bottom: 1px solid var(--line);

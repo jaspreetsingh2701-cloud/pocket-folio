@@ -1,3 +1,5 @@
+import { FieldValue } from './FieldValue'
+import { validateValue } from './validateValue'
 import { WalletPicker } from './WalletPicker'
 import { useState } from 'react'
 import { PageHeader } from './WalletUI'
@@ -46,7 +48,7 @@ export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
     .filter(Boolean)
   return (
     <main className="mobile-content field-editor-screen">
-      <PageHeader title={field ? 'Edit detail' : 'Add detail'} onBack={onCancel} />
+      <PageHeader title={field ? 'Field settings' : 'Add detail'} onBack={onCancel} />
       <label className="form-label">
         Field label
         <input
@@ -90,45 +92,13 @@ export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
           />
         </label>
       )}
-      {type === 'checkbox' ? (
-        <label className="form-label field-value-input">
-          <span>Value</span>
-          <input
-            type="checkbox"
-            checked={value === 'true'}
-            onChange={(event) => setValue(String(event.target.checked))}
-          />
-        </label>
-      ) : type === 'radio' ? (
-        <WalletPicker
-          label="Value"
-          value={value}
-          options={[
-            { value: '', label: 'Choose an option' },
-            ...Array.from(new Set(options), (option) => ({ value: option, label: option })),
-          ]}
-          onChange={setValue}
-        />
-      ) : (
-        <label className="form-label field-value-input">
-          Value
-          {type === 'textarea' ? (
-            <textarea
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="Enter details"
-              rows={3}
-            />
-          ) : (
-            <input
-              type={type === 'input' ? (sensitive ? 'password' : 'text') : type}
-              autoComplete="off"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-            />
-          )}
-        </label>
-      )}
+      <FieldValue
+        value={value}
+        type={type}
+        options={options}
+        setValue={setValue}
+        sensitive={sensitive}
+      />
       <label className="form-label">
         Expiry / renewal date (optional)
         <input
@@ -158,28 +128,9 @@ export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
             setValidationError('Enter a field label.')
             return
           }
-          if (type === 'radio' && options.length === 0) {
-            setValidationError('Add at least one option.')
-            return
-          }
-          if (type === 'radio' && value && !options.includes(value)) {
-            setValidationError('Choose a value from the current options.')
-            return
-          }
-          if (type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-            setValidationError('Enter a valid email address.')
-            return
-          }
-          if (type === 'url' && value) {
-            try {
-              new URL(value)
-            } catch {
-              setValidationError('Enter a valid URL including https://.')
-              return
-            }
-          }
-          if (type === 'tel' && value && !/^[+()\d\s.-]{7,20}$/.test(value)) {
-            setValidationError('Enter a valid phone number.')
+          const error = validateValue(value.trim(), type, options)
+          if (error) {
+            setValidationError(error)
             return
           }
           setValidationError('')

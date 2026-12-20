@@ -9,16 +9,40 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/pocket-folio-icon.svg" />
-    <link rel="apple-touch-icon" href="/pocket-folio-icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta
       name="description"
       content="Pocket Folio — your information, your device, your control."
     />
     <title>Pocket Folio</title>
     <style>
+      body {
+        margin: 0;
+      }
+      .launch-logo {
+        width: 92px;
+        height: 92px;
+        filter: drop-shadow(0 8px 7px #53250b33);
+      }
+      .launch-status strong {
+        margin: 18px 0 6px;
+        font:
+          bold 32px Georgia,
+          serif;
+        letter-spacing: -1px;
+      }
+      .launch-status small {
+        font-size: 13px;
+        opacity: 0.8;
+      }
       .launch-status {
-        margin: 15vh auto;
-        max-width: 22rem;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        box-sizing: border-box;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at center, #fffaf3, #fcf1e5 70%);
         padding: 24px;
         font:
           1rem/1.5 system-ui,
@@ -31,7 +55,17 @@
         font-weight: 600;
       }
       .launch-help {
+        position: absolute;
+        top: calc(50% + 104px);
+        max-width: 20rem;
+        padding: 0 16px 16px;
         animation: show-help 0s 8s backwards;
+      }
+      @media (prefers-color-scheme: dark) {
+        .launch-status {
+          background: #1a1b1b;
+          color: #ffedd4;
+        }
       }
       @keyframes show-help {
         from {
@@ -43,7 +77,9 @@
   <body>
     <div id="root">
       <main class="launch-status">
-        <strong>Opening Pocket Folio…</strong>
+        <img class="launch-logo" src="/pocket-folio-icon.svg" alt="" />
+        <strong>Pocket Folio</strong>
+        <small role="status">Opening your vault…</small>
         <div class="launch-help">
           <p>
             Still waiting? Reconnect to your computer and reload the app files. Keep your vault and

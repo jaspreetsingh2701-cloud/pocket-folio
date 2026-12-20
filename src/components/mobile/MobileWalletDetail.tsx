@@ -1,7 +1,7 @@
 import {
-  Star,
-  ArrowDown,
-  ArrowUp,
+  Archive,
+  Copy,
+  Paperclip,
   BriefcaseBusiness,
   ChevronLeft,
   Ellipsis,
@@ -9,10 +9,6 @@ import {
   Layers,
   FolderOpen,
   ScanLine,
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
   Pencil,
   Plus,
   Trash2,
@@ -21,9 +17,9 @@ import { useState, useRef, useEffect } from 'react'
 import type { Wallet, WalletAttachment, WalletField } from './mobileData'
 import { ExportDetails } from './ExportDetails'
 import { WalletSheet } from './WalletSheet'
-import { useReveal } from './useReveal'
+import { DetailRow } from './DetailRow'
 import { CardHeading, SelectionBar, IconButton, DetailAction } from './WalletUI'
-import { displayValue, visibleFields, detailCount, cardCount } from './walletDisplay'
+import { visibleFields, detailCount, cardCount } from './walletDisplay'
 import { MobileAttachments } from './MobileAttachments'
 
 interface Props {
@@ -42,6 +38,9 @@ interface Props {
   onCopy: () => void
   onClear: () => void
   onEditCard: () => void
+  onSaveValue: (field: WalletField) => void
+  onDuplicate: () => void
+  onArchive: () => void
   onEditField: (field: WalletField) => void
   onMoveField: (field: WalletField, direction: -1 | 1) => void
   onAddField: () => void
@@ -49,7 +48,7 @@ interface Props {
   onDeleteCard: () => void
   canDeleteCard: boolean
   canDeleteFields: boolean
-  onAddAttachment: (field: WalletField, file: File) => void
+  onAddAttachment: (field: WalletField, file: File) => Promise<void>
   onDeleteAttachment: (field: WalletField, attachment: WalletAttachment) => void
   onViewEmploymentHistory: () => void
   subcards?: Wallet[]
@@ -62,112 +61,6 @@ const requiredFields: Record<string, string[]> = {
   id: ['full-name', 'email', 'mobile'],
   pay: ['ctc', 'fixed', 'variable'],
   pf: ['uan'],
-}
-
-interface FieldProps {
-  field: WalletField
-  picked: boolean
-  autoHide: boolean
-  focused: boolean
-  canDelete: boolean
-  actions: Pick<
-    Props,
-    | 'onFavourite'
-    | 'onCopyField'
-    | 'onToggle'
-    | 'onEditField'
-    | 'onDeleteField'
-    | 'onMoveField'
-    | 'onAddAttachment'
-    | 'onDeleteAttachment'
-  >
-}
-
-function DetailRow({ field, picked, canDelete, actions, autoHide, focused }: FieldProps) {
-  const [revealed, toggleReveal] = useReveal(autoHide)
-  const [tools, setTools] = useState(false)
-  const { label, expiresOn } = field
-  const expiry = expiresOn ? new Date(expiresOn + 'T00:00:00') : null
-  return (
-    <div className={focused ? 'focused-detail' : undefined}>
-      <div className="data-row">
-        <button
-          className="tw:flex-1 tw:min-w-0 tw:text-left"
-          aria-pressed={picked}
-          onClick={() => (field.value ? actions.onToggle(field) : actions.onEditField(field))}
-        >
-          <small className="tw:flex tw:items-center tw:gap-1">
-            {picked && <Check size={14} />}
-            {field.favourite && <Star size={13} fill="currentColor" />}
-            {label}
-          </small>
-          <span className="field-text">
-            {field.value ? displayValue(field, revealed) : 'Tap to fill'}
-          </span>
-          {expiry && (
-            <small className="tw:block">
-              {expiry.getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'}{' '}
-              {expiry.toLocaleDateString()}
-            </small>
-          )}
-        </button>
-        {(field.sensitive || field.type === 'password') && (
-          <IconButton label={`${revealed ? 'Hide' : 'Reveal'} ${label}`} onClick={toggleReveal}>
-            {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
-          </IconButton>
-        )}
-        <IconButton
-          label={`Copy ${label}`}
-          disabled={!field.value}
-          onClick={() => actions.onCopyField(field)}
-        >
-          <Copy size={18} />
-        </IconButton>
-        <IconButton
-          label={`Manage ${label}`}
-          aria-expanded={tools}
-          onClick={() => setTools(!tools)}
-        >
-          <Ellipsis size={17} />
-        </IconButton>
-      </div>
-      {tools && (
-        <div className="field-management">
-          <div className="tw:flex tw:items-center tw:gap-1">
-            <button className="text-action tw:mr-auto" onClick={() => actions.onEditField(field)}>
-              Edit detail
-            </button>
-            <IconButton
-              label={field.favourite ? 'Remove from favourites' : 'Add to favourites'}
-              aria-pressed={!!field.favourite}
-              onClick={() => actions.onFavourite(field)}
-            >
-              <Star size={17} fill={field.favourite ? 'currentColor' : 'none'} />
-            </IconButton>
-            <IconButton label={`Move ${label} up`} onClick={() => actions.onMoveField(field, -1)}>
-              <ArrowUp size={17} />
-            </IconButton>
-            <IconButton label={`Move ${label} down`} onClick={() => actions.onMoveField(field, 1)}>
-              <ArrowDown size={17} />
-            </IconButton>
-            {canDelete && (
-              <IconButton label={`Delete ${label}`} onClick={() => actions.onDeleteField(field)}>
-                <Trash2 size={16} />
-              </IconButton>
-            )}
-          </div>
-        </div>
-      )}
-      {(tools || !!field.attachments?.length) && (
-        <MobileAttachments
-          fieldLabel={label}
-          attachments={field.attachments ?? []}
-          onAdd={(file) => actions.onAddAttachment(field, file)}
-          onDelete={(file) => actions.onDeleteAttachment(field, file)}
-        />
-      )}
-    </div>
-  )
 }
 
 export function MobileWalletDetail(props: Props) {
@@ -196,6 +89,8 @@ export function MobileWalletDetail(props: Props) {
     }
   }
 
+  const [fileScope, setFileScope] = useState<string | null>(null)
+  const fileCount = wallet.fields.reduce((sum, field) => sum + (field.attachments?.length ?? 0), 0)
   const [addingSubcard, setAddingSubcard] = useState(false)
   const [more, setMore] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -238,21 +133,28 @@ export function MobileWalletDetail(props: Props) {
           <Plus size={16} />
           Detail
         </button>
-        {!isSubcard && (
-          <IconButton label="Add related card" onClick={() => setAddingSubcard(true)}>
-            <Layers size={18} />
-          </IconButton>
-        )}
-        <IconButton label="Save as PDF" onClick={() => setExporting(true)}>
-          <FileDown size={18} />
-        </IconButton>
         <IconButton label="More actions" onClick={() => setMore(true)}>
           <Ellipsis size={19} />
         </IconButton>
       </header>
       <div className="detail-hero" ref={hero}>
         <div>
-          <CardHeading card={wallet} compact={props.compact} />
+          <CardHeading
+            card={wallet}
+            compact={props.compact}
+            accessory={
+              fileCount > 0 && (
+                <button
+                  className="file-count"
+                  aria-label={'View attachments, ' + fileCount}
+                  onClick={() => setFileScope('')}
+                >
+                  <Paperclip size={16} />
+                  {fileCount}
+                </button>
+              )
+            }
+          />
         </div>
       </div>
       {fields.length > 0 && (
@@ -270,6 +172,7 @@ export function MobileWalletDetail(props: Props) {
                   <h3 className="card-kicker tw:pt-4">{field.section}</h3>
                 )}
                 <DetailRow
+                  onFiles={() => setFileScope(field.id)}
                   autoHide={props.autoHide}
                   focused={field.id === props.focusId}
                   field={field}
@@ -323,6 +226,16 @@ export function MobileWalletDetail(props: Props) {
       {!!selectedCount && (
         <SelectionBar count={selectedCount} onCopy={props.onCopy} onClear={props.onClear} />
       )}
+      {fileScope !== null && (
+        <MobileAttachments
+          fields={
+            fileScope ? wallet.fields.filter((field) => field.id === fileScope) : wallet.fields
+          }
+          onClose={() => setFileScope(null)}
+          onAdd={props.onAddAttachment}
+          onDelete={props.onDeleteAttachment}
+        />
+      )}
       {addingSubcard && (
         <WalletSheet title="Add related card" onClose={() => setAddingSubcard(false)}>
           <form
@@ -352,6 +265,58 @@ export function MobileWalletDetail(props: Props) {
                 <Pencil size={16} />
                 Edit card
               </button>
+            )}
+            {!isSubcard && (
+              <button
+                onClick={() => {
+                  setMore(false)
+                  setAddingSubcard(true)
+                }}
+              >
+                <Layers size={17} />
+                Add related card
+              </button>
+            )}
+            <button
+              disabled={!wallet.fields.length}
+              onClick={() => {
+                setMore(false)
+                setFileScope('')
+              }}
+            >
+              <Paperclip size={17} />
+              View attachments ({fileCount})
+            </button>
+            <button
+              onClick={() => {
+                setMore(false)
+                setExporting(true)
+              }}
+            >
+              <FileDown size={17} />
+              Save as PDF
+            </button>
+            {canDeleteCard && (
+              <>
+                <button
+                  onClick={() => {
+                    setMore(false)
+                    props.onDuplicate()
+                  }}
+                >
+                  <Copy size={17} />
+                  Duplicate card
+                </button>
+                <button
+                  onClick={() => {
+                    setMore(false)
+                    props.onArchive()
+                  }}
+                >
+                  <Archive size={17} />
+                  Archive card
+                </button>
+              </>
             )}
             <button onClick={props.onScan}>
               <ScanLine size={17} />

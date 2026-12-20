@@ -24,7 +24,12 @@ import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycl
 
 export function saveVaultDescriptor(vault: VaultDescriptor, session: VaultSession): Promise<void>
 export function loadVaultDescriptor(): Promise<VaultDescriptor | null>
-export function saveEncryptedAppData(data: MobileAppData, session: VaultSession): Promise<void>
+export function eraseVault(session: VaultSession): Promise<void>
+export function saveEncryptedAppData(
+  data: MobileAppData,
+  session: VaultSession,
+  newVault?: VaultDescriptor,
+): Promise<void>
 export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>
 
 export function clearLegacyAppData(storage?: Storage): Promise<void>
@@ -40,4 +45,5 @@ export function parseEncryptedBackup(serialized: string): {
 export function restoreEncryptedBackup(
   serialized: string,
   session: VaultSession,
+  currentVaultId?: string,
 ): Promise<VaultDescriptor>

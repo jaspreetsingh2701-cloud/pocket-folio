@@ -23,7 +23,9 @@ export default defineConfig({
           (file) => file.startsWith('assets/') && !file.endsWith('.map'),
         )
         const scanner = files.filter((file) =>
-          /\/(?:ocr-|tesseract-core-|worker\.min-|readDocument-)/.test(file),
+          /\/(?:PdfPreview-|pdf\.worker\.|ocr-|tesseract-core-|worker\.min-|readDocument-)/.test(
+            file,
+          ),
         )
         const manifest = {
           scanner,
@@ -32,6 +34,10 @@ export default defineConfig({
             'index.html',
             'manifest.webmanifest',
             'pocket-folio-icon.svg',
+            'apple-touch-icon.png',
+            'pocket-192.png',
+            'pocket-512.png',
+            'pocket-maskable.png',
             ...files.filter((file) => !scanner.includes(file)),
           ],
         }
@@ -44,8 +50,12 @@ export default defineConfig({
     },
   ],
   build: {
+    target: 'es2022',
     rollupOptions: {
       output: {
+        manualChunks: {
+          'card-order': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+        },
         // Tesseract resolves language files by name within the supplied directory.
         assetFileNames: (asset) =>
           asset.names.includes('eng.traineddata.gz')
