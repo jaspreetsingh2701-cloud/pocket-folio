@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -56 112 112" fill="none" stroke="white" stroke-width=".24">
+  <defs>
+    <ellipse id="loop" cx="14" cy="0" rx="39" ry="14"/>
+    <g id="petal">
+      <use href="#loop"/><use href="#loop" transform="rotate(7.5)"/>
+      <use href="#loop" transform="rotate(15)"/><use href="#loop" transform="rotate(22.5)"/>
+    </g>
+    <g id="quarter">
+      <use href="#petal"/><use href="#petal" transform="rotate(30)"/><use href="#petal" transform="rotate(60)"/>
+    </g>
+  </defs>
+  <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+  <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+</svg>

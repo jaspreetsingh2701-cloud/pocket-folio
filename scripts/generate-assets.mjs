@@ -1,47 +1,62 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Resvg } from '@resvg/resvg-js'
 
-const source = readFileSync('public/pocket-folio-icon.svg', 'utf8')
 const android = 'android/app/src/main/res/'
 const sand = '#fcf1e5'
+const source = readFileSync(new URL('./wallet.png', import.meta.url))
+const wallet = 'data:image/png;base64,' + source.toString('base64')
+// Read the original PNG dimensions so the brass lock always stays circular.
+const aspectRatio = source.readUInt32BE(16) / source.readUInt32BE(20)
 
-function render(file, width, height, size, background = 'none', round = false) {
-  const icon = source.replace(
-    'width="512" height="512"',
-    `width="${size}" height="${size}" x="${(width - size) / 2}" y="${(height - size) / 2}"`,
-  )
+function render(file, width, height, walletWidth, background = 'none', radius = 0) {
+  const walletHeight = walletWidth / aspectRatio
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-    <rect width="100%" height="100%" rx="${round ? width / 2 : 0}" fill="${background}"/>
-    ${icon}</svg>`
+    <rect width="100%" height="100%" rx="${radius}" fill="${background}"/>
+    <image href="${wallet}" width="${walletWidth}" height="${walletHeight}"
+      x="${(width - walletWidth) / 2}" y="${(height - walletHeight) / 2}"/>
+  </svg>`
   writeFileSync(file, new Resvg(svg).render().asPng())
 }
 
-for (const size of [192, 512]) render(`public/pocket-${size}.png`, size, size, size)
-render('public/pocket-maskable.png', 512, 512, 352, sand)
-render('public/apple-touch-icon.png', 180, 180, 180, '#703217')
-render(android + 'drawable/splash.png', 480, 320, 92, sand)
+function launcher(file, size) {
+  render(file, size, size, size * 0.87, sand, size * 0.223)
+}
+
+// The splash uses the card pattern at a larger scale. Keep the engraved lines fine.
+const rosette = readFileSync('src/components/mobile/rosette.svg', 'utf8')
+writeFileSync(
+  'public/launch-rosette.svg',
+  rosette.replace(/stroke-width="[^"]+"/, 'stroke-width=".24"'),
+)
+
+for (const size of [192, 512]) launcher(`public/pocket-vault-${size}.png`, size)
+render('public/apple-touch-icon.png', 180, 180, 157, sand)
+render('public/pocket-vault-maskable.png', 512, 512, 362, sand)
+render('public/wallet.png', 720, Math.round(720 / aspectRatio), 720)
+render(android + 'drawable/splash.png', 480, 320, 144, sand)
 
 const densities = { m: 1, h: 1.5, xh: 2, xxh: 3, xxxh: 4 }
 for (const [density, scale] of Object.entries(densities)) {
   const suffix = density + 'dpi'
   const base = android + 'mipmap-' + suffix + '/ic_launcher'
-  const launcher = 48 * scale
+  const size = 48 * scale
   const adaptive = 108 * scale
-  render(base + '.png', launcher, launcher, launcher)
-  render(base + '_round.png', launcher, launcher, 34 * scale, sand, true)
+  launcher(base + '.png', size)
+  render(base + '_round.png', size, size, size * 0.74, sand, size / 2)
+  // The Android launcher supplies the background and applies its own mask.
   render(base + '_foreground.png', adaptive, adaptive, 56 * scale)
   render(
     android + 'drawable-land-' + suffix + '/splash.png',
     800 * scale,
     480 * scale,
-    92 * scale,
+    180 * scale,
     sand,
   )
   render(
     android + 'drawable-port-' + suffix + '/splash.png',
     480 * scale,
     800 * scale,
-    92 * scale,
+    180 * scale,
     sand,
   )
 }

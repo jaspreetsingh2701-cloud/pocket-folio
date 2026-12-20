@@ -1,7 +1,8 @@
-import { Fingerprint } from 'lucide-react'
+import { finishLaunch } from '../../launch'
+import { WalletLogo } from '../WalletLogo'
 import { disableDeviceUnlock, hasDeviceUnlock, unlockWithDevice } from './deviceUnlock'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Check, Copy, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Eye, EyeOff, Fingerprint, ShieldCheck } from 'lucide-react'
 import {
   createVaultSetup,
   confirmVaultRecoveryKey,
@@ -39,7 +40,10 @@ export function VaultAccess({ onUnlocked }: Props) {
 
   useEffect(() => {
     let active = true
-    const timer = window.setTimeout(() => setSlowOpen(true), 12000)
+    const timer = window.setTimeout(() => {
+      setSlowOpen(true)
+      finishLaunch()
+    }, 12000)
     loadVaultDescriptor()
       .then(async (saved) => {
         if (!active) return
@@ -56,7 +60,7 @@ export function VaultAccess({ onUnlocked }: Props) {
                 session.lock()
                 return
               }
-              if (await onUnlocked(saved, session, false)) return
+              if (await onUnlocked(saved, session, false)) return finishLaunch()
               globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
             }
           } catch {
@@ -72,7 +76,10 @@ export function VaultAccess({ onUnlocked }: Props) {
       .catch(() => {
         if (active) setStage('unavailable')
       })
-      .finally(() => window.clearTimeout(timer))
+      .finally(() => {
+        window.clearTimeout(timer)
+        if (active) finishLaunch()
+      })
     return () => {
       window.clearTimeout(timer)
       active = false
@@ -131,7 +138,7 @@ export function VaultAccess({ onUnlocked }: Props) {
               : 'Couldn’t open local storage'}
           </h1>
           <p className="vault-access-description">
-            Close other Pocket Folio windows and try again. Keep this site’s data so your vault
+            Close other Pocket Vault windows and try again. Keep this site’s data so your vault
             stays on this device.
           </p>
           <button className="primary-action" onClick={() => window.location.reload()}>
@@ -141,21 +148,12 @@ export function VaultAccess({ onUnlocked }: Props) {
       </main>
     )
 
-  if (stage === 'loading')
-    return (
-      <main className="launch-status">
-        <img className="launch-logo" src="/pocket-folio-icon.svg" alt="" />
-        <strong>Pocket Folio</strong>
-        <small role="status">Opening your vault…</small>
-      </main>
-    )
+  if (stage === 'loading') return null
 
   return (
     <main className="vault-access" data-stage={stage}>
       <section className="vault-access-panel">
-        <div className="vault-emblem" aria-hidden="true">
-          <LockKeyhole size={40} />
-        </div>
+        <WalletLogo className="vault-emblem" />
         <h1>{heading}</h1>
         {stage === 'recover' && (
           <button

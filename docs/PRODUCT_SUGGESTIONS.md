@@ -1,4 +1,4 @@
-# Pocket Folio ideas for later
+# Pocket Vault ideas for later
 
 These ideas are parked. Review them individually before scheduling work. Add new suggestions here as they come up.
 

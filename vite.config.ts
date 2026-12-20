@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
-      name: 'pocket-folio-offline-assets',
+      name: 'pocket-vault-offline-assets',
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
@@ -33,11 +33,12 @@ export default defineConfig({
           files: [
             'index.html',
             'manifest.webmanifest',
-            'pocket-folio-icon.svg',
+            'wallet.png',
+            'launch-rosette.svg',
             'apple-touch-icon.png',
-            'pocket-192.png',
-            'pocket-512.png',
-            'pocket-maskable.png',
+            'pocket-vault-192.png',
+            'pocket-vault-512.png',
+            'pocket-vault-maskable.png',
             ...files.filter((file) => !scanner.includes(file)),
           ],
         }

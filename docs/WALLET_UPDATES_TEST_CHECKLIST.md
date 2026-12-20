@@ -140,7 +140,7 @@ This is the working backlog for the Web release. A checkbox means the work or va
 
 ---
 
-# Pocket Folio Web App — regression and release-readiness checklist
+# Pocket Vault Web App — regression and release-readiness checklist
 
 Use this section as the broader Web App beta baseline. Run it against the latest main/PR build and record evidence; a passing CI workflow alone does not satisfy these checks.
 

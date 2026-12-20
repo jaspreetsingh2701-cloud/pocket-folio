@@ -2,6 +2,7 @@ import {
   ChevronDown, CircleHelp, LockKeyhole, MoreHorizontal, Plus, Settings2, X,
 } from 'lucide-react'
 import { categories, primaryNavigation } from '../data/dashboard'
+import { WalletLogo } from './WalletLogo'
 
 interface SidebarProps {
   active: string
@@ -16,8 +17,8 @@ export function Sidebar({ active, isOpen, onNavigate, onNotify, onClose }: Sideb
     <>
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true"><span /><span /><span /><span /></div>
-          <span>Pocket<span className="brand-light">Folio</span></span>
+          <WalletLogo className="brand-mark" />
+          <span>Pocket <span className="brand-light">Vault</span></span>
           <button className="icon-button sidebar-close" aria-label="Close menu" onClick={onClose}><X size={18} /></button>
         </div>
 

@@ -38,7 +38,7 @@ The reverse-list output should include the TCP 5173 forwarding entry.
 
 ## 3. Serve the installed app
 
-Keep the port that your phone already uses for Pocket Folio. The examples use 5173. If you installed from 5174, change every occurrence of 5173 to 5174. The two ports have separate vaults.
+Keep the port that your phone already uses for Pocket Vault. The examples use 5173. If you installed from 5174, change every occurrence of 5173 to 5174. The two ports have separate vaults.
 
 Stop any running dev server on this port with Ctrl+C. In PowerShell run the following commands.
 
@@ -84,12 +84,12 @@ To install, use Chrome's menu and choose **Install app** or **Add to Home screen
 
 ## If the installed app stays on its logo
 
-Keep the installation and site data intact. Close Pocket Folio, start the production preview and USB forwarding on the original port, then open `http://localhost:5173/refresh.html` in the same Chrome profile on the phone. This address loads the current app files from preview while keeping the vault on the same origin. If you expected an existing vault and see **Create your vault**, check the hostname, port and browser profile before doing anything else.
+Keep the installation and site data intact. Close Pocket Vault, start the production preview and USB forwarding on the original port, then open `http://localhost:5173/refresh.html` in the same Chrome profile on the phone. This address loads the current app files from preview while keeping the vault on the same origin. If you expected an existing vault and see **Create your vault**, check the hostname, port and browser profile before doing anything else.
 
 ## Check offline readiness
 
-1. In Pocket Folio, open **Settings → App**. Wait for **Ready offline**. The wallet is cached first. Document scanning downloads separately in the background. **Ready offline** includes both.
-2. If the previous version still appears, close Pocket Folio and its Chrome tabs, then reopen while connected. Wait for the new version to finish installing.
+1. In Pocket Vault, open **Settings → App**. Wait for **Ready offline**. The wallet is cached first. Document scanning downloads separately in the background. **Ready offline** includes both.
+2. If the previous version still appears, close Pocket Vault and its Chrome tabs, then reopen while connected. Wait for the new version to finish installing.
 3. Unplug the cable. Close the app and reopen it from the home screen to check that it launches.
 4. Keep an encrypted backup outside the browser. If the browser evicts the offline files, reconnect and repeat the production preview steps.
 
@@ -97,7 +97,7 @@ Keep the installation and site data intact. Close Pocket Folio, start the produc
 
 - `http://localhost:5173` is a different browser origin from a LocalTunnel URL. Browser storage and installed-app data are isolated by origin. An app installed from the tunnel does not automatically share its vault with the localhost installation.
 - Do not uninstall the old installation or clear browser/site storage until any vault data has been safely exported as an encrypted backup.
-- The PC and phone maintain separate local vaults. Move data between them using Pocket Folio's encrypted backup export/import; there is no automatic sync.
+- The PC and phone maintain separate local vaults. Move data between them using Pocket Vault's encrypted backup export/import; there is no automatic sync.
 - Never expose real vault data through a public tunnel for convenience. Use synthetic data while validating the development workflow.
 
 ## Troubleshooting

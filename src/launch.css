@@ -1,0 +1,133 @@
+body {
+  margin: 0;
+}
+
+/* Keep the app underneath out of the focus order and avoid a double image on fade-out. */
+#launch + #root {
+  visibility: hidden;
+}
+
+body:has(#launch) {
+  overflow: hidden;
+  background: #fcf1e5;
+}
+
+[data-launch-theme='dark'] body:has(#launch) {
+  background: #211816;
+}
+
+.launch-status {
+  --launch-paper: #fcf1e5;
+  --launch-glow: #fff6eb;
+  --launch-pattern: #b66f39;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  isolation: isolate;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 44%, var(--launch-glow), var(--launch-paper) 67%);
+  color: #412418;
+  font:
+    1rem/1.45 system-ui,
+    sans-serif;
+  text-align: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+[data-launch-theme='dark'] .launch-status {
+  --launch-paper: #211816;
+  --launch-glow: #613519;
+  --launch-pattern: #f2b475;
+  background: radial-gradient(
+    ellipse 68% 38% at 50% 44%,
+    var(--launch-glow),
+    var(--launch-paper) 90%
+  );
+  color: #fff1df;
+}
+
+#launch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--launch-pattern);
+  --diameter: min(112vw, 51dvh, 560px);
+  mask: url('/launch-rosette.svg') right calc(var(--diameter) * -0.35) bottom
+    calc(var(--diameter) * -0.43) / var(--diameter) no-repeat;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.launch-brand {
+  display: grid;
+  justify-items: center;
+}
+
+.launch-brand img {
+  width: min(68vw, 36dvh, 296px);
+  height: auto;
+  aspect-ratio: 720 / 493;
+  filter: drop-shadow(0 7px 5px #39160438);
+}
+
+.launch-brand strong {
+  margin: clamp(16px, 3.2dvh, 32px) 0 8px;
+  font-size: clamp(30px, min(11.5vw, 8dvh), 49px);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.launch-brand small {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(15px, min(5vw, 4dvh), 21px);
+  font-weight: 500;
+}
+
+.launch-brand svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.launch-status a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.launch-help {
+  position: absolute;
+  top: calc(50% + min(25dvh, 200px));
+  max-width: 20rem;
+  padding: 0 16px 24px;
+  animation: show-help 0s 8s backwards;
+}
+
+@keyframes show-help {
+  from {
+    visibility: hidden;
+    max-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-launch-motion]) .launch-brand {
+    animation: wallet-arrive 420ms ease-out;
+  }
+}
+
+@keyframes wallet-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.launch-error {
+  max-width: 26rem;
+}

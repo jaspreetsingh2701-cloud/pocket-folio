@@ -53,8 +53,8 @@ export async function enableDeviceUnlock(session: VaultSession) {
   const registration = await navigator.credentials.create({
     publicKey: {
       challenge: challenge(),
-      rp: { name: 'Pocket Folio' },
-      user: { id: challenge(), name: 'Pocket Folio', displayName: 'Personal vault' },
+      rp: { name: 'Pocket Vault' },
+      user: { id: challenge(), name: 'Pocket Vault', displayName: 'Personal vault' },
       pubKeyCredParams: [
         { type: 'public-key', alg: -7 },
         { type: 'public-key', alg: -257 },

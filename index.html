@@ -6,89 +6,66 @@
     <meta name="theme-color" content="#fcf1e5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pocket Vault" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/pocket-folio-icon.svg" />
+    <link rel="icon" type="image/png" href="/pocket-vault-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/wallet.png" as="image" />
     <meta
       name="description"
-      content="Pocket Folio — your information, your device, your control."
+      content="Pocket Vault — your information, your device, your control."
     />
-    <title>Pocket Folio</title>
-    <style>
-      body {
-        margin: 0;
-      }
-      .launch-logo {
-        width: 92px;
-        height: 92px;
-        filter: drop-shadow(0 8px 7px #53250b33);
-      }
-      .launch-status strong {
-        margin: 18px 0 6px;
-        font:
-          bold 32px Georgia,
-          serif;
-        letter-spacing: -1px;
-      }
-      .launch-status small {
-        font-size: 13px;
-        opacity: 0.8;
-      }
-      .launch-status {
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        box-sizing: border-box;
-        min-height: 100vh;
-        min-height: 100dvh;
-        background: radial-gradient(ellipse at center, #fffaf3, #fcf1e5 70%);
-        padding: 24px;
-        font:
-          1rem/1.5 system-ui,
-          sans-serif;
-        color: #432f25;
-        text-align: center;
-      }
-      .launch-status a {
-        color: inherit;
-        font-weight: 600;
-      }
-      .launch-help {
-        position: absolute;
-        top: calc(50% + 104px);
-        max-width: 20rem;
-        padding: 0 16px 16px;
-        animation: show-help 0s 8s backwards;
-      }
-      @media (prefers-color-scheme: dark) {
-        .launch-status {
-          background: #1a1b1b;
-          color: #ffedd4;
+    <title>Pocket Vault</title>
+    <script>
+      // Match the saved theme before the first paint, even when the app bundle is still loading.
+      try {
+        const theme = localStorage.getItem('pocket-folio-theme')
+        if (
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.dataset.launchTheme = 'dark'
+          document.querySelector('meta[name="theme-color"]').content = '#211816'
         }
-      }
-      @keyframes show-help {
-        from {
-          visibility: hidden;
+        if (JSON.parse(localStorage.getItem('pocket-folio-preferences'))?.reduceMotion === true) {
+          document.documentElement.dataset.launchMotion = 'reduced'
         }
+      } catch {
+        // Storage can be unavailable before the vault opens.
       }
-    </style>
+    </script>
+    <link rel="stylesheet" href="/src/launch.css" />
   </head>
   <body>
-    <div id="root">
-      <main class="launch-status">
-        <img class="launch-logo" src="/pocket-folio-icon.svg" alt="" />
-        <strong>Pocket Folio</strong>
-        <small role="status">Opening your vault…</small>
-        <div class="launch-help">
-          <p>
-            Still waiting? Reconnect to your computer and reload the app files. Keep your vault and
-            site data intact.
-          </p>
-          <a href="/refresh.html">Reload app files</a>
-        </div>
-      </main>
-    </div>
+    <main id="launch" class="launch-status">
+      <div class="launch-brand" role="status">
+        <img src="/wallet.png" alt="" fetchpriority="high" />
+        <strong>Pocket Vault</strong>
+        <small>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="4" y="10" width="16" height="12" rx="2" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3" />
+          </svg>
+          Encrypted on this device
+        </small>
+      </div>
+      <div class="launch-help">
+        <p>
+          Still waiting? Reconnect and reload the app files. Keep your vault and site data intact.
+        </p>
+        <a href="/refresh.html">Reload app files</a>
+      </div>
+    </main>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

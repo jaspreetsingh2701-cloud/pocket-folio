@@ -41,7 +41,7 @@ export function MobileProfilePreview({
       <div className="profile-preview-print">
         <header className="profile-preview-header">
           <div>
-            <span>POCKET FOLIO</span>
+            <span>POCKET VAULT</span>
             <h1>{profileName || 'Personal profile'}</h1>
           </div>
           <span className="profile-preview-date">{new Date().toLocaleDateString()}</span>

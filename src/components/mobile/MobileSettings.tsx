@@ -1,4 +1,5 @@
 import { StoragePanel, type StorageProps } from './StoragePanel'
+import { WalletLogo } from '../WalletLogo'
 import { ResetApp } from './ResetApp'
 import { ExportDetails } from './ExportDetails'
 import { useOfflineStatus } from '../../offlineApp'
@@ -27,7 +28,6 @@ import {
   CalendarClock,
   Check,
   ScanLine,
-  Wallet as WalletIcon,
   Download,
   Plus,
   Pencil,
@@ -75,7 +75,7 @@ const offlineMessages = {
     'Wallet ready offline. Reconnect and reopen to finish downloading the document scanner.',
   ready: 'Ready offline. You can disconnect the USB cable.',
   unavailable: 'Offline setup is incomplete. Reconnect and reopen the app to retry.',
-  updated: 'Update downloaded. Close and reopen Pocket Folio to use it.',
+  updated: 'Update downloaded. Close and reopen Pocket Vault to use it.',
 }
 const pages = {
   Personalization: Palette,
@@ -454,8 +454,8 @@ export function MobileSettings({
       {page === 'App' && (
         <div className="settings-extra">
           <div className="tw:text-center tw:mb-5">
-            <WalletIcon size={36} />
-            <h2>Pocket Folio</h2>
+            <WalletLogo className="tw:mx-auto tw:block tw:w-20" />
+            <h2>Pocket Vault</h2>
             <p>Version {version} · On this device</p>
             <div className="wallet-panel tw:mb-4">
               <p role="status" className="tw:pt-3">
@@ -466,7 +466,7 @@ export function MobileSettings({
           {showInstallOption && (
             <section className="profile-group app-install-settings">
               <h2>Install app</h2>
-              <p>Add Pocket Folio to your device for a convenient app-like experience.</p>
+              <p>Add Pocket Vault to your device for a convenient app-like experience.</p>
               <button
                 className="profile-secondary"
                 type="button"
@@ -475,7 +475,7 @@ export function MobileSettings({
                 }}
               >
                 <Download size={17} />
-                Install Pocket Folio
+                Install Pocket Vault
               </button>
               <small>
                 If the install prompt is not available, open your browser menu and choose Install

@@ -253,7 +253,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         return true
       } catch (error) {
         session.lock()
-        console.error('Pocket Folio could not unlock encrypted local data.', error)
+        console.error('Pocket Vault could not unlock encrypted local data.', error)
         setVaultError(
           storageIssue(error) ??
             'The vault could not be opened. Your existing data has not been removed.',
@@ -277,7 +277,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       })
       .catch((error: unknown) => {
         if (!current) return
-        console.error('Pocket Folio could not persist encrypted data.', error)
+        console.error('Pocket Vault could not persist encrypted data.', error)
         setSaveError(storageIssue(error) ?? 'Unable to save securely')
         setNotice('')
       })
@@ -794,7 +794,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setScreen('Home')
       setNotice('')
     } catch (error) {
-      console.error('Pocket Folio could not save before locking the vault.', error)
+      console.error('Pocket Vault could not save before locking the vault.', error)
       setVaultError(
         'The vault could not be locked because the latest changes could not be saved. It remains open.',
       )

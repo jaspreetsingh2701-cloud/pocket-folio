@@ -23,6 +23,10 @@ interface Props {
 
 type UnlockMethod = 'password' | 'recovery'
 
+function backupFilename() {
+  return `pocket-vault-backup-${new Date().toISOString().slice(0, 10)}.pfolio`
+}
+
 export function MobileBackup({ cards, session, onRestored }: Props) {
   const [lastBackup, setLastBackup] = useState(() => readLastBackup(session.vaultId))
   const [backupSize, setBackupSize] = useState(() => readBackupSize(session.vaultId))
@@ -62,7 +66,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `pocket-folio-backup-${new Date().toISOString().slice(0, 10)}.pfolio`
+      anchor.download = backupFilename()
       anchor.click()
       recordExport(blob.size)
       URL.revokeObjectURL(url)
@@ -83,7 +87,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
     setMessage('')
     try {
       const contents = await exportEncryptedBackup(session)
-      const filename = 'pocket-folio-backup-' + new Date().toISOString().slice(0, 10) + '.pfolio'
+      const filename = backupFilename()
       const file = new File([contents], filename, { type: 'application/octet-stream' })
       const shareApi = navigator as Navigator & {
         share?: (data: ShareData) => Promise<void>
@@ -92,8 +96,8 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
       if (shareApi.share && shareApi.canShare?.({ files: [file] })) {
         await shareApi.share({
           files: [file],
-          title: 'Pocket Folio encrypted backup',
-          text: 'Encrypted Pocket Folio vault backup. Keep your recovery key separate.',
+          title: 'Pocket Vault encrypted backup',
+          text: 'Encrypted Pocket Vault backup. Keep your recovery key separate.',
         })
         recordExport(file.size)
         setMessage(
@@ -154,7 +158,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
         recordCount: parsed.records.length,
       })
     } catch {
-      setError('This file is not a supported Pocket Folio backup.')
+      setError('This file is not a supported Pocket Vault backup.')
     }
   }
 

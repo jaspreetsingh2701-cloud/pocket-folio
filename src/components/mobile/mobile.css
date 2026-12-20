@@ -581,27 +581,10 @@
   padding-top: max(13.5svh, env(safe-area-inset-top));
 }
 .vault-emblem {
-  margin: 0 auto 36px;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 136px;
-  aspect-ratio: 1;
-  color: var(--on-primary);
-}
-
-.vault-access[data-stage='unlock'] .vault-emblem,
-.vault-emblem {
-  width: 85px;
-  margin-bottom: 22px;
-  border-radius: 26px;
-  color: var(--foil-light);
-  background: linear-gradient(145deg, var(--hide-light), var(--hide-dark));
-  outline: 1px dashed var(--thread);
-  outline-offset: -7px;
-  box-shadow:
-    0 6px 12px var(--leather-shadow),
-    inset 0 1px 1px #fff7;
+  display: block;
+  width: 124px;
+  margin: 0 auto 22px;
+  filter: drop-shadow(0 4px 4px #39160430);
 }
 .vault-access-description,
 .welcome-copy p {

@@ -1,4 +1,4 @@
-# Pocket Folio
+# Pocket Vault
 
 **Your information. Your device. Your control.**
 
@@ -21,6 +21,12 @@ React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (And
 
 ## Status
 The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup download and file-based restore are available in the mobile profile. Native Android storage and attachment backup are still pending.
+
+## Branding and upgrades
+
+Run `pnpm run assets` after editing the plain wallet artwork in `scripts/wallet.png` or the card pattern in `src/components/mobile/rosette.svg`. The generator exports the launcher icons, splash artwork and separate background pattern. The leather stays plain in every theme.
+
+Pocket Vault keeps the original Android application ID, PWA ID, storage keys and encrypted backup format so existing installations can upgrade in place. Keep using the same origin and import existing `.pfolio` files as usual.
 
 ## Android development
 

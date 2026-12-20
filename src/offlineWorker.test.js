@@ -5,6 +5,21 @@ import { runInNewContext } from 'node:vm'
 
 const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
 
+test('the Pocket Vault install preserves the existing app identity and ships the declared icons', () => {
+  const readAsset = (path) => readFileSync(new URL('../public/' + path, import.meta.url))
+  const manifest = JSON.parse(readAsset('manifest.webmanifest').toString())
+  assert.equal(manifest.id, '/')
+  assert.equal(manifest.start_url, '/')
+  assert.equal(manifest.name, 'Pocket Vault')
+  assert.equal(manifest.short_name, manifest.name)
+  assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'))
+  for (const icon of manifest.icons) {
+    const bytes = readAsset(icon.src)
+    assert.equal(bytes.toString('ascii', 1, 4), 'PNG')
+    assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes)
+  }
+})
+
 test('an interrupted scanner download leaves the wallet usable offline and can be retried', async () => {
   const listeners = {}
   const files = new Set()

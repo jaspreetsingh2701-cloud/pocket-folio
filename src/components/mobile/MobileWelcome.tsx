@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, Check, Sparkles } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
+import { WalletLogo } from '../WalletLogo'
 import { starterCards, type CardTemplate } from './cardTemplates'
 import { cardIcons } from './cardIcons'
 import { PageHeader } from './WalletUI'
@@ -21,11 +22,9 @@ export function MobileWelcome({ onContinue, existing, otherNames = [], onCancel 
   if (!choosing)
     return (
       <main className="mobile-content welcome-screen">
-        <div className="vault-emblem" aria-hidden="true">
-          <Sparkles size={39} />
-        </div>
+        <WalletLogo className="vault-emblem" />
         <div className="welcome-copy">
-          <span className="welcome-eyebrow">POCKET FOLIO</span>
+          <span className="welcome-eyebrow">POCKET VAULT</span>
           <h1>{onCancel ? 'Add a profile' : 'Your life’s details, in one pocket.'}</h1>
           <p>
             {onCancel

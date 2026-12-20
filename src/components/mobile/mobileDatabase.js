@@ -32,8 +32,8 @@ function openDatabase() {
       }
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('Could not open Pocket Folio database'))
-    request.onblocked = () => reject(new Error('Pocket Folio database upgrade is blocked by another tab'))
+    request.onerror = () => reject(request.error ?? new Error('Could not open Pocket Vault database'))
+    request.onblocked = () => reject(new Error('Pocket Vault database upgrade is blocked by another tab'))
   })
 }
 
@@ -307,7 +307,7 @@ function collectAttachmentEntries(wallets) {
 // must never recreate the previous vault or overwrite its replacement.
 async function requireActiveVault(transaction, expectedId) {
   const active = await requestResult(transaction.objectStore(STORES.vaults).get('active'))
-  if (active?.descriptor.id !== expectedId) throw new Error('The active vault changed. Reopen Pocket Folio.')
+  if (active?.descriptor.id !== expectedId) throw new Error('The active vault changed. Reopen Pocket Vault.')
 }
 
 export async function eraseVault(session) {
