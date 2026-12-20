@@ -1,6 +1,12 @@
 import type { FormTemplate, Wallet } from './mobileData'
 
+export interface ProfileDirectory {
+  activeId: string
+  profiles: { id: string; name: string; categories: string[] }[]
+}
+
 export interface MobileAppData {
+  directory?: ProfileDirectory
   wallets: Wallet[]
   categories?: string[]
   forms: FormTemplate[]
@@ -31,4 +37,7 @@ export function parseEncryptedBackup(serialized: string): {
   vault: VaultDescriptor
   records: Array<Record<string, unknown>>
 }
-export function restoreEncryptedBackup(serialized: string, session: VaultSession): Promise<VaultDescriptor>
+export function restoreEncryptedBackup(
+  serialized: string,
+  session: VaultSession,
+): Promise<VaultDescriptor>

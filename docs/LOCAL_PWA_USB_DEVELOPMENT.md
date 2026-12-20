@@ -36,22 +36,26 @@ Run:
 
 The reverse-list output should include the TCP 5173 forwarding entry.
 
-## 3. Start Vite with the correct host argument
+## 3. Serve the installed app
 
-Open a separate PowerShell window:
+Keep the port that your phone already uses for Pocket Folio. The examples use 5173. If you installed from 5174, change every occurrence of 5173 to 5174. The two ports have separate vaults.
+
+Stop any running dev server on this port with Ctrl+C. In PowerShell run the following commands.
 
 ```powershell
-cd C:\third\pocket-folio
-pnpm exec vite --host 0.0.0.0 --port 5173 --strictPort
+Set-Location C:\third\pocket-folio
+pnpm build
+pnpm exec vite preview --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Keep this terminal running. This is the correct Vite command for this USB workflow:
+Wait for a successful build before starting preview. Keep preview running until the phone reports **Ready offline**. To update an existing installation, repeat these steps and reopen the installed app while connected.
 
-`pnpm exec vite --host 0.0.0.0 --port 5173 --strictPort`
+For live development, use a separate port with its own ADB forwarding and test vault. Running the development server on the installed app's port retires its offline cache.
 
-**To stop Vite:** focus the Vite terminal, type `q`, then press Enter. If the Vite prompt is not accepting input, close that terminal window.
-
-**Important:** Use `pnpm exec vite` exactly as shown. Do not add an extra `--` before `--host`. For example, `pnpm dev -- --host ...` can pass the separator through to Vite in this setup, leaving Vite bound only to IPv6 loopback (`[::1]`) and making the IPv4/ADB connection fail.
+```powershell
+C:\platform-tools\adb.exe reverse tcp:5180 tcp:5180
+pnpm exec vite --host 127.0.0.1 --port 5180 --strictPort
+```
 
 ## 4. Verify the PC server
 
@@ -78,11 +82,19 @@ With ADB reverse active, the phone's localhost port 5173 is forwarded to the Vit
 
 To install, use Chrome's menu and choose **Install app** or **Add to Home screen** if offered. The exact menu wording depends on Chrome and installability checks.
 
+## If the installed app stays on its logo
+
+Keep the installation and site data intact. Close Pocket Folio, start the production preview and USB forwarding on the original port, then open `http://localhost:5173/refresh.html` in the same Chrome profile on the phone. This address loads the current app files from preview while keeping the vault on the same origin. If you expected an existing vault and see **Create your vault**, check the hostname, port and browser profile before doing anything else.
+
+## Check offline readiness
+
+1. In Pocket Folio, open **Settings → App**. Wait for **Ready offline**. The wallet is cached first. Document scanning downloads separately in the background. **Ready offline** includes both.
+2. If the previous version still appears, close Pocket Folio and its Chrome tabs, then reopen while connected. Wait for the new version to finish installing.
+3. Unplug the cable. Close the app and reopen it from the home screen to check that it launches.
+4. Keep an encrypted backup outside the browser. If the browser evicts the offline files, reconnect and repeat the production preview steps.
+
 ## Important behaviour and limitations
 
-- Keep the USB connection, ADB reverse forwarding, and Vite process running while using the development server on the phone.
-- This is a local development connection, not an independent offline deployment. If the PC/server is stopped or USB forwarding is removed, uncached development resources will not load.
-- A service worker being registered does not prove that every app asset is cached. Verify offline behaviour separately using a production build and the app's complete asset-caching strategy.
 - `http://localhost:5173` is a different browser origin from a LocalTunnel URL. Browser storage and installed-app data are isolated by origin. An app installed from the tunnel does not automatically share its vault with the localhost installation.
 - Do not uninstall the old installation or clear browser/site storage until any vault data has been safely exported as an encrypted backup.
 - The PC and phone maintain separate local vaults. Move data between them using Pocket Folio's encrypted backup export/import; there is no automatic sync.
@@ -95,7 +107,7 @@ To install, use Chrome's menu and choose **Install app** or **Add to Home screen
 | `adb` is not recognised | Run `.\adb.exe` from the extracted Platform-Tools folder, or add that folder to PATH. |
 | Device is `unauthorized` | Unlock the phone, accept the USB debugging prompt, then rerun `.\adb.exe devices`. |
 | Phone says localhost did not send data | Confirm Vite is running, verify HTTP 200 on the PC, and check `.\adb.exe reverse --list`. |
-| PC can reach `[::1]` but not `127.0.0.1` | Vite is listening only on IPv6 loopback. Restart with `pnpm exec vite --host 0.0.0.0 --port 5173 --strictPort`. |
+| PC can reach `[::1]` but not `127.0.0.1` | Vite is listening only on IPv6 loopback. Restart with `pnpm exec vite preview --host 127.0.0.1 --port 5173 --strictPort`. |
 | Port 5173 is already in use | Stop the existing Vite process or choose another port and use that same port in both ADB reverse arguments and the phone URL. |
 
 ## Stop the session

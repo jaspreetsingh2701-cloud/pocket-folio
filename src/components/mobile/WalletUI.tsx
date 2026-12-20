@@ -1,0 +1,184 @@
+import type { ReactNode, ComponentProps } from 'react'
+import { ChevronLeft, CreditCard, ChevronRight } from 'lucide-react'
+import type { Wallet } from './mobileData'
+import { cardIcons } from './cardIcons'
+import { cardSummary } from './walletDisplay'
+
+export function IconButton({
+  label,
+  children,
+  ...props
+}: ComponentProps<'button'> & { label: string }) {
+  return (
+    <button
+      type="button"
+      className="wallet-icon-button"
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function PageHeader({
+  title,
+  onBack,
+  action,
+}: {
+  title: string
+  onBack: () => void
+  action?: ReactNode
+}) {
+  return (
+    <header className="page-header">
+      <div className="tw:flex tw:items-center tw:justify-between">
+        <IconButton label="Go back" onClick={onBack}>
+          <ChevronLeft size={20} />
+        </IconButton>
+        {action}
+      </div>
+      <h1>{title}</h1>
+    </header>
+  )
+}
+
+const defaults: Record<string, string> = {
+  id: 'Contact',
+  work: 'BriefcaseBusiness',
+  pay: 'Wallet',
+  pf: 'Landmark',
+}
+function CardIcon({ card }: { card: Wallet }) {
+  const name = card.icon ?? defaults[card.id]
+  const Icon = Object.hasOwn(cardIcons, name)
+    ? cardIcons[name as keyof typeof cardIcons]
+    : CreditCard
+  return <Icon size={21} aria-hidden />
+}
+export function CardBadge({ card }: { card: Wallet }) {
+  return (
+    <span data-tone={card.tone} className="card-badge" aria-hidden>
+      <CardIcon card={card} />
+    </span>
+  )
+}
+
+export function WalletCard({
+  card,
+  variant = 'full',
+}: {
+  card: Wallet
+  variant?: 'full' | 'stack'
+}) {
+  return (
+    <span className={`saddle-card saddle-card--${variant}`} data-tone={card.tone}>
+      {variant === 'full' && <span className="card-kicker">Personal vault</span>}
+      <strong className="engraved tw:truncate">{card.title}</strong>
+      {variant === 'full' && <span className="card-owner engraved tw:truncate">{card.owner}</span>}
+      <span className="card-caption tw:truncate">{cardSummary(card)}</span>
+      {variant === 'stack' && card.icon && (
+        <span className="stack-emblem">
+          <CardIcon card={card} />
+        </span>
+      )}
+      {variant === 'full' && (
+        <span className="card-shield">
+          <CardIcon card={card} />
+        </span>
+      )}
+    </span>
+  )
+}
+export function CardHeading({ card, compact }: { card: Wallet; compact: boolean }) {
+  return compact ? (
+    <div className="summary-heading tw:flex tw:items-center tw:gap-3">
+      <CardBadge card={card} />
+      <div>
+        <h1>{card.title}</h1>
+        <small>{cardSummary(card)}</small>
+      </div>
+    </div>
+  ) : (
+    <WalletCard card={card} />
+  )
+}
+export function CardLink({
+  card,
+  compact,
+  onOpen,
+  manage = false,
+}: {
+  card: Wallet
+  compact: boolean
+  onOpen: () => void
+  manage?: boolean
+}) {
+  return (
+    <button
+      className={compact ? 'compact-card' : 'tw:block tw:w-full'}
+      onClick={onOpen}
+      aria-label={`Open ${card.title}`}
+    >
+      {compact ? (
+        <>
+          <span data-tone={card.tone} className="card-marker" />
+          <span
+            className={
+              manage
+                ? 'tw:grow tw:min-w-0'
+                : 'tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-1 tw:min-w-0'
+            }
+          >
+            <strong className="tw:block tw:truncate">{card.title}</strong>
+            <small>{cardSummary(card)}</small>
+          </span>
+          {!manage && <ChevronRight size={15} />}
+        </>
+      ) : (
+        <WalletCard card={card} />
+      )}
+    </button>
+  )
+}
+
+export function DetailAction({
+  children,
+  onClick,
+  selecting,
+}: {
+  children: ReactNode
+  onClick: () => void
+  selecting: boolean
+}) {
+  return (
+    <div className={selecting ? 'tw:mt-6' : 'detail-action'}>
+      <button className="primary-action" onClick={onClick}>
+        {children}
+      </button>
+    </div>
+  )
+}
+
+export function SelectionBar({
+  count,
+  onCopy,
+  onClear,
+}: {
+  count: number
+  onCopy: () => void
+  onClear: () => void
+}) {
+  return (
+    <div className="selection-bar tw:flex tw:items-center tw:gap-4">
+      <button onClick={onCopy} className="tw:mr-auto" aria-live="polite">
+        {count} picked
+      </button>
+      <button onClick={onClear}>Clear</button>
+      <button className="pill" onClick={onCopy}>
+        Review
+      </button>
+    </div>
+  )
+}

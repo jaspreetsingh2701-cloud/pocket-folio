@@ -1,8 +1,14 @@
+import { WalletPicker } from './WalletPicker'
 import { useMemo, useState } from 'react'
-import { ArrowLeft, BriefcaseBusiness, Plus } from 'lucide-react'
+import { PageHeader } from './WalletUI'
+import { BriefcaseBusiness, Plus } from 'lucide-react'
 import type { EmploymentRecord } from './mobileData'
 
-interface Props { records: EmploymentRecord[]; onBack: () => void; onAdd: (record: EmploymentRecord) => void }
+interface Props {
+  records: EmploymentRecord[]
+  onBack: () => void
+  onAdd: (record: EmploymentRecord) => void
+}
 
 export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
   const [adding, setAdding] = useState(false)
@@ -15,29 +21,157 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
   const [memberId, setMemberId] = useState('')
   const [designationOnExit, setDesignationOnExit] = useState('')
   const [lastDrawnSalary, setLastDrawnSalary] = useState('')
-  const sortedRecords = useMemo(() => [...records].sort((a, b) => Date.parse(b.joiningDate) - Date.parse(a.joiningDate)), [records])
+  const sortedRecords = useMemo(
+    () => [...records].sort((a, b) => Date.parse(b.joiningDate) - Date.parse(a.joiningDate)),
+    [records],
+  )
   const save = () => {
     if (!company.trim() || !joiningDate) return
-    onAdd({ company: company.trim(), joiningDate, exitDate, lastWorkingDay: exitDate, workLocation, address, hasUan: hasUan === 'Yes', memberId: hasUan === 'Yes' ? memberId.trim() : '', designationOnExit, lastDrawnSalary, currentEmployer: false })
-    setAdding(false); setCompany(''); setJoiningDate(''); setExitDate(''); setWorkLocation(''); setAddress(''); setHasUan('No'); setMemberId(''); setDesignationOnExit(''); setLastDrawnSalary('')
+    onAdd({
+      company: company.trim(),
+      joiningDate,
+      exitDate,
+      lastWorkingDay: exitDate,
+      workLocation,
+      address,
+      hasUan: hasUan === 'Yes',
+      memberId: hasUan === 'Yes' ? memberId.trim() : '',
+      designationOnExit,
+      lastDrawnSalary,
+      currentEmployer: false,
+    })
+    setAdding(false)
+    setCompany('')
+    setJoiningDate('')
+    setExitDate('')
+    setWorkLocation('')
+    setAddress('')
+    setHasUan('No')
+    setMemberId('')
+    setDesignationOnExit('')
+    setLastDrawnSalary('')
   }
   return (
     <main className="mobile-content history-screen">
-      <div className="editor-heading"><button onClick={onBack} aria-label="Back to work card"><ArrowLeft size={18} /></button><h1>Earlier employment</h1></div>
-      <button className="history-add-button" onClick={() => setAdding((value) => !value)}><Plus size={15} /> Add employment details</button>
-      {adding && <section className="history-card history-add-form"><label>Company<input value={company} onChange={(e) => setCompany(e.target.value)} /></label><label>Joining date<input type="date" value={joiningDate} onChange={(e) => setJoiningDate(e.target.value)} /></label><label>Exit date<input type="date" value={exitDate} onChange={(e) => setExitDate(e.target.value)} /></label><label>Work location<input value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} /></label><label>Address<input value={address} onChange={(e) => setAddress(e.target.value)} /></label><label>UAN available<select value={hasUan} onChange={(e) => setHasUan(e.target.value)}><option>No</option><option>Yes</option></select></label>{hasUan === 'Yes' && <label>Member ID<input value={memberId} onChange={(e) => setMemberId(e.target.value)} /></label>}<label>Designation on Exit<input value={designationOnExit} onChange={(e) => setDesignationOnExit(e.target.value)} /></label><label>Last drawn salary<input value={lastDrawnSalary} onChange={(e) => setLastDrawnSalary(e.target.value)} /></label><button className="save-form-button" onClick={save} disabled={!company.trim() || !joiningDate}>Save employment</button></section>}
-      {sortedRecords.length ? sortedRecords.map((record) => <section className="history-card" key={`${record.company}-${record.joiningDate}`}>
-        <div className="history-title"><span><BriefcaseBusiness size={17} /></span><h2>{record.company}</h2></div>
-        <div className="profile-fields">
-          <div className="profile-field"><small>Joining date</small><strong>{record.joiningDate}</strong></div>
-          <div className="profile-field"><small>Exit date</small><strong>{record.exitDate || record.lastWorkingDay || '—'}</strong></div>
-          {record.workLocation && <div className="profile-field"><small>Work location</small><strong>{record.workLocation}</strong></div>}
-          {record.address && <div className="profile-field"><small>Address</small><strong>{record.address}</strong></div>}
-          {record.hasUan && record.memberId && <div className="profile-field"><small>Member ID</small><strong>{record.memberId}</strong></div>}
-          {record.designationOnExit && <div className="profile-field"><small>Designation on Exit</small><strong>{record.designationOnExit}</strong></div>}
-          {record.lastDrawnSalary && <div className="profile-field"><small>Last drawn salary</small><strong>{record.lastDrawnSalary}</strong></div>}
-        </div>
-      </section>) : <p className="history-empty">No earlier employment details yet.</p>}
+      <PageHeader title="Earlier employment" onBack={onBack} />
+      <button className="history-add-button" onClick={() => setAdding((value) => !value)}>
+        <Plus size={15} /> Add employment details
+      </button>
+      {adding && (
+        <section className="history-card history-add-form">
+          <label>
+            Company
+            <input value={company} onChange={(e) => setCompany(e.target.value)} />
+          </label>
+          <label>
+            Joining date
+            <input
+              type="date"
+              value={joiningDate}
+              onChange={(e) => setJoiningDate(e.target.value)}
+            />
+          </label>
+          <label>
+            Exit date
+            <input type="date" value={exitDate} onChange={(e) => setExitDate(e.target.value)} />
+          </label>
+          <label>
+            Work location
+            <input value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} />
+          </label>
+          <label>
+            Address
+            <input value={address} onChange={(e) => setAddress(e.target.value)} />
+          </label>
+          <WalletPicker
+            label="UAN available"
+            value={hasUan}
+            options={[
+              { value: 'No', label: 'No' },
+              { value: 'Yes', label: 'Yes' },
+            ]}
+            onChange={setHasUan}
+          />
+          {hasUan === 'Yes' && (
+            <label>
+              Member ID
+              <input value={memberId} onChange={(e) => setMemberId(e.target.value)} />
+            </label>
+          )}
+          <label>
+            Designation on Exit
+            <input
+              value={designationOnExit}
+              onChange={(e) => setDesignationOnExit(e.target.value)}
+            />
+          </label>
+          <label>
+            Last drawn salary
+            <input value={lastDrawnSalary} onChange={(e) => setLastDrawnSalary(e.target.value)} />
+          </label>
+          <button
+            className="save-form-button"
+            onClick={save}
+            disabled={!company.trim() || !joiningDate}
+          >
+            Save employment
+          </button>
+        </section>
+      )}
+      {sortedRecords.length ? (
+        sortedRecords.map((record) => (
+          <section className="history-card" key={`${record.company}-${record.joiningDate}`}>
+            <div className="history-title">
+              <span>
+                <BriefcaseBusiness size={17} />
+              </span>
+              <h2>{record.company}</h2>
+            </div>
+            <div className="profile-fields">
+              <div className="profile-field">
+                <small>Joining date</small>
+                <strong>{record.joiningDate}</strong>
+              </div>
+              <div className="profile-field">
+                <small>Exit date</small>
+                <strong>{record.exitDate || record.lastWorkingDay || '—'}</strong>
+              </div>
+              {record.workLocation && (
+                <div className="profile-field">
+                  <small>Work location</small>
+                  <strong>{record.workLocation}</strong>
+                </div>
+              )}
+              {record.address && (
+                <div className="profile-field">
+                  <small>Address</small>
+                  <strong>{record.address}</strong>
+                </div>
+              )}
+              {record.hasUan && record.memberId && (
+                <div className="profile-field">
+                  <small>Member ID</small>
+                  <strong>{record.memberId}</strong>
+                </div>
+              )}
+              {record.designationOnExit && (
+                <div className="profile-field">
+                  <small>Designation on Exit</small>
+                  <strong>{record.designationOnExit}</strong>
+                </div>
+              )}
+              {record.lastDrawnSalary && (
+                <div className="profile-field">
+                  <small>Last drawn salary</small>
+                  <strong>{record.lastDrawnSalary}</strong>
+                </div>
+              )}
+            </div>
+          </section>
+        ))
+      ) : (
+        <p className="history-empty">No earlier employment details yet.</p>
+      )}
     </main>
   )
 }

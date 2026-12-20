@@ -11,7 +11,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --test src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js src/security/vaultLifecycle.test.js src/components/mobile/encryptedMobileDatabase.test.js src/components/mobile/encryptedBackup.test.js",
+    "test": "node --test src/offlineWorker.test.js src/components/mobile/walletDisplay.test.js src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js src/security/vaultLifecycle.test.js src/components/mobile/encryptedMobileDatabase.test.js src/components/mobile/encryptedBackup.test.js",
     "android:sync": "pnpm build && cap sync android",
     "android:open": "cap open android",
     "android:run": "cap run android"
@@ -19,14 +19,18 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "hash-wasm": "^4.13.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^9.39.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
@@ -34,6 +38,8 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.56.1",
     "vite": "^6.0.7"

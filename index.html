@@ -2,22 +2,57 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#32136b" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fcf1e5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/pocket-folio-icon.svg" />
     <link rel="apple-touch-icon" href="/pocket-folio-icon.svg" />
-    <meta name="description" content="Pocket Folio — your information, your device, your control." />
+    <meta
+      name="description"
+      content="Pocket Folio — your information, your device, your control."
+    />
     <title>Pocket Folio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      .launch-status {
+        margin: 15vh auto;
+        max-width: 22rem;
+        padding: 24px;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        color: #432f25;
+        text-align: center;
+      }
+      .launch-status a {
+        color: inherit;
+        font-weight: 600;
+      }
+      .launch-help {
+        animation: show-help 0s 8s backwards;
+      }
+      @keyframes show-help {
+        from {
+          visibility: hidden;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="launch-status">
+        <strong>Opening Pocket Folio…</strong>
+        <div class="launch-help">
+          <p>
+            Still waiting? Reconnect to your computer and reload the app files. Keep your vault and
+            site data intact.
+          </p>
+          <a href="/refresh.html">Reload app files</a>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

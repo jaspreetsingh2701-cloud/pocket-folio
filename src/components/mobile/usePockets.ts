@@ -1,0 +1,78 @@
+import { useCallback, useMemo, useState } from 'react'
+import type { MobileAppData } from './mobileDatabase'
+import type { FormTemplate, Wallet } from './mobileData'
+import { createCard, type CardTemplate } from './cardTemplates'
+import { initialSets } from './walletSets'
+import { makeId } from './walletRecords'
+import { defaultCategories, packProfiles, unpackProfiles, type Pocket } from './vaultProfiles'
+
+const empty: Pocket = {
+  id: 'primary',
+  profileName: '',
+  wallets: [],
+  forms: [],
+  categories: defaultCategories,
+}
+
+export function usePockets() {
+  const [id, setId] = useState(empty.id)
+  const [profileName, setProfileName] = useState('')
+  const [allCards, setCards] = useState<Wallet[]>([])
+  const [savedForms, setSavedForms] = useState<FormTemplate[]>([])
+  const [categories, setCategories] = useState(defaultCategories)
+  const [others, setOthers] = useState<Pocket[]>([])
+  const active = useMemo(
+    () => ({ id, profileName, wallets: allCards, forms: savedForms, categories }),
+    [id, profileName, allCards, savedForms, categories],
+  )
+  const data = useMemo(() => packProfiles(active, others), [active, others])
+
+  const select = useCallback((pocket: Pocket, remaining: Pocket[]) => {
+    setId(pocket.id)
+    setProfileName(pocket.profileName)
+    setCards(pocket.wallets)
+    setSavedForms(pocket.forms)
+    setCategories(pocket.categories)
+    setOthers(remaining)
+  }, [])
+  const loadProfiles = useCallback(
+    (source?: MobileAppData) => {
+      if (!source) return select(empty, [])
+      const [current, ...remaining] = unpackProfiles(source)
+      select(current, remaining)
+    },
+    [select],
+  )
+
+  function createProfile(name: string, selection: CardTemplate[]) {
+    if (!profileName && (allCards.length || savedForms.length)) {
+      setProfileName(name)
+      return
+    }
+    const wallets = selection.map((item) => createCard(item, name))
+    select(
+      {
+        id: profileName ? makeId() : id,
+        profileName: name,
+        wallets,
+        forms: initialSets(wallets),
+        categories: defaultCategories,
+      },
+      profileName ? [active, ...others] : others,
+    )
+  }
+  function switchProfile(next: Pocket) {
+    if (next.id !== id) select(next, [active, ...others.filter((item) => item.id !== next.id)])
+  }
+  return {
+    active,
+    others,
+    data,
+    loadProfiles,
+    createProfile,
+    switchProfile,
+    setCards,
+    setSavedForms,
+    setCategories,
+  }
+}

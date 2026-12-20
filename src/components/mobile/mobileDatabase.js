@@ -66,7 +66,7 @@ function isWallet(value) {
   const validFields = (fields) => Array.isArray(fields) && fields.every((field) =>
     field && typeof field.id === 'string' && typeof field.label === 'string'
       && typeof field.value === 'string'
-      && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number'].includes(field.type))
+      && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number', 'email', 'tel', 'url', 'password'].includes(field.type))
       && (field.options === undefined || (Array.isArray(field.options)
         && field.options.every((option) => typeof option === 'string')))
       && validAttachments(field.attachments))
@@ -221,18 +221,36 @@ function stripAttachmentPayloads(wallet) {
   }
 }
 
+function validDirectory(directory, wallets, forms) {
+  if (directory === undefined) return [...wallets, ...forms].every((item) => item.profileId === undefined)
+  if (!directory || !Array.isArray(directory.profiles)) return false
+  const ids = new Set()
+  for (const profile of directory.profiles) {
+    if (!profile || typeof profile.id !== 'string' || !profile.id || ids.has(profile.id)
+      || typeof profile.name !== 'string' || !Array.isArray(profile.categories)
+      || !profile.categories.every((name) => typeof name === 'string' && name.trim() && name.length <= 40)) return false
+    ids.add(profile.id)
+  }
+  return ids.has(directory.activeId) && [...wallets, ...forms].every((item) => ids.has(item.profileId))
+}
+
 async function buildEncryptedRecords(data, session, dataKey) {
   const categories = Array.isArray(data?.categories) ? data.categories : DEFAULT_CATEGORIES
   if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
     || !categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
     || !Array.isArray(data.forms) || !data.forms.every(assertEncryptedForm)
+    || !validDirectory(data.directory, data.wallets, data.forms)
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
   const records = [
-    ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: stripAttachmentPayloads(wallet) })),
+    ...data.wallets.map((wallet, position) => ({
+      recordId: `wallet:${wallet.id}`,
+      value: { ...stripAttachmentPayloads(wallet), position },
+    })),
     { recordId: 'categories:list', value: categories },
-    ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
+    ...data.forms.map((form, position) => ({ recordId: `form:${form.id}`, value: { ...form, position } })),
+    ...(data.directory ? [{ recordId: 'profile:directory', value: data.directory }] : []),
     { recordId: 'profile:name', value: data.profileName },
   ]
   const jsonRecords = await Promise.all(records.map(async ({ recordId, value }) => ({
@@ -324,6 +342,7 @@ export async function loadEncryptedAppData(session) {
     database.close()
   }
 
+  if (!encryptedRecords.length) throw new Error('No encrypted vault records found')
   const attachmentBytes = new Map()
   const values = await Promise.all(encryptedRecords.map(async (record) => {
     if (!record || typeof record.recordId !== 'string') throw new Error('Encrypted vault contains an invalid record')
@@ -337,6 +356,7 @@ export async function loadEncryptedAppData(session) {
   }))
   const wallets = []
   const forms = []
+  let directory
   let categories = [...DEFAULT_CATEGORIES]
   let profileName = ''
   for (const item of values) {
@@ -344,10 +364,19 @@ export async function loadEncryptedAppData(session) {
     const { recordId, value } = item
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value) && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value) && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:directory') directory = value
     else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)) categories = [...new Set(value)]
     else if (recordId === 'profile:name' && typeof value === 'string') profileName = value
     else throw new Error('Encrypted vault contains an invalid or mismatched record')
   }
+
+  if (!validDirectory(directory, wallets, forms)) throw new Error('Invalid vault profiles')
+  forms.sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER))
+  for (const form of forms) delete form.position
+
+  // IndexedDB returns records in key order. Older records have no saved position.
+  wallets.sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER))
+  for (const wallet of wallets) delete wallet.position
 
   for (const wallet of flattenWalletTree(wallets)) {
     wallet.fields = wallet.fields.map((field) => ({
@@ -384,7 +413,7 @@ export async function loadEncryptedAppData(session) {
     }
   }
   if (attachmentBytes.size) throw new Error('Encrypted vault contains orphaned attachments')
-  return { wallets, categories, forms, profileName }
+  return { wallets, categories, forms, profileName, directory }
 }
 
 
@@ -445,6 +474,7 @@ async function validateBackupRecords(records, session) {
   }))
   const wallets = []
   const forms = []
+  let directory
   let profileFound = false
   let categoriesFound = false
   for (const { recordId, value, binary } of values) {
@@ -453,10 +483,12 @@ async function validateBackupRecords(records, session) {
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
       && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:directory') directory = value
     else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40) && !categoriesFound) categoriesFound = true
     else if (recordId === 'profile:name' && typeof value === 'string' && !profileFound) profileFound = true
     else throw new Error('Backup contains an invalid or mismatched record')
   }
+  if (!validDirectory(directory, wallets, forms)) throw new Error('Invalid backup profiles')
   const expectedBinaryIds = new Set()
   for (const wallet of flattenWalletTree(wallets)) {
     for (const field of wallet.fields) {

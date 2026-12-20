@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#25104b",
-  "theme_color": "#32136b",
+  "background_color": "#fcf1e5",
+  "theme_color": "#fcf1e5",
   "icons": [
     {
       "src": "/pocket-folio-icon.svg",
