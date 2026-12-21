@@ -93,3 +93,23 @@ test('F04 overlapping jobs, employment gap and explanatory note', async ({ walle
   await tap(page, 'Save detail')
   await expect(button(page, 'Edit gap explanation')).toBeVisible()
 })
+
+test('F02 change a label, mark it private and verify the saved metadata', async ({
+  wallet: page,
+}) => {
+  await tap(page, 'Open Vehicle')
+  await tap(page, 'Add detail')
+  await page.getByPlaceholder('e.g. Passport number').fill('Parking')
+  await page.getByLabel('Value', { exact: true }).fill('Bay 45')
+  await tap(page, 'Save detail')
+  await tap(page, 'Manage Parking')
+  await tap(page, 'Edit field settings')
+  await page.getByPlaceholder('e.g. Passport number').fill('Parking spot')
+  await page.getByRole('checkbox', { name: 'Hide as a private detail' }).check()
+  await tap(page, 'Save detail')
+  await reopen(page)
+  await tap(page, 'Open Vehicle')
+  await expect(page.getByText('Bay 45', { exact: true })).toHaveCount(0)
+  await tap(page, 'Reveal Parking spot')
+  await expect(page.getByText('Bay 45', { exact: true })).toBeVisible()
+})

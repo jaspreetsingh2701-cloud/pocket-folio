@@ -48,6 +48,12 @@ test('D02 invalid attachment rejected, generated PDF renders next to image', asy
     buffer: Buffer.from('test'),
   })
   await expect(page.getByRole('alert')).toContainText(/PDF|image/)
+  await chooser.setInputFiles({
+    name: 'oversized.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.alloc(20 * 1024 * 1024 + 1),
+  })
+  await expect(page.getByRole('alert')).toContainText('20 MB')
   const source = await page.context().newPage()
   await source.setContent('<h1>Sample policy document</h1>')
   const buffer = await source.pdf()

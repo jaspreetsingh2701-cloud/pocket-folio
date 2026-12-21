@@ -61,3 +61,22 @@ test('A02 A03 linked event, overlap, Maps validation, calendar drafts and alarm 
   await tap(page, 'Open ID')
   await expect(button(page, 'Manage Full name')).toBeVisible()
 })
+
+test('A03 standalone reminder keeps the chosen alert and omits appointment duration', async ({
+  wallet: page,
+}) => {
+  await tap(page, 'Schedule')
+  await tap(page, 'Add event')
+  await tap(page, /^Type,/)
+  await page.getByRole('option', { name: 'Reminder', exact: true }).click()
+  await expect(button(page, /^Duration,/)).toHaveCount(0)
+  await page.getByPlaceholder('e.g. Check-up').fill('Policy renewal')
+  await tap(page, /^Reminder time,/)
+  await page.getByRole('option', { name: '1 day before', exact: true }).click()
+  await tap(page, 'Save event')
+  await reopen(page)
+  await tap(page, 'Schedule')
+  await tap(page, 'Edit Policy renewal')
+  await expect(button(page, 'Reminder time, 1 day before')).toBeVisible()
+  await expect(button(page, 'Type, Reminder')).toBeVisible()
+})

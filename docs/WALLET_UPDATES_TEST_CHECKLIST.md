@@ -4,7 +4,7 @@ Use this checklist to verify the ID, Pay, EPF, Work, and vault-recovery changes 
 
 **Test with synthetic data only.** Do not enter real identity numbers, UANs, salary details, or recovery keys while testing.
 
-The [regression strategy](E2E_TEST_STRATEGY.md) maps current wallet journeys to proposed Playwright specs and identifies checks that still require a physical device.
+The [regression strategy](E2E_TEST_STRATEGY.md) links to the automated Playwright specs, explains how to run them and identifies checks that still require a physical device.
 
 ## Current release scope — remaining work (excluding Android build)
 
@@ -12,7 +12,7 @@ This is the working backlog for the Web release. A checkbox means the work or va
 
 ### Feature work still outstanding
 
-- [ ] **Desktop web parity:** connect the desktop workspace to the same encrypted vault used by the mobile experience. The current desktop Information page still displays sample content, and its Add information/detail actions are placeholders.
+- [ ] **Desktop web parity** — The desktop library already reads the encrypted wallet. Connect the sample Overview and add editing in the approved compact split view. Reserve the leather stack for mobile.
 - [ ] **Desktop information CRUD:** implement real create, view, edit, delete, and persistence flows for information records instead of sample data.
 - [ ] **Custom categories:** implement category creation and management; the current sidebar action is a placeholder.
 - [ ] **Encrypted document attachments:** add attachment upload, encryption before persistence, viewing/download, and inclusion in encrypted backups.
@@ -34,7 +34,7 @@ This is the working backlog for the Web release. A checkbox means the work or va
 - [ ] Complete the security review, including encryption/key lifecycle, migration, XSS exposure while unlocked, dependency audit, and sensitive-data logging.
 - [ ] Complete responsive, keyboard, screen-reader, empty/error-state, and visual checks.
 - [ ] Profile production load, bundle size, repeated navigation, heap growth, IndexedDB performance, and backup/restore performance.
-- [ ] Add or complete automated component, integration, and browser E2E coverage for critical journeys.
+- [ ] Review the [browser coverage register](E2E_TEST_STRATEGY.md) against this release. Run remaining device checks and record outcomes separately.
 - [ ] Run the final lint, typecheck, test suite, and production build; record the exact commit and results below.
 
 For native Keystore unlock and phone calendar checks, see [Android development](ANDROID_DEVELOPMENT.md). For the browser version, see [PWA installation and refresh](LOCAL_PWA_USB_DEVELOPMENT.md).

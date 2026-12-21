@@ -50,6 +50,20 @@ test('L02 categories, notes, undo and list switching', async ({ wallet: page }) 
   await tap(page, 'Open Shopping')
   await expect(page.getByText('Medium roast')).toBeVisible()
 })
+
+test('L03 create a long checklist from All cards, edit its last row and reopen', async ({
+  wallet: page,
+}) => {
+  await tap(page, 'All cards')
+  const items = Array.from({ length: 100 }, (_, index) => 'Item ' + (index + 1))
+  await createList(page, 'Inventory', items)
+  await page.getByRole('checkbox', { name: 'Check Item 100', exact: true }).check()
+  await reopen(page)
+  await tap(page, 'Search')
+  await tap(page, 'Open Inventory')
+  await expect(page.locator('.list-word span')).toHaveText(items)
+  await expect(page.getByRole('checkbox', { name: 'Check Item 100', exact: true })).toBeChecked()
+})
 test('L03 list and standard cards have equal dimensions in search', async ({ wallet: page }) => {
   await createList(page, 'Groceries', ['Tea'])
   await reopen(page)
