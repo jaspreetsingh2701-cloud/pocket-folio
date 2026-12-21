@@ -1,7 +1,7 @@
 import type { Wallet, WalletField } from './mobileData'
 
 const day = 86400000
-function role(label: string) {
+function role(label = '') {
   switch (label.trim().toLowerCase()) {
     case 'joining date':
     case 'start date':
@@ -13,6 +13,32 @@ function role(label: string) {
     default:
       return ''
   }
+}
+
+// Older templates appended the end date after unrelated fields. Pair dates for
+// display only, keeping saved field IDs and the order of the other rows intact.
+export function detailRows(fields: WalletField[]): WalletField[][] {
+  const starts = fields.filter((field) => role(field.label) === 'start')
+  const ends = fields.filter((field) => role(field.label) === 'end')
+  if (starts.length !== 1 || ends.length !== 1 || starts[0].section !== ends[0].section) {
+    return fields.map((field) => [field])
+  }
+
+  const [start] = starts
+  const [end] = ends
+  return fields
+    .filter((field) => field !== end)
+    .map((field) => (field === start ? [start, end] : [field]))
+}
+
+export function moveDetailRow(fields: WalletField[], id: string, direction: -1 | 1) {
+  const rows = detailRows(fields)
+  const from = rows.findIndex((row) => row.some((field) => field.id === id))
+  const to = from + direction
+  if (from < 0 || !rows[to]) return fields
+  const [row] = rows.splice(from, 1)
+  rows.splice(to, 0, row)
+  return rows.flat()
 }
 
 export function validateDetail(fields: WalletField[], draft: WalletField) {

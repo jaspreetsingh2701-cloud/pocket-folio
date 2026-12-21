@@ -351,10 +351,7 @@
   background: none;
   color: var(--accent);
 }
-.data-row button[aria-pressed='true'] {
-  color: var(--accent);
-  font-weight: 700;
-}
+
 .field-text {
   display: block;
   font-size: 15px;
@@ -589,11 +586,17 @@
 .settings-screen .mobile-backup {
   margin-bottom: 16px;
 }
-.settings-screen .mobile-backup-error {
+.settings-screen .mobile-backup p.mobile-backup-error {
   color: var(--error);
 }
-.mobile-backup details {
-  font-size: 14px;
+.wallet-panel.backup-actions {
+  padding-block: 14px;
+}
+.settings-screen .backup-actions > p[role] {
+  padding-bottom: 0;
+}
+.backup-actions > * + * {
+  border-top: none;
 }
 
 /* Vault entry */

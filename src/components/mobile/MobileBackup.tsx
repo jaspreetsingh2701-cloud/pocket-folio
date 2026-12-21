@@ -11,12 +11,9 @@ import {
   type VaultDescriptor,
   type VaultSession,
 } from '../../security/vaultLifecycle'
-import { Download, FileUp, Share2, ChevronRight } from 'lucide-react'
-import {
-  exportEncryptedBackup,
-  parseEncryptedBackup,
-  restoreEncryptedBackup,
-} from './mobileDatabase'
+import { BackupActions } from './BackupActions'
+import { FileUp, ChevronRight } from 'lucide-react'
+import { parseEncryptedBackup, restoreEncryptedBackup } from './mobileDatabase'
 
 interface Props {
   cards: Wallet[]
@@ -26,17 +23,14 @@ interface Props {
 
 type UnlockMethod = 'password' | 'recovery'
 
-function backupFilename() {
-  return `pocket-vault-backup-${new Date().toISOString().slice(0, 10)}.pfolio`
-}
-
 export function MobileBackup({ cards, session, onRestored }: Props) {
   const ask = useConfirmation()
   const [lastBackup, setLastBackup] = useState(() => readLastBackup(session.vaultId))
   const [backupSize, setBackupSize] = useState(() => readBackupSize(session.vaultId))
   const changes = lastBackup ? updatedCardsSince(cards, lastBackup) : 0
-  function recordExport(bytes: number) {
-    const date = new Date().toISOString()
+  function recordExport(file: File) {
+    const bytes = file.size
+    const date = new Date(file.lastModified).toISOString()
     setLastBackup(date)
     setBackupSize(bytes)
     recordBackup(session.vaultId, date, bytes)
@@ -60,79 +54,6 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  const exportBackup = async () => {
-    setBusy(true)
-    setError('')
-    setMessage('')
-    try {
-      const contents = await exportEncryptedBackup(session)
-      const blob = new Blob([contents], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = backupFilename()
-      anchor.click()
-      recordExport(blob.size)
-      URL.revokeObjectURL(url)
-      const sizeMb = blob.size / (1024 * 1024)
-      setMessage(
-        'Encrypted backup exported (' + sizeMb.toFixed(2) + ' MB). Store it somewhere private.',
-      )
-    } catch {
-      setError('Could not create a backup. Keep the app open and try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const shareBackup = async () => {
-    setBusy(true)
-    setError('')
-    setMessage('')
-    try {
-      const contents = await exportEncryptedBackup(session)
-      const filename = backupFilename()
-      const file = new File([contents], filename, { type: 'application/octet-stream' })
-      const shareApi = navigator as Navigator & {
-        share?: (data: ShareData) => Promise<void>
-        canShare?: (data: ShareData) => boolean
-      }
-      if (shareApi.share && shareApi.canShare?.({ files: [file] })) {
-        await shareApi.share({
-          files: [file],
-          title: 'Pocket Vault encrypted backup',
-          text: 'Encrypted Pocket Vault backup. Keep your recovery key separate.',
-        })
-        recordExport(file.size)
-        setMessage(
-          'Share sheet opened for encrypted backup (' +
-            (file.size / (1024 * 1024)).toFixed(2) +
-            ' MB). Choose an available app.',
-        )
-      } else {
-        const url = URL.createObjectURL(file)
-        const anchor = document.createElement('a')
-        anchor.href = url
-        anchor.download = filename
-        anchor.click()
-        recordExport(file.size)
-        URL.revokeObjectURL(url)
-        setMessage(
-          'File sharing is not supported here, so the encrypted backup was downloaded instead.',
-        )
-      }
-    } catch (shareError) {
-      if (shareError instanceof DOMException && shareError.name === 'AbortError')
-        setMessage('Sharing cancelled. Your vault was not changed.')
-      else
-        setError(
-          'Could not share the backup. Try exporting it and sharing the downloaded file manually.',
-        )
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const selectBackup = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -155,7 +76,11 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
       const parsed = parseEncryptedBackup(contents)
       setSerialized(contents)
       setBackupVault(parsed.vault)
-      setBackupFileInfo({ name: file.name, size: file.size, lastModified: file.lastModified })
+      setBackupFileInfo({
+        name: file.name,
+        size: file.size,
+        lastModified: file.lastModified,
+      })
       setBackupArchiveInfo({
         version: parsed.formatVersion,
         createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : 'Unknown',
@@ -239,57 +164,31 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
   return (
     <section className="mobile-backup" aria-labelledby="backup-heading">
       <h2 id="backup-heading">Backup & restore</h2>
-      <p>
-        {lastBackup
-          ? 'Last export · ' + new Date(lastBackup).toLocaleString()
-          : 'No exports recorded on this device'}
-      </p>
+      <BackupActions session={session} disabled={busy} onComplete={recordExport} />
       {lastBackup && (
-        <div className="wallet-panel tw:mb-4">
-          {backupSize !== null && (
-            <div className="data-row tw:justify-between">
-              Last export size
-              <strong>
-                {backupSize < 1024 * 1024
-                  ? Math.ceil(backupSize / 1024) + ' KB'
-                  : (backupSize / 1024 / 1024).toFixed(2) + ' MB'}
-              </strong>
-            </div>
+        <p className="muted">
+          Last backup · {new Date(lastBackup).toLocaleString()}
+          {backupSize !== null && ' · ' + Math.ceil(backupSize / 1024).toLocaleString() + ' KB'}
+          {changes > 0 && (
+            <span className="tw:block">
+              {changes} {changes === 1 ? 'card' : 'cards'} updated since then
+            </span>
           )}
-          <div className="data-row tw:justify-between">
-            Cards updated since export<strong>{changes}</strong>
-          </div>
-        </div>
+        </p>
       )}
       <div className="wallet-panel">
-        <button className="data-row tw:w-full" onClick={exportBackup} disabled={busy}>
-          <Download size={20} />
-          {busy ? 'Please wait…' : 'Export backup'}{' '}
-          <ChevronRight className="tw:ml-auto" size={18} />
-        </button>
         <label className="data-row tw:relative">
           <FileUp size={20} />
-          Import backup <ChevronRight className="tw:ml-auto" size={18} />
+          Restore from backup <ChevronRight className="tw:ml-auto" size={18} />
           <input
             className="tw:absolute tw:inset-0 tw:w-full tw:opacity-0"
             type="file"
-            accept=".pfolio,.json,application/json"
+            accept=".pfolio,.json,application/json,application/octet-stream"
             onChange={selectBackup}
             disabled={busy}
           />
         </label>
       </div>
-      <details>
-        <summary>Encrypted backup options</summary>
-        <button className="profile-secondary" onClick={shareBackup} disabled={busy}>
-          <Share2 size={16} />
-          Share encrypted backup
-        </button>
-        <p className="mobile-backup-footnote">
-          Backups contain encrypted vault data. Keep your recovery key private and separate from the
-          backup.
-        </p>
-      </details>
       {backupVault && (
         <div className="mobile-backup-restore">
           <p>Encrypted backup selected. Enter the credential used when this backup was created.</p>
@@ -358,7 +257,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
             </>
           )}
           <button onClick={restoreBackup} disabled={busy || !hasCredential}>
-            {busy ? 'Restoring…' : 'Unlock and import backup'}
+            {busy ? 'Restoring…' : 'Unlock and restore backup'}
           </button>
         </div>
       )}

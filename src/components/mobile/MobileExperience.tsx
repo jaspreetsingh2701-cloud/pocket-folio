@@ -23,13 +23,14 @@ import { DocumentExpiry } from './DocumentExpiry'
 import { isDue } from './schedule'
 import { DocumentScan } from './DocumentScan'
 import { readLastBackup } from './backupReminder'
-import { changePin, documentDates } from './walletDisplay'
+import { useAnswerCopy } from './useAnswerCopy'
+import { changePin, documentDates, isPrivate } from './walletDisplay'
 import { Check } from 'lucide-react'
 import { usePockets } from './usePockets'
 import { Profiles } from './Profiles'
 import { TemplateLibrary } from './TemplateLibrary'
 import { createCard, employmentTemplate, upgradeTemplate } from './cardTemplates'
-import { timelineNote, checkTimelineChange } from './timeline'
+import { timelineNote, checkTimelineChange, moveDetailRow, detailRows } from './timeline'
 import { homeSets } from './walletSets'
 import {
   makeId,
@@ -94,7 +95,9 @@ const MobileSettings = lazy(() =>
 )
 
 const MobileProfile = lazy(() =>
-  import('./MobileProfile').then((module) => ({ default: module.MobileProfile })),
+  import('./MobileProfile').then((module) => ({
+    default: module.MobileProfile,
+  })),
 )
 
 const Schedule = lazy(() =>
@@ -200,7 +203,11 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       ),
     [],
   )
-  const [filters, setFilters] = useState<ProfileFilters>({ query: '', open: [], favourites: false })
+  const [filters, setFilters] = useState<ProfileFilters>({
+    query: '',
+    open: [],
+    favourites: false,
+  })
   const previousScroll = useRef(0)
   const returnScroll = useRef<number | undefined>(undefined)
   const [searchRecent, setSearchRecent] = useState<string[]>([])
@@ -218,7 +225,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [settingsOrigin, setSettingsOrigin] = useState(false)
   const [creatingSet, setCreatingSet] = useState(false)
   const noticeTimer = useRef<number>(undefined)
-  const clipboardTimer = useRef<number>(undefined)
+  const reviewScroll = useRef(0)
   const [editingForm, setEditingForm] = useState<FormTemplate | null>(null)
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [selectedSubcardId, setSelectedSubcardId] = useState<string | null>(null)
@@ -268,8 +275,8 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const allFields = useMemo(
     () =>
       cards.flatMap((wallet) => [
-        ...wallet.fields,
-        ...(wallet.subcards ?? []).flatMap((child) => child.fields),
+        ...detailRows(wallet.fields).flat(),
+        ...(wallet.subcards ?? []).flatMap((child) => detailRows(child.fields).flat()),
       ]),
     [cards],
   )
@@ -301,7 +308,12 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     backupDate &&
     preferences.backupDays > 0 &&
     today - Date.parse(backupDate) >= preferences.backupDays * 86400000
-  const pickedFields = [...allFields.filter((field) => selectedFields.includes(field.id))]
+  const { copyFields, copiedFields, copyError, clearFeedback, resetClipboard } = useAnswerCopy(
+    preferences.clipboardSeconds,
+  )
+  const pickedFields = allFields.filter(
+    (field) => field.value.trim() && selectedFields.includes(field.id),
+  )
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
   const handleVaultUnlocked = useCallback(
@@ -311,7 +323,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       try {
         let data: MobileAppData
         if (isNewVault) {
-          data = await loadAppData({ storage: getLocalStorage(), defaultWallets: [] })
+          data = await loadAppData({
+            storage: getLocalStorage(),
+            defaultWallets: [],
+          })
           await saveEncryptedAppData(data, session, descriptor)
           await clearLegacyAppData(getLocalStorage())
         } else {
@@ -419,35 +434,29 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   }
 
   const toggleField = (field: WalletField) => {
+    clearFeedback()
     setSelectedFields((current) =>
       current.includes(field.id) ? current.filter((id) => id !== field.id) : [...current, field.id],
     )
   }
 
-  const copyFields = async (fields: WalletField[], labels = false) => {
-    const values = fields
-      .filter((field) => field.value)
-      .map((field) => (labels ? field.label + ': ' + field.value : field.value))
-    const content = values.join('\n')
-    try {
-      await navigator.clipboard.writeText(content)
-      window.clearTimeout(clipboardTimer.current)
-      if (preferences.clipboardSeconds && typeof navigator.clipboard.readText === 'function') {
-        clipboardTimer.current = window.setTimeout(async () => {
-          if (!document.hasFocus()) return
-          try {
-            if ((await navigator.clipboard.readText()) === content)
-              await navigator.clipboard.writeText('')
-          } catch {
-            /* The browser may deny clipboard reads. */
-          }
-        }, preferences.clipboardSeconds * 1000)
-      }
-      notify(`${values.length} ${values.length === 1 ? 'detail' : 'details'} copied`)
-    } catch {
-      notify('Clipboard access is unavailable in this preview')
-    }
+  function reviewSelection() {
+    reviewScroll.current = window.scrollY
+    setReviewing(true)
   }
+
+  function closeReview() {
+    returnScroll.current = reviewScroll.current
+    setReviewing(false)
+  }
+
+  async function copySelection(fields: WalletField[], labels = false) {
+    if (await copyFields(fields, labels)) clearPickedFields()
+  }
+
+  const quickCopy = pickedFields.some(isPrivate)
+    ? undefined
+    : () => void copySelection(pickedFields)
 
   function markUsed(id: string) {
     setSavedForms((current) => {
@@ -579,7 +588,12 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setCards((current) =>
       current.map((item) =>
         item.id === card.id
-          ? { ...item, archived: true, pinned: false, updatedAt: new Date().toISOString() }
+          ? {
+              ...item,
+              archived: true,
+              pinned: false,
+              updatedAt: new Date().toISOString(),
+            }
           : item,
       ),
     )
@@ -617,15 +631,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
 
   const moveField = (field: WalletField, direction: -1 | 1) => {
     if (!selectedWalletId) return
-    const reorder = (items: WalletField[]) => {
-      const next = [...items]
-      const from = next.findIndex((item) => item.id === field.id)
-      const to = from + direction
-      if (from < 0 || to < 0 || to >= next.length) return items
-      const [moved] = next.splice(from, 1)
-      next.splice(to, 0, moved)
-      return next
-    }
+    const reorder = (items: WalletField[]) => moveDetailRow(items, field.id, direction)
     setCards((current) =>
       current.map((wallet) => {
         if (wallet.id !== selectedWalletId) return wallet
@@ -635,11 +641,19 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             updatedAt: new Date().toISOString(),
             subcards: (wallet.subcards ?? []).map((child) =>
               child.id === selectedSubcardId
-                ? { ...child, updatedAt: new Date().toISOString(), fields: reorder(child.fields) }
+                ? {
+                    ...child,
+                    updatedAt: new Date().toISOString(),
+                    fields: reorder(child.fields),
+                  }
                 : child,
             ),
           }
-        return { ...wallet, updatedAt: new Date().toISOString(), fields: reorder(wallet.fields) }
+        return {
+          ...wallet,
+          updatedAt: new Date().toISOString(),
+          fields: reorder(wallet.fields),
+        }
       }),
     )
   }
@@ -649,7 +663,14 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setCards((current) =>
         current.map((wallet) =>
           wallet.id === editingCardId
-            ? { ...wallet, title, tone, category, icon, updatedAt: new Date().toISOString() }
+            ? {
+                ...wallet,
+                title,
+                tone,
+                category,
+                icon,
+                updatedAt: new Date().toISOString(),
+              }
             : wallet,
         ),
       )
@@ -724,7 +745,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
                 fields: card.fields.map((entry) =>
                   entry.id !== field.id
                     ? entry
-                    : { ...entry, attachments: [...(entry.attachments ?? []), file] },
+                    : {
+                        ...entry,
+                        attachments: [...(entry.attachments ?? []), file],
+                      },
                 ),
               })),
             ),
@@ -762,7 +786,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setCards((current) =>
       updateCard(current, selectedWallet.id, (card) => {
         const fields = card.fields.filter((item) => item.id !== field.id)
-        return { ...(card.list ? updateListItems(card, fields) : { ...card, fields }), updatedAt }
+        return {
+          ...(card.list ? updateListItems(card, fields) : { ...card, fields }),
+          updatedAt,
+        }
       }),
     )
     setSelectedFields((current) => current.filter((id) => id !== field.id))
@@ -794,7 +821,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setCards((current) => recycleRelated(current, parentWallet.id, card.id, deletedAt))
       setSelectedFields((current) => current.filter((id) => !card.fields.some((f) => f.id === id)))
       setSelectedSubcardId(null)
-      notify('Related card moved to recycle bin', { kind: 'undo', cardId: card.id })
+      notify('Related card moved to recycle bin', {
+        kind: 'undo',
+        cardId: card.id,
+      })
       return
     }
     setCards((current) =>
@@ -855,7 +885,11 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
               updatedAt: new Date().toISOString(),
               fields: wallet.fields.map((item) => (item.id === fieldId ? field : item)),
             }
-          : { ...wallet, updatedAt: new Date().toISOString(), fields: [...wallet.fields, field] }
+          : {
+              ...wallet,
+              updatedAt: new Date().toISOString(),
+              fields: [...wallet.fields, field],
+            }
       }),
     )
     setEditingField(null)
@@ -904,8 +938,8 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     notify(`${form.name} deleted`)
   }
 
-  const clearPickedFields = () => {
-    setReviewing(false)
+  function clearPickedFields() {
+    if (reviewing) closeReview()
     setSelectedFields([])
   }
 
@@ -952,7 +986,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       setNoticeAction(undefined)
       setFilters({ query: '', open: [], favourites: false })
       setFocusId(undefined)
-      window.clearTimeout(clipboardTimer.current)
+      resetClipboard()
       setStorageReady(false)
       loadProfiles()
       setDraft(undefined)
@@ -972,7 +1006,17 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     } finally {
       lockInProgressRef.current = false
     }
-  }, [vaultSession, vault, vaultData, loadProfiles, persistVaultData])
+  }, [
+    vaultSession,
+    vault,
+    vaultData,
+    loadProfiles,
+    persistVaultData,
+    resetClipboard,
+    setNoticeAction,
+    setEditingCardId,
+    setNotice,
+  ])
 
   useEffect(() => {
     if (!vaultSession || !storageReady) return
@@ -1107,6 +1151,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   }
 
   function resetProfileScreen() {
+    clearFeedback()
     setSearchRecent([])
     setRecent([])
     setRecentFiles([])
@@ -1172,13 +1217,13 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       return (
         <ReviewAnswers
           fields={pickedFields}
-          onBack={() => setReviewing(false)}
+          onBack={closeReview}
           onClear={clearPickedFields}
           onRemove={(field) => {
             toggleField(field)
-            if (pickedFields.length <= 1) setReviewing(false)
+            if (pickedFields.length <= 1) closeReview()
           }}
-          onCopy={copyFields}
+          onCopy={copySelection}
         />
       )
     if (profilePage === 'settings')
@@ -1267,7 +1312,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
             selectedFields={selectedFields}
             selectedCount={pickedFields.length}
             onToggle={toggleField}
-            onCopy={() => setReviewing(true)}
+            copiedFields={copiedFields}
+            onReview={reviewSelection}
+            onCopy={quickCopy}
             onClear={clearPickedFields}
           />
         </Suspense>
@@ -1314,6 +1361,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     if (screen === 'WalletDetail' && selectedWallet?.list)
       return (
         <QuickList
+          compact={compact}
           card={selectedWallet}
           lists={cards.filter((card) => card.list)}
           focusId={focusId}
@@ -1343,16 +1391,13 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
           onAllDetails={() => setProfilePage('profile')}
           onOverview={parentWallet?.subcards?.length ? () => setProfilePage('overview') : undefined}
           onFavourite={(field) => {
-            void saveAnswer(selectedWallet, { ...field, favourite: !field.favourite })
+            void saveAnswer(selectedWallet, {
+              ...field,
+              favourite: !field.favourite,
+            })
             notify(
               field.favourite ? 'Removed from favourites' : 'Added to All details → Favourites',
             )
-          }}
-          onCopyField={(field) => {
-            if (field.sensitive || field.type === 'password') {
-              setSelectedFields([field.id])
-              setReviewing(true)
-            } else void copyFields([field])
           }}
           wallet={selectedWallet}
           timelineNote={timelineNote(selectedWallet, cards)}
@@ -1361,7 +1406,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
           selectedCount={pickedFields.length}
           onToggle={toggleField}
           onBack={returnFromDetail}
-          onCopy={() => setReviewing(true)}
+          copiedFields={copiedFields}
+          onReview={reviewSelection}
+          onCopy={quickCopy}
           onClear={clearPickedFields}
           onEditCard={() => openCardEditor(selectedWallet)}
           onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
@@ -1554,7 +1601,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         }}
         onShowAllCards={() => setScreen('AllCards')}
         onAddCard={() => setCardAction({ type: 'add' })}
-        onReview={() => setReviewing(true)}
+        onReview={reviewSelection}
         onClear={clearPickedFields}
       />
     )
@@ -1636,7 +1683,21 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
               onRetry={() => setRetry((value) => value + 1)}
             />
           )}
-          {notice && !saveError && (
+          <span role="status" className="tw:sr-only">
+            {copiedFields.length > 0 &&
+              `${copiedFields.length} ${copiedFields.length === 1 ? 'detail' : 'details'} copied`}
+          </span>
+          {copiedFields.length > 0 && (walletHome || screen === 'SmartForms') && !profilePage && (
+            <div className="mobile-toast">
+              <Check size={16} /> Copied
+            </div>
+          )}
+          {copyError && (
+            <div role="alert" className="mobile-toast mobile-toast-error">
+              {copyError}
+            </div>
+          )}
+          {notice && !saveError && !copyError && !copiedFields.length && (
             <div className="mobile-toast" role="status">
               <Check size={16} />
               <span className="tw:min-w-0 tw:wrap-anywhere">{notice}</span>

@@ -8,7 +8,6 @@ import {
   Paperclip,
   Settings2,
   Check,
-  Copy,
   Eye,
   EyeOff,
   Pencil,
@@ -29,13 +28,13 @@ interface FieldProps {
   field: WalletField
   tapToEdit: boolean
   picked: boolean
+  copied: boolean
   autoHide: boolean
   focused: boolean
   canDelete: boolean
   actions: {
     onToggle: (field: WalletField) => void
     onFavourite: (field: WalletField) => void
-    onCopyField: (field: WalletField) => void
     onMoveField: (field: WalletField, direction: -1 | 1) => void
     onDeleteField: (field: WalletField) => void
     onEditField: (field: WalletField) => void
@@ -53,6 +52,7 @@ export function DetailRow({
   field,
   tapToEdit,
   picked,
+  copied,
   canDelete,
   actions,
   autoHide,
@@ -135,7 +135,7 @@ export function DetailRow({
           )}
         </form>
       ) : (
-        <div className="data-row">
+        <div className="data-row detail-answer" data-selected={picked} data-copied={copied}>
           <button
             className="tw:flex-1 tw:min-w-0 tw:text-left"
             aria-pressed={field.value && !tapToEdit ? picked : undefined}
@@ -158,7 +158,7 @@ export function DetailRow({
             }}
           >
             <small className="tw:flex tw:items-center tw:gap-1">
-              {picked && <Check size={14} />}
+              {(picked || copied) && <Check size={14} aria-hidden="true" />}
               {field.favourite && <Star size={13} fill="currentColor" />}
               {label}
             </small>
@@ -185,15 +185,6 @@ export function DetailRow({
           {field.value && (field.sensitive || field.type === 'password') && (
             <IconButton label={`${revealed ? 'Hide' : 'Reveal'} ${label}`} onClick={toggleReveal}>
               {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
-            </IconButton>
-          )}
-          {field.value && (
-            <IconButton
-              label={`Copy ${label}`}
-              disabled={!field.value}
-              onClick={() => actions.onCopyField(field)}
-            >
-              <Copy size={18} />
             </IconButton>
           )}
           {menu}

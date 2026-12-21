@@ -1,15 +1,18 @@
 import { FillGuide, RenameRelated, TransferDetail } from './DetailSheets'
 import { RelatedCardSheet } from './RelatedCardSheet'
 import type { RelatedCardMode } from './walletRecords'
-import { useBackAction } from './useBackAction'
+import { CardDetailHeader } from './CardDetailHeader'
+import { DetailRows } from './DetailRows'
 import { isEmployment, type TimelineNote } from './timeline'
 import {
   Archive,
+  ListChecks,
+  Eye,
+  EyeOff,
   CalendarClock,
   Copy,
   Paperclip,
   BriefcaseBusiness,
-  ChevronLeft,
   Ellipsis,
   FileDown,
   Layers,
@@ -19,12 +22,12 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import type { Wallet, WalletAttachment, WalletField } from './mobileData'
 import { ExportDetails } from './ExportDetails'
 import { WalletSheet } from './WalletSheet'
 import { DetailRow } from './DetailRow'
-import { CardHeading, SelectionBar, IconButton, DetailAction } from './WalletUI'
+import { SelectionBar, IconButton, DetailAction } from './WalletUI'
 import { hasDetail, visibleFields, detailCount, cardCount } from './walletDisplay'
 import { MobileAttachments } from './MobileAttachments'
 
@@ -45,8 +48,9 @@ interface Props {
   onBack: () => void
   onAllDetails: () => void
   onFavourite: (field: WalletField) => void
-  onCopyField: (field: WalletField) => void
-  onCopy: () => void
+  copiedFields: string[]
+  onReview: () => void
+  onCopy?: () => void
   onClear: () => void
   onEditCard: () => void
   onSaveValue: (field: WalletField) => void
@@ -78,7 +82,6 @@ const requiredFields: Record<string, string[]> = {
 }
 
 export function MobileWalletDetail(props: Props) {
-  useBackAction(props.onBack)
   const {
     wallet,
     selectedFields,
@@ -104,11 +107,14 @@ export function MobileWalletDetail(props: Props) {
     ? visible.filter((field) => hasDetail(field) || field.id === props.focusId)
     : visible
   const filled = fields.filter((field) => field.value.trim())
+  const selectionVisible =
+    selectedCount === filled.filter((field) => selectedFields.includes(field.id)).length
   const allPicked = filled.length > 0 && filled.every((field) => selectedFields.includes(field.id))
-  function toggleAll() {
+  function selectFilled() {
     for (const field of filled) {
-      if (allPicked || !selectedFields.includes(field.id)) props.onToggle(field)
+      if (!selectedFields.includes(field.id)) props.onToggle(field)
     }
+    setMore(false)
   }
 
   const [fileScope, setFileScope] = useState<string | null>(null)
@@ -118,41 +124,26 @@ export function MobileWalletDetail(props: Props) {
   const employment = isEmployment(wallet) || wallet.id === 'work'
   const [more, setMore] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const hero = useRef<HTMLDivElement>(null)
-  const title = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const card = hero.current,
-      heading = title.current
-    if (!card || !heading) return
-    const update = () => {
-      const height = card.offsetHeight
-      const ratio = Math.min(
-        1,
-        Math.max(
-          0,
-          (heading.parentElement!.getBoundingClientRect().bottom -
-            card.getBoundingClientRect().top) /
-            height,
-        ),
-      )
-      card.style.setProperty('--collapse', String(ratio))
-      heading.hidden = ratio < 0.95
-    }
-    const focus = card.parentElement?.querySelector('.focused-detail')
-    focus?.scrollIntoView({ block: 'center' })
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    return () => window.removeEventListener('scroll', update)
-  }, [props.focusId])
   return (
     <main className="mobile-content wallet-detail">
-      <header className="detail-toolbar tw:flex tw:items-center tw:gap-2">
-        <IconButton label="Go back" onClick={onBack}>
-          <ChevronLeft size={20} />
-        </IconButton>
-        <strong className="tw:flex-1 tw:truncate" ref={title} hidden>
-          {wallet.title}
-        </strong>
+      <CardDetailHeader
+        card={wallet}
+        compact={props.compact}
+        focusId={props.focusId}
+        onBack={onBack}
+        accessory={
+          fileCount > 0 && (
+            <button
+              className="file-count"
+              aria-label={'View attachments, ' + fileCount}
+              onClick={() => setFileScope('')}
+            >
+              <Paperclip size={16} />
+              {fileCount}
+            </button>
+          )
+        }
+      >
         <button className="soft-button tw:ml-auto" aria-label="Add detail" onClick={onAddField}>
           <Plus size={16} />
           Detail
@@ -169,27 +160,7 @@ export function MobileWalletDetail(props: Props) {
         <IconButton label="More actions" onClick={() => setMore(true)}>
           <Ellipsis size={19} />
         </IconButton>
-      </header>
-      <div className="detail-hero" ref={hero}>
-        <div>
-          <CardHeading
-            card={wallet}
-            compact={props.compact}
-            accessory={
-              fileCount > 0 && (
-                <button
-                  className="file-count"
-                  aria-label={'View attachments, ' + fileCount}
-                  onClick={() => setFileScope('')}
-                >
-                  <Paperclip size={16} />
-                  {fileCount}
-                </button>
-              )
-            }
-          />
-        </div>
-      </div>
+      </CardDetailHeader>
       {props.onOverview && (
         <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
           <Layers size={17} /> View card and related details
@@ -211,41 +182,30 @@ export function MobileWalletDetail(props: Props) {
         <>
           <div className="section-heading">
             <h2>Details</h2>
-            <button className="text-action" onClick={toggleAll} disabled={!filled.length}>
-              {allPicked ? 'Clear' : 'Select all'}
-            </button>
-          </div>
-          {emptyCount > 0 && (
-            <div className="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-1 tw:mb-2">
-              <button className="soft-button" onClick={() => setGuide(true)}>
+            {emptyCount > 0 && (
+              <button className="text-action" onClick={() => setGuide(true)}>
                 {visible.length === emptyCount ? 'Fill in details' : 'Continue filling'} ·{' '}
                 {emptyCount}
               </button>
-              <button
-                className="text-action"
-                onClick={() => props.onUpdate({ hideEmpty: !wallet.hideEmpty })}
-              >
-                {wallet.hideEmpty ? 'Show' : 'Hide'} empty
-              </button>
-            </div>
-          )}
+            )}
+          </div>
           {!!filled.length && (
             <p className="muted tw:mb-2">
-              {props.tapToEdit && !selectedCount
-                ? 'Tap to edit or press and hold to select.'
-                : 'Tap a saved answer to select it for copying.'}
+              {selectedCount
+                ? selectedCount + ' selected'
+                : props.tapToEdit
+                  ? 'Tap to edit or press and hold to select.'
+                  : 'Tap a saved answer to select it for copying.'}
             </p>
           )}
           {!fields.length ? (
             <p className="muted">Empty details are hidden.</p>
           ) : (
             <div className="wallet-panel">
-              {fields.map((field, index) => (
-                <div key={field.id}>
-                  {field.section && fields[index - 1]?.section !== field.section && (
-                    <h3 className="card-kicker tw:pt-4">{field.section}</h3>
-                  )}
+              <DetailRows fields={fields} showSections>
+                {(field) => (
                   <DetailRow
+                    copied={props.copiedFields.includes(field.id)}
                     onFiles={() => setFileScope(field.id)}
                     autoHide={props.autoHide}
                     focused={field.id === props.focusId}
@@ -256,8 +216,8 @@ export function MobileWalletDetail(props: Props) {
                     onTransfer={props.destinations.length ? () => setTransfer(field) : undefined}
                     actions={props}
                   />
-                </div>
-              ))}
+                )}
+              </DetailRows>
             </div>
           )}
         </>
@@ -301,7 +261,12 @@ export function MobileWalletDetail(props: Props) {
         View all details
       </DetailAction>
       {!!selectedCount && (
-        <SelectionBar count={selectedCount} onCopy={props.onCopy} onClear={props.onClear} />
+        <SelectionBar
+          count={selectedCount}
+          onCopy={selectionVisible ? props.onCopy : undefined}
+          onReview={props.onReview}
+          onClear={props.onClear}
+        />
       )}
       {fileScope !== null && (
         <MobileAttachments
@@ -355,6 +320,22 @@ export function MobileWalletDetail(props: Props) {
       {more && (
         <WalletSheet title={wallet.title} onClose={() => setMore(false)}>
           <div className="wallet-panel action-list">
+            {visible.length > 0 && (emptyCount > 0 || wallet.hideEmpty) && (
+              <button
+                onClick={() => {
+                  props.onUpdate({ hideEmpty: !wallet.hideEmpty })
+                  setMore(false)
+                }}
+              >
+                {wallet.hideEmpty ? <Eye size={17} /> : <EyeOff size={17} />}
+                {wallet.hideEmpty ? 'Show empty details' : 'Hide empty details'}
+              </button>
+            )}
+            {filled.length > 0 && (
+              <button disabled={allPicked} onClick={selectFilled}>
+                <ListChecks size={17} /> Select all filled details
+              </button>
+            )}
             {isSubcard && (
               <button
                 onClick={() => {

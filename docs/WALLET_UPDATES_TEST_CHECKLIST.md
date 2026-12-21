@@ -45,7 +45,10 @@ Use a disposable profile on a phone. Repeat in both themes and with compact layo
 - [ ] Create a category with an icon and assign two items. Toggle grouping, tick one, unassign the other and return to original order. Switch lists with unfinished text and check it is still there on return.
 - [ ] Search for a note, open its list, then go back. Confirm the same search text, filter, order and scroll position. Repeat from an expanded group in All details.
 - [ ] Lock and reopen offline. Check list names, notes, icons, checked states and grouping. Export a selected item as PDF. Restore an encrypted backup into a disposable vault and compare.
-- [ ] Use **Fill in details**, skip an answer and finish later. Return to the remaining blanks. Hide empty details on one card and confirm other cards are unchanged.
+- [ ] Use **Fill in details**, skip an answer and finish later. Return to the remaining blanks. From the three-dot menu, hide empty details on one card and confirm other cards are unchanged.
+- [ ] Compare a new Career card, an older record with Exit date, a related employer and an education card. Check that each date pair stays together in the card, combined overview and All details. Check the inline editor and larger text at 320 px.
+- [ ] Select one answer and several answers. Check the clipboard contents and temporary checkmarks. Deny clipboard access and verify the selection stays available without a success indicator. Review private or cross-card selections before copying.
+- [ ] Verify that **Quick list** and **My lists** use matching card dimensions. Switch to compact mode and check both views again.
 - [ ] Turn on tap to edit in Personalization. Verify long press and **Select for copying** both start selection. Turn it off and verify tap selects again.
 - [ ] Move an editable detail with a file and a star. Check its saved set and favourite. Preview the file, remove it from the card and undo. Confirm recent file history clears on lock and profile change.
 - [ ] Rename one related card, recycle it and restore it from Settings → Data. Check that it returns to the right parent and retains files.
@@ -210,7 +213,8 @@ Use this section as the broader Web App beta baseline. Run it against the latest
 - [ ] Form data persists after refresh and lock/unlock.
 
 ### A5. Backup and restore (P0)
-- [ ] Export an encrypted backup successfully.
+- [ ] Choose **Create backup** and save the encrypted file. Verify **Restore from backup** can open it.
+- [ ] Cancel or block sharing. Check that the existing backup is still available to save without creating another file. Verify the backup reminder date does not advance on cancellation.
 - [ ] Inspect a test backup and verify sensitive record values are not plaintext.
 - [ ] Verify backup contains no plaintext DEK, password, recovery key or other secret key material.
 - [ ] Restore using the backup's master password.

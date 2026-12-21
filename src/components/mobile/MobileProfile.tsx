@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  Check,
   Star,
   ArrowUpRight,
   ChevronDown,
@@ -10,13 +11,18 @@ import {
   Paperclip,
   Search,
 } from 'lucide-react'
+import { DetailRows } from './DetailRows'
 import { ExportDetails } from './ExportDetails'
 import { PageHeader, CardBadge, WalletCard, SelectionBar, IconButton } from './WalletUI'
 import { useReveal } from './useReveal'
 import { displayValue, searchCards, detailCount, hasDetail } from './walletDisplay'
 import type { Wallet, WalletField } from './mobileData'
 
-export type ProfileFilters = { query: string; open: string[]; favourites: boolean }
+export type ProfileFilters = {
+  query: string
+  open: string[]
+  favourites: boolean
+}
 
 interface Props {
   filters?: ProfileFilters
@@ -31,7 +37,9 @@ interface Props {
   selectedFields: string[]
   selectedCount: number
   onToggle: (field: WalletField) => void
-  onCopy: () => void
+  copiedFields: string[]
+  onReview: () => void
+  onCopy?: () => void
   onClear: () => void
 }
 
@@ -48,12 +56,18 @@ export function MobileProfile({
   selectedFields,
   selectedCount,
   onToggle,
+  copiedFields,
+  onReview,
   onCopy,
   onClear,
 }: Props) {
   const [revealed, toggle] = useReveal(autoHide)
   const [exporting, setExporting] = useState(false)
-  const [local, setLocal] = useState<ProfileFilters>({ query: '', open: [], favourites: false })
+  const [local, setLocal] = useState<ProfileFilters>({
+    query: '',
+    open: [],
+    favourites: false,
+  })
   const { query, open, favourites } = filters ?? local
   const update = onFilters ?? setLocal
   const setOpen = (open: string[]) => update({ query, open, favourites })
@@ -62,12 +76,24 @@ export function MobileProfile({
       ...card,
       fields: card.fields.filter((f) => f.favourite),
       subcards: card.subcards
-        ?.map((child) => ({ ...child, fields: child.fields.filter((f) => f.favourite) }))
+        ?.map((child) => ({
+          ...child,
+          fields: child.fields.filter((f) => f.favourite),
+        }))
         .filter((child) => child.fields.length),
     }))
     .filter((card) => card.fields.length || card.subcards?.length)
   const shown = favourites ? starred : cards
   const groups = searchCards(shown, query)
+  const selectionVisible = groups.some(
+    ({ card, sections }) =>
+      (overview || open.includes(card.id)) &&
+      sections.some(
+        ({ fields }) =>
+          fields.filter((field) => field.value.trim() && selectedFields.includes(field.id))
+            .length === selectedCount,
+      ),
+  )
   const allOpen = groups.every(({ card }) => open.includes(card.id))
   const expand = () => setOpen(groups.map(({ card }) => card.id))
   return (
@@ -129,7 +155,11 @@ export function MobileProfile({
         )}
       </div>
       {groups.some(({ card }) => overview || open.includes(card.id)) && (
-        <p className="muted tw:mb-3">Tap a saved answer to select it for copying.</p>
+        <p className="muted tw:mb-3">
+          {selectedCount
+            ? selectedCount + ' selected'
+            : 'Tap a saved answer to select it for copying.'}
+        </p>
       )}
       {groups.map(({ card, sections }) => {
         const expanded = Boolean(overview) || open.includes(card.id)
@@ -179,37 +209,45 @@ export function MobileProfile({
                     {overview && !fields.some(hasDetail) && (
                       <p className="muted tw:pb-3">No saved details yet</p>
                     )}
-                    {(overview ? fields.filter(hasDetail) : fields).map((field) => (
-                      <div key={field.id}>
-                        <button
-                          className="profile-field tw:w-full tw:text-left"
-                          aria-pressed={selectedFields.includes(field.id)}
-                          onClick={() =>
-                            field.value ? onToggle(field) : onOpen(card, child, field)
-                          }
-                        >
-                          <span>
-                            {field.listItem
-                              ? field.listItem.checked
-                                ? 'Checked'
-                                : 'To do'
-                              : field.label}
-                          </span>
-                          <strong>
-                            {field.value ? displayValue(field, revealed) : 'Open detail'}
-                          </strong>
-                        </button>
-                        {!!field.attachments?.length && (
+                    <DetailRows fields={overview ? fields.filter(hasDetail) : fields}>
+                      {(field) => (
+                        <>
                           <button
-                            className="text-action"
-                            onClick={() => onOpen(card, child, field)}
+                            className="profile-field detail-answer tw:w-full tw:text-left"
+                            data-selected={selectedFields.includes(field.id)}
+                            data-copied={copiedFields.includes(field.id)}
+                            aria-pressed={selectedFields.includes(field.id)}
+                            onClick={() =>
+                              field.value ? onToggle(field) : onOpen(card, child, field)
+                            }
                           >
-                            <Paperclip size={15} />
-                            {field.attachments.length} attached
+                            <span>
+                              {(selectedFields.includes(field.id) ||
+                                copiedFields.includes(field.id)) && (
+                                <Check size={14} className="tw:inline tw:mr-1" aria-hidden="true" />
+                              )}
+                              {field.listItem
+                                ? field.listItem.checked
+                                  ? 'Checked'
+                                  : 'To do'
+                                : field.label}
+                            </span>
+                            <strong>
+                              {field.value ? displayValue(field, revealed) : 'Open detail'}
+                            </strong>
                           </button>
-                        )}
-                      </div>
-                    ))}
+                          {!!field.attachments?.length && (
+                            <button
+                              className="text-action"
+                              onClick={() => onOpen(card, child, field)}
+                            >
+                              <Paperclip size={15} />
+                              {field.attachments.length} attached
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </DetailRows>
                   </div>
                 ))}
                 {!overview && (
@@ -229,7 +267,14 @@ export function MobileProfile({
             : 'No matching details.'}
         </p>
       )}
-      {!!selectedCount && <SelectionBar count={selectedCount} onCopy={onCopy} onClear={onClear} />}
+      {!!selectedCount && (
+        <SelectionBar
+          count={selectedCount}
+          onReview={onReview}
+          onCopy={selectionVisible ? onCopy : undefined}
+          onClear={onClear}
+        />
+      )}
       {exporting && (
         <ExportDetails
           cards={shown}

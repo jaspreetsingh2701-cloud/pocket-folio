@@ -35,6 +35,13 @@ Open the installed **Pocket Vault** Android app. The PWA and APK have separate l
 
 The Android APK uses [Android biometric authentication](https://developer.android.com/identity/sign-in/biometric-auth) and Android Keystore. The PWA has its own passkey setup. It requires browser and passkey provider support for the [WebAuthn PRF extension](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API/WebAuthn_extensions#prf). A biometric prompt can work for other sites while PRF is unavailable for the vault.
 
+## Test encrypted backups
+
+1. In a disposable vault, open **Settings → Data → Create backup**. Choose **Save to device**. Cancel the Android file picker and confirm that you can retry with the same backup.
+2. Save the file and use **Restore from backup** to verify that the app can read it. Cancel before replacing any vault you need to keep.
+3. Create another backup with an attachment larger than 256 KB. Choose **Share with another app**. Check the Android chooser and cancel once. Opening the chooser alone does not update the backup reminder.
+4. Send the test file to a destination you control. Verify that the received file restores in a disposable vault and that the attachment opens. Keep the recovery key separate.
+
 ## Test the native calendar
 
 Open **Schedule → Add event**. Give it a name, a future time and a reminder, then save it. Tap **Add to calendar → Phone calendar**. Check the draft, choose the alert and save in the calendar. Later changes to the vault entry do not sync to the calendar copy.

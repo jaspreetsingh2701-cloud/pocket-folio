@@ -87,7 +87,7 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
                 device. Backups saved outside the app remain.
               </p>
               <button type="button" className="text-action" onClick={close}>
-                Go back to export a backup
+                Go back to create a backup
               </button>
               <div className="form-label">
                 <PasswordInput

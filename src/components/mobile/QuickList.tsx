@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Archive,
-  Check,
-  ChevronLeft,
   Copy,
   Ellipsis,
   FileDown,
@@ -10,14 +8,13 @@ import {
   List,
   Pencil,
   Plus,
-  ShoppingBasket,
   Trash2,
 } from 'lucide-react'
 import { CategoryIcon, CategorySheet, ListEditor } from './ListSheets'
 import { ExportDetails } from './ExportDetails'
 import { WalletSheet } from './WalletSheet'
-import { IconButton } from './WalletUI'
-import { useBackAction } from './useBackAction'
+import { CardLink, IconButton } from './WalletUI'
+import { CardDetailHeader } from './CardDetailHeader'
 import { listProgress } from './walletDisplay'
 import { groupItems, listCategories, parseItems, unassigned, updateListItems } from './listItems'
 import type { ListCategory, Wallet, WalletField } from './mobileData'
@@ -25,6 +22,7 @@ import './quickList.css'
 
 interface Props {
   card: Wallet
+  compact: boolean
   lists: Wallet[]
   focusId?: string
   onChange: (card: Wallet) => void
@@ -103,6 +101,7 @@ function ItemEntry({
 
 export default function QuickList({
   card,
+  compact,
   lists,
   focusId,
   onChange,
@@ -114,12 +113,7 @@ export default function QuickList({
   onArchive,
   onDelete,
 }: Props) {
-  useBackAction(onBack)
   const [sheet, setSheet] = useState<Sheet>()
-  const focus = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    focus.current?.scrollIntoView({ block: 'center' })
-  }, [focusId])
   const close = () => setSheet(undefined)
   const categories = listCategories(lists)
   const categoryFor = (name: string) => categories.find((entry) => entry.name === name)
@@ -128,7 +122,6 @@ export default function QuickList({
   const assigned = fields.some((item) => item.label !== unassigned)
   const groups = groupItems(fields, list.grouped, categories)
   const target = typeof sheet === 'object' ? fields.find((item) => item.id === sheet.id) : undefined
-  const SymbolIcon = /shop|grocer/i.test(card.title) ? ShoppingBasket : List
   function update(item: WalletField, category?: ListCategory) {
     const next = fields.map((field) =>
       field.id === item.id ? { ...item, updatedAt: new Date().toISOString() } : field,
@@ -138,13 +131,20 @@ export default function QuickList({
   }
   return (
     <main className="mobile-content quick-list">
-      <nav aria-label="Lists" className="tw:flex tw:gap-2 tw:items-center tw:mb-2">
-        <IconButton label="Go back" onClick={onBack}>
-          <ChevronLeft size={20} />
-        </IconButton>
-        <button className="text-action" onClick={() => setSheet('lists')}>
+      <CardDetailHeader
+        card={card}
+        compact={compact}
+        focusId={focusId}
+        onBack={onBack}
+        onRename={() => setSheet('rename')}
+      >
+        <button
+          className="text-action list-switch"
+          aria-label="My lists"
+          onClick={() => setSheet('lists')}
+        >
           <List size={17} />
-          My lists
+          <span>My lists</span>
         </button>
         <button className="soft-button tw:ml-auto" onClick={onNew}>
           <Plus size={17} />
@@ -153,45 +153,10 @@ export default function QuickList({
         <IconButton label="List actions" onClick={() => setSheet('actions')}>
           <Ellipsis size={18} />
         </IconButton>
-      </nav>
-      <header className="list-cover">
-        <span className="tw:block tw:text-[10px] tw:font-bold tw:tracking-[1.6px] tw:uppercase">
-          Pocket Vault
-        </span>
-        <h1>
-          <button aria-label="Rename list" onClick={() => setSheet('rename')}>
-            <span>{card.title}</span>
-            <Pencil size={14} className="tw:shrink-0 tw:opacity-80" />
-          </button>
-        </h1>
-        <div role="status" className="tw:text-[13px] tw:tabular-nums tw:mt-[5px]">
-          {listProgress(fields)}
-        </div>
-        <svg
-          className="list-rosette"
-          viewBox="0 0 160 160"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth=".85"
-          aria-hidden
-        >
-          {Array.from({ length: 30 }, (_, index) => (
-            <ellipse
-              key={index}
-              cx="80"
-              cy="80"
-              rx="76"
-              ry="31"
-              transform={`rotate(${index * 6} 80 80)`}
-            />
-          ))}
-        </svg>
-        <SymbolIcon
-          aria-hidden
-          size={28}
-          className="tw:absolute tw:top-1/2 tw:-translate-y-1/2 tw:right-[41px]"
-        />
-      </header>
+      </CardDetailHeader>
+      <span className="tw:sr-only" role="status">
+        {listProgress(fields)}
+      </span>
       <ItemEntry
         listId={card.id}
         initialFocus={!fields.length}
@@ -241,18 +206,17 @@ export default function QuickList({
                 const category = categoryFor(item.label)
                 const checked = !!item.listItem?.checked
                 return (
-                  <div
-                    key={item.id}
-                    ref={focusId === item.id ? focus : undefined}
-                    className={focusId === item.id ? 'focused-detail' : ''}
-                  >
+                  <div key={item.id} className={focusId === item.id ? 'focused-detail' : ''}>
                     <label className="tw:grid tw:place-items-center tw:shrink-0 tw:size-11">
                       <input
                         type="checkbox"
                         checked={checked}
                         aria-label={'Check ' + item.value}
                         onChange={() =>
-                          update({ ...item, listItem: { ...item.listItem, checked: !checked } })
+                          update({
+                            ...item,
+                            listItem: { ...item.listItem, checked: !checked },
+                          })
                         }
                       />
                     </label>
@@ -288,21 +252,20 @@ export default function QuickList({
       )}
       {sheet === 'lists' && (
         <WalletSheet title="My lists" onClose={close}>
-          <div className="wallet-panel action-list">
+          <div className={compact ? 'wallet-panel' : 'tw:grid tw:gap-4'}>
             {lists
               .filter((entry) => !entry.archived || entry.id === card.id)
               .map((entry) => (
-                <button
+                <CardLink
                   key={entry.id}
-                  onClick={() => {
+                  card={entry}
+                  compact={compact}
+                  current={entry.id === card.id}
+                  onOpen={() => {
                     close()
                     onSwitch(entry)
                   }}
-                >
-                  <List size={18} />
-                  {entry.title}
-                  {entry.id === card.id && <Check size={17} className="tw:ml-auto" />}
-                </button>
+                />
               ))}
           </div>
         </WalletSheet>
@@ -334,7 +297,11 @@ export default function QuickList({
             item={target}
             onClose={close}
             onSave={(value, note) =>
-              update({ ...target, value, listItem: { checked: !!target.listItem?.checked, note } })
+              update({
+                ...target,
+                value,
+                listItem: { checked: !!target.listItem?.checked, note },
+              })
             }
             onRemove={() => {
               close()

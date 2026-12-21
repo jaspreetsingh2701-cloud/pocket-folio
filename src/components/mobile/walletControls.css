@@ -330,6 +330,24 @@ body:has(.wallet-sheet[open]) {
 .detail-hero {
   --collapse: 0;
 }
+.card-rename {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 6.2%;
+  color: var(--caption);
+  border-radius: 15px;
+}
+.card-rename.compact-rename {
+  align-items: center;
+  padding: 0;
+  color: var(--accent);
+}
+.summary-heading:has(+ .compact-rename) {
+  padding-right: 30px;
+}
 .detail-hero > div {
   transform-origin: 50% 0;
   transform: translateY(calc(-14px * var(--collapse))) scale(calc(1 - var(--collapse) * 0.14));
@@ -391,8 +409,66 @@ body:has(.wallet-sheet[open]) {
 .mobile-shell .summary-heading h1 {
   font-size: 26px;
 }
-.focused-detail,
-.mobile-shell .profile-field[aria-pressed='true'] {
+.detail-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.detail-dates > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 12px;
+}
+.detail-dates .profile-field {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.detail-dates .profile-field > :first-child {
+  max-width: none;
+}
+.detail-dates .profile-field strong {
+  text-align: left;
+}
+:is(
+  [data-text='large'] .detail-dates,
+  .detail-dates:has(form, .file-count, .data-row .wallet-icon-button + .wallet-icon-button)
+) {
+  display: block;
+}
+:is(
+    [data-text='large'] .detail-dates,
+    .detail-dates:has(form, .file-count, .data-row .wallet-icon-button + .wallet-icon-button)
+  )
+  > div
+  + div {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 0;
+}
+.detail-answer {
+  position: relative;
+  overflow-wrap: anywhere;
+  --indicator: var(--accent);
+}
+.detail-answer[data-selected='true']::before,
+.detail-answer[data-copied='true']::before {
+  position: absolute;
+  content: '';
+  inset: 10px auto 10px -7px;
+  width: 3px;
+  background: var(--indicator);
+  border-radius: 4px;
+}
+.detail-answer[data-copied='true'] {
+  --indicator: #19744c;
+}
+[data-theme='dark'] .detail-answer[data-copied='true'] {
+  --indicator: #83deb0;
+}
+.detail-answer .lucide-check {
+  flex-shrink: 0;
+  color: var(--indicator);
+}
+.focused-detail {
   background: var(--soft);
   box-shadow:
     8px 0 var(--soft),
@@ -591,6 +667,21 @@ body:has(.wallet-sheet[open]) {
 .settings-menu > .primary-action {
   margin-top: auto;
   margin-bottom: max(22px, env(safe-area-inset-bottom));
+}
+.selection-bar button {
+  min-height: 42px;
+}
+@media (max-width: 360px) {
+  .detail-dates .field-text {
+    font-size: 14px;
+  }
+  .detail-dates .data-row {
+    gap: 0;
+  }
+  .selection-bar {
+    gap: 10px;
+    padding-inline: 12px;
+  }
 }
 /* Shared selection sheets */
 .picker-trigger {

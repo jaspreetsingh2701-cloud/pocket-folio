@@ -1,6 +1,6 @@
 import { useBackAction } from './useBackAction'
 import type { ReactNode, ComponentProps } from 'react'
-import { ChevronLeft, CreditCard, ChevronRight } from 'lucide-react'
+import { CircleCheck, ChevronLeft, CreditCard, ChevronRight } from 'lucide-react'
 import type { Wallet } from './mobileData'
 import { cardIcons } from './cardIcons'
 import { cardSummary } from './walletDisplay'
@@ -120,16 +120,19 @@ export function CardLink({
   compact,
   onOpen,
   manage = false,
+  current,
 }: {
   card: Wallet
   compact: boolean
   onOpen: () => void
   manage?: boolean
+  current?: boolean
 }) {
   return (
     <button
       className={compact ? 'compact-card' : 'tw:block tw:w-full'}
       onClick={onOpen}
+      aria-current={current}
       aria-label={`Open ${card.title}`}
     >
       {compact ? (
@@ -145,10 +148,10 @@ export function CardLink({
             <strong className="tw:block tw:truncate">{card.title}</strong>
             <small>{cardSummary(card)}</small>
           </span>
-          {!manage && <ChevronRight size={15} />}
+          {!manage && (current ? <CircleCheck size={17} /> : <ChevronRight size={15} />)}
         </>
       ) : (
-        <WalletCard card={card} />
+        <WalletCard card={card} accessory={current && <CircleCheck size={21} />} />
       )}
     </button>
   )
@@ -164,8 +167,8 @@ export function DetailAction({
   selecting: boolean
 }) {
   return (
-    <div className={selecting ? 'tw:mt-6' : 'detail-action'}>
-      <button className="primary-action" onClick={onClick}>
+    <div className={selecting ? 'tw:mt-3 tw:text-center' : 'detail-action'}>
+      <button className={selecting ? 'text-action' : 'primary-action'} onClick={onClick}>
         {children}
       </button>
     </div>
@@ -175,20 +178,28 @@ export function DetailAction({
 export function SelectionBar({
   count,
   onCopy,
+  onReview,
   onClear,
 }: {
   count: number
-  onCopy: () => void
+  onCopy?: () => void
+  onReview: () => void
   onClear: () => void
 }) {
   return (
     <div className="selection-bar tw:flex tw:items-center tw:gap-4">
-      <button onClick={onCopy} className="tw:mr-auto" aria-live="polite">
-        {count} picked
-      </button>
+      {onCopy ? (
+        <button className="tw:mr-auto" onClick={onReview}>
+          Review
+        </button>
+      ) : (
+        <span className="tw:mr-auto" aria-live="polite">
+          {count} selected
+        </span>
+      )}
       <button onClick={onClear}>Clear</button>
-      <button className="pill" onClick={onCopy}>
-        Review
+      <button className="pill" aria-live="polite" onClick={onCopy ?? onReview}>
+        {onCopy ? 'Copy ' + count : 'Review'}
       </button>
     </div>
   )

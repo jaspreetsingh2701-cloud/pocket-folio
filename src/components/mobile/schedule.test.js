@@ -12,7 +12,13 @@ import {
 } from './schedule.ts'
 import { createCard, library, upgradeTemplate } from './cardTemplates.ts'
 import { packProfiles, unpackProfiles } from './vaultProfiles.ts'
-import { timelineNote, validateDetail, checkTimelineChange } from './timeline.ts'
+import {
+  timelineNote,
+  validateDetail,
+  checkTimelineChange,
+  detailRows,
+  moveDetailRow,
+} from './timeline.ts'
 import { saveEncryptedAppData } from './mobileDatabase.js'
 
 const appointment = {
@@ -194,5 +200,42 @@ test('both education templates include the full course fields', () => {
     )
     for (const label of ['Start date', 'End date', 'Course type', 'Major', 'Percentage'])
       assert.ok(card.fields.some((f) => f.label === label))
+  }
+})
+
+test('older Career and related cards display dates together without rewriting their fields', () => {
+  const company = { id: 'company', label: 'Company', value: 'Test' }
+  const [start, end] = job('Parent', '2022-09-01', '2024-01-01').fields
+  const phone = { id: 'phone', label: 'HR contact', value: '123' }
+  const older = upgradeTemplate({ id: 'old', title: 'Career', fields: [company, start, phone] })
+  const saved = structuredClone(older.fields)
+  const rows = detailRows(older.fields)
+  assert.equal(rows[1][0].id, start.id)
+  assert.equal(rows[1][1].label, 'End date')
+  assert.deepEqual(older.fields, saved)
+  for (const label of ['Exit date', 'Last working day', 'End date']) {
+    const finish = { ...end, label }
+    const fields = [company, start, phone, finish]
+    assert.deepEqual(detailRows(fields), [[company], [start, finish], [phone]])
+    assert.deepEqual(moveDetailRow(fields, finish.id, 1), [company, phone, start, finish])
+    assert.deepEqual(moveDetailRow(fields, start.id, -1), [start, finish, company, phone])
+  }
+})
+
+test('education dates are paired and ambiguous or incomplete periods stay independent', () => {
+  const start = { id: 'a', label: 'Start date', value: '2025-03-01' }
+  const end = { id: 'b', label: 'End date', value: '' }
+  const course = { id: 'c', label: 'Course type', value: 'Diploma' }
+  assert.deepEqual(detailRows([start, course, end]), [[start, end], [course]])
+  for (const fields of [
+    [start, course],
+    [course, end],
+    [start, course, { ...end, section: 'Other' }],
+    [start, end, { ...end, id: 'd' }],
+  ]) {
+    assert.deepEqual(
+      detailRows(fields),
+      fields.map((field) => [field]),
+    )
   }
 })

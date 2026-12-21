@@ -1,3 +1,4 @@
+import { detailRows } from './timeline.ts'
 import type { Wallet, WalletField } from './mobileData'
 
 export const cardColours = {
@@ -16,7 +17,8 @@ export function detailCount(count: number) {
 
 export function visibleFields(fields: WalletField[]) {
   const hasUan = fields.some((field) => field.id === 'has-uan' && field.value === 'Yes')
-  return fields.filter((field) => field.id !== 'member-id' || hasUan)
+  const visible = fields.filter((field) => field.id !== 'member-id' || hasUan)
+  return detailRows(visible).flat()
 }
 
 export function cardCount(card: Wallet) {

@@ -107,9 +107,9 @@ export function MobileWalletHome(props: Props) {
     <footer className={compact ? 'compact-footer' : 'folio-footer'}>
       {selectedCount ? (
         <>
-          <button onClick={onReview} aria-live="polite">
-            {selectedCount} picked <ChevronUp size={15} />
-          </button>
+          <span aria-live="polite" className="tw:mr-auto">
+            {selectedCount} selected
+          </span>
           <button onClick={onClear}>Clear</button>
           <button onClick={onReview}>Review</button>
         </>
