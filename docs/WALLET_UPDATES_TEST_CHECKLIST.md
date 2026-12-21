@@ -4,6 +4,8 @@ Use this checklist to verify the ID, Pay, EPF, Work, and vault-recovery changes 
 
 **Test with synthetic data only.** Do not enter real identity numbers, UANs, salary details, or recovery keys while testing.
 
+The [regression strategy](E2E_TEST_STRATEGY.md) maps current wallet journeys to proposed Playwright specs and identifies checks that still require a physical device.
+
 ## Current release scope — remaining work (excluding Android build)
 
 This is the working backlog for the Web release. A checkbox means the work or validation is still pending; do not mark it complete based on code presence alone.
