@@ -170,6 +170,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     active,
     others,
     data: vaultData,
+    revision,
     removeAttachment,
     loadProfiles,
     createProfile,
@@ -188,6 +189,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const { ask, request, finish } = useConfirmationHost(Boolean(vaultSession))
   const [retry, setRetry] = useState(0)
   const [saveError, setSaveError] = useState('')
+  const [savedRevision, setSavedRevision] = useState<symbol>()
   useEffect(() => subscribeToReset(), [])
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
@@ -361,6 +363,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     persistVaultData(vaultData, vault, vaultSession)
       .then(() => {
         if (current) {
+          setSavedRevision(revision)
           setSaveError('')
           setVaultError('')
         }
@@ -374,7 +377,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     return () => {
       current = false
     }
-  }, [vaultData, storageReady, vault, vaultSession, persistVaultData, retry])
+  }, [vaultData, revision, storageReady, vault, vaultSession, persistVaultData, retry])
 
   const changeAutoLockMinutes = (minutes: number) => {
     if (![0, 5, 10, 15, 30].includes(minutes)) return
@@ -1610,6 +1613,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     <>
       <div
         className={profileName ? 'mobile-experience' : 'mobile-experience onboarding'}
+        data-save-state={saveError ? 'error' : savedRevision === revision ? 'saved' : 'saving'}
         {...appearance}
         onClick={(event) => {
           if (preferences.haptics && (event.target as Element).closest('button'))

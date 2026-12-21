@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -47,3 +50,47 @@ jobs:
 
       - name: Production build
         run: pnpm run build
+
+  browser:
+    name: Pocket Vault (${{ matrix.project }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            os: ubuntu-24.04
+            install: --with-deps --only-shell chromium
+          - project: firefox
+            os: ubuntu-24.04
+            install: --with-deps firefox
+          - project: webkit
+            os: ubuntu-24.04
+            install: --with-deps webkit
+          - project: visual
+            os: windows-2025
+            install: --only-shell chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install ${{ matrix.install }}
+      - run: pnpm build
+      - run: pnpm exec playwright test --project=${{ matrix.project }}
+      - name: Retain synthetic screenshot differences only
+        if: failure() && matrix.project == 'visual'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-differences
+          path: |
+            test-results/**/*-diff.png
+            test-results/**/*-actual.png
+          if-no-files-found: ignore
+          retention-days: 3

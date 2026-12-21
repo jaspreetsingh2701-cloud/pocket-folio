@@ -26,7 +26,11 @@ export function usePockets() {
     () => ({ id, profileName, wallets: allCards, forms: savedForms, categories, schedule }),
     [id, profileName, allCards, savedForms, categories, schedule],
   )
-  const data = useMemo(() => packProfiles(active, others), [active, others])
+  // Identify a snapshot without retaining its decrypted contents after the vault locks.
+  const { data, revision } = useMemo(
+    () => ({ data: packProfiles(active, others), revision: Symbol() }),
+    [active, others],
+  )
 
   const select = useCallback((pocket: Pocket, remaining: Pocket[]) => {
     setId(pocket.id)
@@ -88,6 +92,7 @@ export function usePockets() {
     active,
     others,
     data,
+    revision,
     loadProfiles,
     createProfile,
     switchProfile,
