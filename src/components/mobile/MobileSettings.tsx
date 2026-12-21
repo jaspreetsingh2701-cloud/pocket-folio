@@ -2,6 +2,7 @@ import { useConfirmation } from './useConfirmation'
 import { WalletSheet } from './WalletSheet'
 import { StoragePanel, type StorageProps } from './StoragePanel'
 import { WalletLogo } from '../WalletLogo'
+import { SupportLinks } from '../../support/SupportLinks'
 import { ResetApp } from './ResetApp'
 import { ExportDetails } from './ExportDetails'
 import { useOfflineStatus } from '../../offlineApp'
@@ -227,6 +228,7 @@ export function MobileSettings({
             {menu('Data')}
             {menu('Storage')}
             {menu('App')}
+            <SupportLinks />
           </div>
         </section>
         <button className="primary-action" onClick={onLock}>

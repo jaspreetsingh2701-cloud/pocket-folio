@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { publicSupport, supportFiles } from './scripts/publicSupport'
 
 const buildId = Date.now().toString(36)
 
@@ -9,6 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    publicSupport(),
     {
       name: 'pocket-vault-offline-assets',
       apply: 'build',
@@ -32,6 +34,7 @@ export default defineConfig({
           id: buildId,
           files: [
             'index.html',
+            ...supportFiles,
             'manifest.webmanifest',
             'wallet.png',
             'launch-rosette.svg',

@@ -17,7 +17,9 @@ This is the working backlog for the Web release. A checkbox means the work or va
 - [ ] **Profile preview and PDF export:** generate a printable one-page profile from selected vault fields.
 - [ ] **Storage and large-file handling:** replace placeholder storage usage with real measurements and handle IndexedDB quota limits, large backup files, and interrupted operations safely.
 - [ ] **Cross-browser/offline readiness:** verify production service-worker caching, offline startup/navigation, and browser storage persistence/eviction behaviour.
-- [ ] **Help and settings completeness:** implement or deliberately remove visible placeholder destinations/actions (including Help & support and any desktop settings that are not functional).
+- [ ] **Help and settings completeness:** confirm that desktop Help & support opens the public FAQs. Review remaining desktop settings placeholders before release.
+- [ ] Verify Terms, Privacy and Help & contact before unlocking, then Settings → Help & legal. Check offline access, larger text, both themes and device Back.
+- [ ] Complete the [contact and legal review](HELP_AND_LEGAL.md). Confirm the release mailbox, verify that email drafts contain no vault data, and check the public policy without signing in.
 
 ### Web release testing still outstanding
 

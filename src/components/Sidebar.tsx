@@ -53,7 +53,9 @@ export function Sidebar({ active, isOpen, onNavigate, onNotify, onClose }: Sideb
           <p>12.4 MB <span>of 50 MB used</span></p>
         </div>
         <button className="nav-item bottom-nav" onClick={() => onNavigate('Settings')}><Settings2 size={18} /><span>Settings</span></button>
-        <button className="nav-item bottom-nav" onClick={() => onNotify('Help centre is coming soon.')}><CircleHelp size={18} /><span>Help & support</span></button>
+        <a className="nav-item bottom-nav tw:no-underline" href="/help.html" target="_blank" rel="noopener noreferrer">
+          <CircleHelp size={18} /><span>Help & support</span>
+        </a>
         <div className="profile-row">
           <div className="profile-avatar">JS</div>
           <div className="profile-copy"><strong>Jaspreet Singh</strong><span>Personal account</span></div>

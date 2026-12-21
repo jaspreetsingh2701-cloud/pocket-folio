@@ -3,6 +3,7 @@ import { PasswordInput } from './PasswordInput'
 import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
+import { SupportLinks } from '../../support/SupportLinks'
 import {
   disableDeviceUnlock,
   hasDeviceUnlock,
@@ -167,6 +168,7 @@ export function VaultAccess({ onUnlocked }: Props) {
           <button className="primary-action" onClick={() => window.location.reload()}>
             Try again
           </button>
+          <SupportLinks entry />
         </section>
       </main>
     )
@@ -345,6 +347,7 @@ export function VaultAccess({ onUnlocked }: Props) {
             cannot be recovered.
           </p>
         )}
+        <SupportLinks entry />
       </section>
     </main>
   )

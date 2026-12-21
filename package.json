@@ -12,7 +12,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --test src/components/mobile/listItems.test.js src/components/mobile/deviceUnlock.test.js src/components/mobile/schedule.test.js src/components/mobile/storagePolicy.test.js src/offlineWorker.test.js src/components/mobile/walletDisplay.test.js src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js src/security/vaultLifecycle.test.js src/components/mobile/encryptedMobileDatabase.test.js src/components/mobile/encryptedBackup.test.js",
+    "test": "node --test src/support/support.test.js src/components/mobile/listItems.test.js src/components/mobile/deviceUnlock.test.js src/components/mobile/schedule.test.js src/components/mobile/storagePolicy.test.js src/offlineWorker.test.js src/components/mobile/walletDisplay.test.js src/components/mobile/mobileStorage.test.js src/components/mobile/mobileDatabase.test.js src/security/crypto.test.js src/security/passwordKdf.test.js src/security/vaultLifecycle.test.js src/components/mobile/encryptedMobileDatabase.test.js src/components/mobile/encryptedBackup.test.js",
     "android:sync": "pnpm build && cap sync android",
     "android:open": "cap open android",
     "android:run": "cap run android"

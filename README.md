@@ -19,6 +19,7 @@ React, TypeScript, Vite, Capacitor, encrypted IndexedDB records and Android Keys
 - [Security](docs/SECURITY.md) · [Design system](docs/DESIGN_SYSTEM.md)
 - [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 - [Install or refresh the PWA](docs/LOCAL_PWA_USB_DEVELOPMENT.md) · [Build and test Android](docs/ANDROID_DEVELOPMENT.md) · [Wallet test checklist](docs/WALLET_UPDATES_TEST_CHECKLIST.md)
+- [Help pages, contact email and legal review](docs/HELP_AND_LEGAL.md)
 
 ## Status
 Mobile supports local vault creation, unlock, encrypted backup export and restore. Test with synthetic data while device verification is in progress.
