@@ -1,8 +1,8 @@
 import type { MobileAppData, ProfileDirectory } from './mobileDatabase'
-import type { FormTemplate, Wallet } from './mobileData'
+import type { FormTemplate, Wallet, ScheduleItem } from './mobileData'
 import { keepRecoverableCards, normalizeWallets } from './walletRecords.ts'
 import { initialSets } from './walletSets.ts'
-import { templateCategories } from './cardTemplates.ts'
+import { templateCategories, upgradeTemplate } from './cardTemplates.ts'
 
 export const defaultCategories = [
   ...new Set(['Personal', 'Identity', 'Finance', 'Documents', ...templateCategories]),
@@ -13,6 +13,7 @@ export interface Pocket {
   categories: string[]
   wallets: Wallet[]
   forms: FormTemplate[]
+  schedule?: ScheduleItem[]
 }
 
 export function unpackProfiles(data: MobileAppData): Pocket[] {
@@ -24,7 +25,9 @@ export function unpackProfiles(data: MobileAppData): Pocket[] {
   }
   const profiles = directory.profiles.map((profile) => {
     const belongs = (item: { profileId?: string }) => (item.profileId ?? 'primary') === profile.id
-    const wallets = normalizeWallets(keepRecoverableCards(data.wallets.filter(belongs), Date.now()))
+    const wallets = normalizeWallets(
+      keepRecoverableCards(data.wallets.filter(belongs), Date.now()),
+    ).map(upgradeTemplate)
     const forms = data.forms.filter(belongs)
     // Older vaults had built-in shortcuts and no editable Home sets.
     if (!data.directory && wallets.length) {
@@ -36,6 +39,7 @@ export function unpackProfiles(data: MobileAppData): Pocket[] {
       id: profile.id,
       profileName: profile.name,
       categories: profile.categories,
+      schedule: profile.schedule,
       wallets,
       forms,
     }
@@ -52,7 +56,8 @@ export function packProfiles(active: Pocket, others: Pocket[]): MobileAppData {
     categories: active.categories,
     directory: {
       activeId: active.id,
-      profiles: profiles.map(({ id, profileName, categories }) => ({
+      profiles: profiles.map(({ id, profileName, categories, schedule }) => ({
+        schedule,
         id,
         name: profileName,
         categories,

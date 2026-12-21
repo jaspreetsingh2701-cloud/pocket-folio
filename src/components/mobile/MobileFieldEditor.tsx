@@ -1,5 +1,6 @@
 import { FieldValue } from './FieldValue'
 import { validateValue } from './validateValue'
+import { validateDetail } from './timeline'
 import { WalletPicker } from './WalletPicker'
 import { useState } from 'react'
 import { PageHeader } from './WalletUI'
@@ -22,6 +23,7 @@ const fieldTypes = [
 interface Props {
   cards: Wallet[]
   field?: WalletField
+  siblings: WalletField[]
   onSave: (
     label: string,
     value: string,
@@ -33,7 +35,7 @@ interface Props {
   onCancel: () => void
 }
 
-export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
+export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: Props) {
   const [label, setLabel] = useState(field?.label ?? '')
   const [value, setValue] = useState(field?.value ?? '')
   const [type, setType] = useState<WalletFieldType>(field?.type ?? 'input')
@@ -93,6 +95,7 @@ export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
         </label>
       )}
       <FieldValue
+        fieldName={label}
         value={value}
         type={type}
         options={options}
@@ -128,7 +131,15 @@ export function MobileFieldEditor({ cards, field, onSave, onCancel }: Props) {
             setValidationError('Enter a field label.')
             return
           }
-          const error = validateValue(value.trim(), type, options)
+          const error =
+            validateValue(value.trim(), type, options) ||
+            validateDetail(siblings, {
+              id: field?.id ?? '',
+              label,
+              value: value.trim(),
+              type,
+              expiresOn,
+            })
           if (error) {
             setValidationError(error)
             return

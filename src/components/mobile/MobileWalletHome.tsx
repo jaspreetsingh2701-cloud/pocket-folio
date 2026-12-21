@@ -18,20 +18,30 @@ interface HeaderProps {
   userName: string
   onProfile: () => void
   onSearch: () => void
+  onSchedule: () => void
   onSettings: () => void
 }
 
-export function WalletHomeHeader({ userName, onProfile, onSearch, onSettings }: HeaderProps) {
+export function WalletHomeHeader({
+  userName,
+  onProfile,
+  onSearch,
+  onSettings,
+  onSchedule,
+}: HeaderProps) {
   return (
     <header className="folio-header tw:flex tw:items-center tw:gap-2">
-      <div className="tw:min-w-0 tw:flex-1">
+      <div className="folio-name tw:min-w-0 tw:flex-1">
         <p>Personal vault</p>
         <h1>
-          <button className="tw:max-w-full tw:truncate" onClick={onProfile} title="All details">
+          <button onClick={onProfile} title="All details">
             {userName}’s pocket
           </button>
         </h1>
       </div>
+      <IconButton label="Schedule" onClick={onSchedule}>
+        <CalendarClock size={19} />
+      </IconButton>
       <IconButton label="Search" onClick={onSearch}>
         <Search size={19} />
       </IconButton>
@@ -107,7 +117,9 @@ export function MobileWalletHome(props: Props) {
         <>
           <button onClick={onShowAllCards}>
             {compact ? <Layers size={17} /> : null}
-            {!compact && remaining ? `+${remaining} more cards` : 'All cards'}
+            {!compact && remaining
+              ? `+${remaining} more ${remaining === 1 ? 'card' : 'cards'}`
+              : 'All cards'}
             {!compact && <ChevronRight size={16} />}
           </button>
           <button onClick={onAddCard}>

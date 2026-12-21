@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { MobileAppData } from './mobileDatabase'
-import type { FormTemplate, Wallet, WalletAttachment } from './mobileData'
+import type { FormTemplate, Wallet, WalletAttachment, ScheduleItem } from './mobileData'
 import { createCard, type CardTemplate } from './cardTemplates'
 import { initialSets } from './walletSets'
 import { makeId } from './walletRecords'
@@ -21,9 +21,10 @@ export function usePockets() {
   const [savedForms, setSavedForms] = useState<FormTemplate[]>([])
   const [categories, setCategories] = useState(defaultCategories)
   const [others, setOthers] = useState<Pocket[]>([])
+  const [schedule, setSchedule] = useState<ScheduleItem[]>([])
   const active = useMemo(
-    () => ({ id, profileName, wallets: allCards, forms: savedForms, categories }),
-    [id, profileName, allCards, savedForms, categories],
+    () => ({ id, profileName, wallets: allCards, forms: savedForms, categories, schedule }),
+    [id, profileName, allCards, savedForms, categories, schedule],
   )
   const data = useMemo(() => packProfiles(active, others), [active, others])
 
@@ -31,6 +32,7 @@ export function usePockets() {
     setId(pocket.id)
     setProfileName(pocket.profileName)
     setCards(pocket.wallets)
+    setSchedule(pocket.schedule ?? [])
     setSavedForms(pocket.forms)
     setCategories(pocket.categories)
     setOthers(remaining)
@@ -91,6 +93,7 @@ export function usePockets() {
     switchProfile,
     setCards,
     setSavedForms,
+    setSchedule,
     setCategories,
   }
 }

@@ -1,3 +1,6 @@
+import { useConfirmation } from './useConfirmation'
+import { revokeRestoredDeviceAccess } from './deviceUnlock'
+import { PasswordInput } from './PasswordInput'
 import { storageIssue } from './storagePolicy'
 import type { Wallet } from './mobileData'
 import { readLastBackup, readBackupSize, recordBackup, updatedCardsSince } from './backupReminder'
@@ -28,6 +31,7 @@ function backupFilename() {
 }
 
 export function MobileBackup({ cards, session, onRestored }: Props) {
+  const ask = useConfirmation()
   const [lastBackup, setLastBackup] = useState(() => readLastBackup(session.vaultId))
   const [backupSize, setBackupSize] = useState(() => readBackupSize(session.vaultId))
   const changes = lastBackup ? updatedCardsSince(cards, lastBackup) : 0
@@ -176,9 +180,13 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
           ? await unlockVault(backupVault, password)
           : await unlockVaultWithRecoveryKey(backupVault, recoveryKey.trim())
       if (
-        !window.confirm(
-          'Replace the vault currently on this device with the selected backup? This cannot be undone.',
-        )
+        !(await ask({
+          title: 'Replace this vault?',
+          message:
+            'The backup will replace all current data on this device. You’ll need to set up device unlock again. This cannot be undone.',
+          action: 'Replace vault',
+          destructive: true,
+        }))
       ) {
         importedSession.lock()
         importedSession = undefined
@@ -190,6 +198,10 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
         session.vaultId,
       )
       restoreCommitted = true
+      // Failed imports must leave the current vault's device unlock untouched.
+      const accessReset = await Promise.allSettled(
+        Array.from(new Set([session.vaultId, restoredVault.id]), revokeRestoredDeviceAccess),
+      )
       await onRestored(restoredVault, importedSession)
       setSerialized('')
       setBackupVault(null)
@@ -197,7 +209,11 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
       setBackupArchiveInfo(null)
       setPassword('')
       setRecoveryKey('')
-      setMessage('Encrypted backup imported successfully.')
+      if (accessReset.some((result) => result.status === 'rejected' || !result.value)) {
+        setError('Backup imported. Check Device unlock in Security because key cleanup failed.')
+      } else {
+        setMessage('Encrypted backup imported successfully.')
+      }
     } catch (error) {
       importedSession?.lock()
       const issue = storageIssue(error)
@@ -319,9 +335,10 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
           {unlockMethod === 'password' ? (
             <>
               <label htmlFor="backup-password">Backup password</label>
-              <input
+              <PasswordInput
+                key="backup-password"
                 id="backup-password"
-                type="password"
+                secretName="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -330,9 +347,10 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
           ) : (
             <>
               <label htmlFor="backup-recovery-key">Backup recovery key</label>
-              <input
+              <PasswordInput
+                key="backup-recovery-key"
                 id="backup-recovery-key"
-                type="password"
+                secretName="recovery key"
                 autoComplete="off"
                 value={recoveryKey}
                 onChange={(event) => setRecoveryKey(event.target.value)}

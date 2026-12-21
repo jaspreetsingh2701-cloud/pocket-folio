@@ -1,3 +1,4 @@
+import { useBackAction } from './useBackAction'
 import type { ReactNode, ComponentProps } from 'react'
 import { ChevronLeft, CreditCard, ChevronRight } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -31,6 +32,7 @@ export function PageHeader({
   onBack: () => void
   action?: ReactNode
 }) {
+  useBackAction(onBack)
   return (
     <header className="page-header">
       <div className="tw:flex tw:items-center tw:justify-between">

@@ -16,8 +16,13 @@ import { useReveal } from './useReveal'
 import { displayValue, searchCards, detailCount, hasDetail } from './walletDisplay'
 import type { Wallet, WalletField } from './mobileData'
 
+export type ProfileFilters = { query: string; open: string[]; favourites: boolean }
+
 interface Props {
+  filters?: ProfileFilters
+  onFilters?: (filters: ProfileFilters) => void
   cards: Wallet[]
+  overview?: Wallet | null
   compact: boolean
   autoHide: boolean
   profileName: string
@@ -31,7 +36,10 @@ interface Props {
 }
 
 export function MobileProfile({
+  filters,
+  onFilters,
   cards,
+  overview,
   compact,
   autoHide,
   profileName,
@@ -45,9 +53,10 @@ export function MobileProfile({
 }: Props) {
   const [revealed, toggle] = useReveal(autoHide)
   const [exporting, setExporting] = useState(false)
-  const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<string[]>([])
-  const [favourites, setFavourites] = useState(false)
+  const [local, setLocal] = useState<ProfileFilters>({ query: '', open: [], favourites: false })
+  const { query, open, favourites } = filters ?? local
+  const update = onFilters ?? setLocal
+  const setOpen = (open: string[]) => update({ query, open, favourites })
   const starred = cards
     .map((card) => ({
       ...card,
@@ -64,7 +73,7 @@ export function MobileProfile({
   return (
     <main className="mobile-content">
       <PageHeader
-        title="All details"
+        title={overview ? overview.title + ' overview' : 'All details'}
         onBack={onBack}
         action={
           <IconButton label="Save as PDF" onClick={() => setExporting(true)}>
@@ -80,8 +89,11 @@ export function MobileProfile({
           placeholder="Find a card or detail"
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value)
-            setOpen(e.target.value || favourites ? shown.map((card) => card.id) : [])
+            update({
+              query: e.target.value,
+              favourites,
+              open: e.target.value || favourites ? shown.map((card) => card.id) : [],
+            })
           }}
         />
       </label>
@@ -89,8 +101,11 @@ export function MobileProfile({
         className="text-action tw:mt-2"
         aria-pressed={favourites}
         onClick={() => {
-          setFavourites(!favourites)
-          setOpen(favourites ? [] : starred.map((card) => card.id))
+          update({
+            query,
+            favourites: !favourites,
+            open: favourites ? [] : starred.map((card) => card.id),
+          })
         }}
       >
         <Star size={16} fill={favourites ? 'currentColor' : 'none'} />
@@ -107,49 +122,64 @@ export function MobileProfile({
           {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
           {revealed ? 'Hide' : 'Show'} sensitive details
         </button>
-        {!!groups.length && (
+        {!overview && !!groups.length && (
           <button className="text-action" onClick={() => (allOpen ? setOpen([]) : expand())}>
             {allOpen ? 'Collapse all' : 'Expand all'}
           </button>
         )}
       </div>
+      {groups.some(({ card }) => overview || open.includes(card.id)) && (
+        <p className="muted tw:mb-3">Tap a saved answer to select it for copying.</p>
+      )}
       {groups.map(({ card, sections }) => {
-        const expanded = open.includes(card.id)
+        const expanded = Boolean(overview) || open.includes(card.id)
         const count = sections.reduce((total, s) => total + s.fields.filter(hasDetail).length, 0)
         return (
           <section
             key={card.id}
-            className={compact ? 'wallet-panel profile-group tw:mb-3' : 'profile-group tw:mb-4'}
+            className={
+              overview
+                ? 'profile-group card-overview'
+                : compact
+                  ? 'wallet-panel profile-group tw:mb-3'
+                  : 'profile-group tw:mb-4'
+            }
           >
-            <button
-              aria-expanded={expanded}
-              className="tw:block tw:w-full"
-              onClick={() =>
-                setOpen(expanded ? open.filter((id) => id !== card.id) : [...open, card.id])
-              }
-            >
-              {!compact && <WalletCard card={card} />}
-              <span className="group-heading tw:flex tw:items-center tw:gap-2">
-                {compact && <CardBadge card={card} />}
-                <strong className="tw:flex-1 tw:text-left">
-                  {compact ? card.title : 'Details'}
-                  {card.archived ? ' · Archived' : ''}
-                </strong>
-                <small>{detailCount(count)}</small>
-                <ChevronDown size={17} className={expanded ? 'tw:rotate-180' : ''} />
-              </span>
-            </button>
+            {!overview && (
+              <button
+                aria-expanded={expanded}
+                className="tw:block tw:w-full"
+                onClick={() =>
+                  setOpen(expanded ? open.filter((id) => id !== card.id) : [...open, card.id])
+                }
+              >
+                {!compact && <WalletCard card={card} />}
+                <span className="group-heading tw:flex tw:items-center tw:gap-2">
+                  {compact && <CardBadge card={card} />}
+                  <strong className="tw:flex-1 tw:text-left">
+                    {compact ? card.title : 'Details'}
+                    {card.archived ? ' · Archived' : ''}
+                  </strong>
+                  <small>{detailCount(count)}</small>
+                  <ChevronDown size={17} className={expanded ? 'tw:rotate-180' : ''} />
+                </span>
+              </button>
+            )}
             {expanded && (
-              <div className={compact ? '' : 'wallet-panel'}>
+              <div className={compact || overview ? '' : 'wallet-panel'}>
                 {sections.map(({ card: child, fields }) => (
-                  <div key={child.id}>
-                    {card !== child && (
+                  <div key={child.id} className={overview ? 'wallet-panel tw:mb-3' : undefined}>
+                    {(overview || card !== child) && (
                       <button className="text-action" onClick={() => onOpen(card, child)}>
                         <Layers size={16} />
                         {child.title}
+                        {overview && <ArrowUpRight className="tw:ml-auto" size={16} />}
                       </button>
                     )}
-                    {fields.map((field) => (
+                    {overview && !fields.some(hasDetail) && (
+                      <p className="muted tw:pb-3">No saved details yet</p>
+                    )}
+                    {(overview ? fields.filter(hasDetail) : fields).map((field) => (
                       <div key={field.id}>
                         <button
                           className="profile-field tw:w-full tw:text-left"
@@ -158,7 +188,13 @@ export function MobileProfile({
                             field.value ? onToggle(field) : onOpen(card, child, field)
                           }
                         >
-                          <span>{field.label}</span>
+                          <span>
+                            {field.listItem
+                              ? field.listItem.checked
+                                ? 'Checked'
+                                : 'To do'
+                              : field.label}
+                          </span>
                           <strong>
                             {field.value ? displayValue(field, revealed) : 'Open detail'}
                           </strong>
@@ -176,9 +212,11 @@ export function MobileProfile({
                     ))}
                   </div>
                 ))}
-                <button className="text-action" onClick={() => onOpen(card)}>
-                  Open card <ArrowUpRight size={15} />
-                </button>
+                {!overview && (
+                  <button className="text-action" onClick={() => onOpen(card)}>
+                    Open card <ArrowUpRight size={15} />
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -195,7 +233,7 @@ export function MobileProfile({
       {exporting && (
         <ExportDetails
           cards={shown}
-          title={profileName || 'All details'}
+          title={overview?.title || profileName || 'All details'}
           picked={selectedFields}
           query={query}
           onClose={() => setExporting(false)}

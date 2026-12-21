@@ -68,7 +68,14 @@ export function hasDetail(field: WalletField) {
   return Boolean(field.value.trim() || field.attachments?.length)
 }
 
+export function listProgress(fields: WalletField[]) {
+  return fields.length
+    ? `${fields.filter((item) => item.listItem?.checked).length} of ${fields.length} checked`
+    : 'Ready for your first item'
+}
+
 export function cardSummary(card: Wallet) {
+  if (card.list) return listProgress(card.fields)
   const children = card.subcards?.length ?? 0
   const count = visibleFields(card.fields).filter(hasDetail).length
   return [
@@ -98,7 +105,9 @@ export function matchesField(field: WalletField, query: string) {
   return (
     label.includes(query) ||
     [field.id, label].some((key) => aliases[key]?.includes?.(query)) ||
-    (!isPrivate(field) && field.value.toLowerCase().includes(query)) ||
+    (!isPrivate(field) &&
+      (field.value.toLowerCase().includes(query) ||
+        Boolean(field.listItem?.note?.toLowerCase().includes(query)))) ||
     Boolean(field.attachments?.some((file) => file.name.toLowerCase().includes(query)))
   )
 }

@@ -2,7 +2,7 @@ import type { Wallet, WalletField, WalletFieldType } from './mobileData'
 import type { cardIcons } from './cardIcons'
 import { makeId } from './walletRecords.ts'
 
-type FieldSpec = Pick<WalletField, 'label' | 'type' | 'sensitive' | 'section'>
+type FieldSpec = Pick<WalletField, 'label' | 'type' | 'sensitive' | 'section' | 'options'>
 export interface CardTemplate {
   title: string
   category: string
@@ -35,6 +35,37 @@ function template(
 ): CardTemplate {
   return { title, category, tone, icon, fields: details(items) }
 }
+
+const employmentFields: Detail[] = [
+  'Company',
+  'Job title',
+  date('Joining date'),
+  date('End date'),
+  { ...field('Work mode', 'radio'), options: ['Onsite', 'Remote', 'Hybrid'] },
+  'Work location',
+  secret('Employee ID'),
+  field('Employee email', 'email'),
+  field('HR email', 'email'),
+  phone('HR contact'),
+  secret('EPF member ID'),
+  field('Gap explanation', 'textarea', true),
+]
+
+const educationFields = [
+  date('Start date'),
+  date('End date'),
+  field('Course type'),
+  field('Major'),
+  field('Percentage', 'number'),
+]
+
+export const employmentTemplate = template(
+  'Employment',
+  'Career',
+  'pink',
+  'BriefcaseBusiness',
+  ...employmentFields,
+)
 
 export const starterCards = [
   template(
@@ -69,10 +100,7 @@ export const starterCards = [
     'Career',
     'pink',
     'BriefcaseBusiness',
-    'Company',
-    'Job title',
-    date('Joining date'),
-    'Work location',
+    ...employmentFields,
     'Notice period',
     secret('Total CTC'),
     secret('UAN'),
@@ -186,18 +214,7 @@ export const library = [
     secret('Folio number'),
     secret('Amount'),
   ),
-  template(
-    'Employment',
-    'Career',
-    'pink',
-    'BriefcaseBusiness',
-    'Company',
-    'Job title',
-    date('Joining date'),
-    date('Exit date'),
-    'Work location',
-    secret('Employee ID'),
-  ),
+  employmentTemplate,
   template(
     'Salary',
     'Career',
@@ -227,6 +244,7 @@ export const library = [
     'Book',
     'School',
     'Board',
+    ...educationFields,
     'Year of completion',
     secret('Roll number'),
   ),
@@ -237,6 +255,7 @@ export const library = [
     'GraduationCap',
     'College',
     'Degree',
+    ...educationFields,
     'Year of graduation',
     secret('Student ID'),
   ),
@@ -249,6 +268,17 @@ export const library = [
     'Issued by',
     date('Issue date'),
     secret('Certificate ID'),
+  ),
+  template(
+    'Doctor',
+    'Health',
+    'mint',
+    'HeartPulse',
+    'Doctor name',
+    'Specialty',
+    'Clinic',
+    phone(),
+    address(),
   ),
   template(
     'Medical details',
@@ -375,11 +405,52 @@ export const templateCategories = [...new Set(library.map((item) => item.categor
 export function createCard(item: CardTemplate, owner: string): Wallet {
   return {
     ...item,
+    templateName: item.title,
     owner,
     id: makeId(),
     updatedAt: new Date().toISOString(),
     fields: item.fields.map((spec) => ({ ...spec, id: makeId(), value: '' })),
   }
+}
+
+// Only upgrade recognizable older templates once. Preserve custom labels, values,
+// field IDs, ordering and the links already used by saved sets.
+export function upgradeTemplate(card: Wallet): Wallet {
+  const children = card.subcards?.map(upgradeTemplate)
+  const current = children ? { ...card, subcards: children } : card
+  if (card.templateName) return current
+  const labels = new Set(card.fields.map((f) => f.label.toLowerCase()))
+  const employment =
+    labels.has('joining date') &&
+    labels.has('company') &&
+    (card.category === 'Career' || card.category === 'Work' || !card.category)
+  const source = employment
+    ? employmentTemplate
+    : library.find(
+        (t) =>
+          (t.title === 'School' || t.title === 'College') &&
+          labels.has(t.title.toLowerCase()) &&
+          card.category === 'Education',
+      )
+  if (!source) return current
+  if (labels.has('exit date') || labels.has('last working day')) labels.add('end date')
+  if (labels.has('member id')) labels.add('epf member id')
+  const additions = source.fields
+    .filter(
+      (f) =>
+        !labels.has(f.label.toLowerCase()) &&
+        (employment || educationFields.some((field) => field.label === f.label)),
+    )
+    .map((spec) => ({ ...spec, id: makeId(), value: '' }))
+  const fields = card.fields.map((f) =>
+    !f.type &&
+    /^(joining date|exit date|last working day)$/i.test(f.label) &&
+    (!f.value || /^\d{4}-\d{2}-\d{2}$/.test(f.value))
+      ? { ...f, type: 'date' as const }
+      : f,
+  )
+  const templateName = employment && labels.has('notice period') ? 'Career' : source.title
+  return { ...current, templateName, fields: [...fields, ...additions] }
 }
 
 export function reusableDetails(cards: Wallet[], label: string, currentId?: string) {

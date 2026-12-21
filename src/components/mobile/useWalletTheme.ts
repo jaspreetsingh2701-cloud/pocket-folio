@@ -47,6 +47,7 @@ export type WalletPreferences = {
   layout: 'cards' | 'compact'
   leather: Leather
   reduceMotion: boolean
+  tapToEdit: boolean
   largeText: boolean
   haptics: boolean
   conceal: boolean
@@ -60,6 +61,7 @@ const defaults: WalletPreferences = {
   layout: 'cards',
   leather: 'Cognac',
   reduceMotion: false,
+  tapToEdit: false,
   largeText: false,
   haptics: false,
   conceal: true,

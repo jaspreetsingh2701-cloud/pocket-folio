@@ -12,15 +12,16 @@ A privacy-first vault for storing and reusing personal and professional informat
 - Transfer data between devices with encrypted export/import.
 
 ## Technology
-React, TypeScript, Vite, Capacitor, IndexedDB/Dexie (Web), SQLite/SQLCipher (Android), and reviewed cryptographic libraries.
+React, TypeScript, Vite, Capacitor, encrypted IndexedDB records and Android Keystore for native biometric unlock.
 
 ## Documentation
 - [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md)
 - [Security](docs/SECURITY.md) · [Design system](docs/DESIGN_SYSTEM.md)
-- [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Local PWA over USB](docs/LOCAL_PWA_USB_DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md)
+- [Technology](docs/TECH_STACK.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+- [Install or refresh the PWA](docs/LOCAL_PWA_USB_DEVELOPMENT.md) · [Build and test Android](docs/ANDROID_DEVELOPMENT.md) · [Wallet test checklist](docs/WALLET_UPDATES_TEST_CHECKLIST.md)
 
 ## Status
-The mobile web experience now has encrypted local vault setup/unlock and IndexedDB storage. Encrypted backup download and file-based restore are available in the mobile profile. Native Android storage and attachment backup are still pending.
+Mobile supports local vault creation, unlock, encrypted backup export and restore. Test with synthetic data while device verification is in progress.
 
 ## Branding and upgrades
 
@@ -28,33 +29,12 @@ Run `pnpm run assets` after editing the plain wallet artwork in `scripts/wallet.
 
 Pocket Vault keeps the original Android application ID, PWA ID, storage keys and encrypted backup format so existing installations can upgrade in place. Keep using the same origin and import existing `.pfolio` files as usual.
 
-## Android development
+## Run and test
 
-### Prerequisites
-- Node.js supported by the project
-- pnpm
-- Android Studio with an Android SDK
-- A configured Android emulator or USB-debugging-enabled device
+For a fresh checkout, run `pnpm install --frozen-lockfile`. Use `pnpm dev` for local development, `pnpm test` for automated tests and `pnpm build` for a production build.
 
-### First-time setup
-```bash
-pnpm install
-pnpm build
-pnpm exec cap add android
-pnpm exec cap sync android
-```
+For phone testing, follow the [PWA guide](docs/LOCAL_PWA_USB_DEVELOPMENT.md) or the [Android guide](docs/ANDROID_DEVELOPMENT.md). The Android project is already included. Run `pnpm android:sync` before `pnpm android:open` to refresh bundled web assets.
 
-### Everyday development
-After changing the React app:
-
-```bash
-pnpm android:sync
-pnpm android:open
-```
-
-Use Android Studio to run the app on an emulator or connected device.
-
-### Current platform limitations
-The Android shell currently uses the shared React experience. Native Android encrypted storage, SQLCipher, Android Keystore integration, and biometric unlock are separate upcoming milestones. Do not treat IndexedDB as the native Android secure-storage implementation.
+The Android app uses the shared React interface and encrypted IndexedDB records. Android Keystore protects optional biometric unlock. Native database migration remains separate.
 
 **Privacy:** Use synthetic data only. Never commit personal information, vault files, passwords, or keys.

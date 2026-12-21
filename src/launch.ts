@@ -5,6 +5,7 @@ export function finishLaunch() {
   launch.dataset.ready = 'true'
 
   if (
+    document.documentElement.dataset.platformLaunch ||
     document.documentElement.dataset.launchMotion === 'reduced' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
     !launch.animate

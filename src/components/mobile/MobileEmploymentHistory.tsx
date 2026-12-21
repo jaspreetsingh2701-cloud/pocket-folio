@@ -25,7 +25,9 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
     () => [...records].sort((a, b) => Date.parse(b.joiningDate) - Date.parse(a.joiningDate)),
     [records],
   )
+  const invalidDates = exitDate && joiningDate && exitDate < joiningDate
   const save = () => {
+    if (invalidDates) return
     if (!company.trim() || !joiningDate) return
     onAdd({
       company: company.trim(),
@@ -112,10 +114,11 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           <button
             className="save-form-button"
             onClick={save}
-            disabled={!company.trim() || !joiningDate}
+            disabled={!company.trim() || !joiningDate || !!invalidDates}
           >
             Save employment
           </button>
+          {invalidDates && <p role="alert">Exit date cannot be earlier than joining date.</p>}
         </section>
       )}
       {sortedRecords.length ? (

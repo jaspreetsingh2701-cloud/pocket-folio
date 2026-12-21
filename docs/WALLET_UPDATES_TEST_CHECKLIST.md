@@ -33,7 +33,31 @@ This is the working backlog for the Web release. A checkbox means the work or va
 - [ ] Add or complete automated component, integration, and browser E2E coverage for critical journeys.
 - [ ] Run the final lint, typecheck, test suite, and production build; record the exact commit and results below.
 
-**Not part of the current Web release:** native Android SQLCipher/Keystore/biometric work and APK/device packaging. Android build remains the final project step, as agreed. Cloud sync, accounts, shared vaults, and automatic browser form filling remain out of scope for the initial release.
+For native Keystore unlock and phone calendar checks, see [Android development](ANDROID_DEVELOPMENT.md). For the browser version, see [PWA installation and refresh](LOCAL_PWA_USB_DEVELOPMENT.md).
+
+## Quick lists and mobile shortcuts
+
+Use a disposable profile on a phone. Repeat in both themes and with compact layout enabled.
+
+- [ ] From Home and All cards, check that **Add card** offers **Quick list**, **Use a template** and **Custom card**. Verify scanning still opens separately.
+- [ ] Open Quick list. Type one item with the soft keyboard and press Enter. Paste three lines, including a blank line. Check that only non-empty items appear and the keyboard remains ready.
+- [ ] Tick the middle item. Its position and the scroll offset should stay fixed. Edit its text and add a note. Remove it and use Undo.
+- [ ] Create a category with an icon and assign two items. Toggle grouping, tick one, unassign the other and return to original order. Switch lists with unfinished text and check it is still there on return.
+- [ ] Search for a note, open its list, then go back. Confirm the same search text, filter, order and scroll position. Repeat from an expanded group in All details.
+- [ ] Lock and reopen offline. Check list names, notes, icons, checked states and grouping. Export a selected item as PDF. Restore an encrypted backup into a disposable vault and compare.
+- [ ] Use **Fill in details**, skip an answer and finish later. Return to the remaining blanks. Hide empty details on one card and confirm other cards are unchanged.
+- [ ] Turn on tap to edit in Personalization. Verify long press and **Select for copying** both start selection. Turn it off and verify tap selects again.
+- [ ] Move an editable detail with a file and a star. Check its saved set and favourite. Preview the file, remove it from the card and undo. Confirm recent file history clears on lock and profile change.
+- [ ] Rename one related card, recycle it and restore it from Settings → Data. Check that it returns to the right parent and retains files.
+- [ ] Undo card reordering and unpinning a set. Save an upcoming appointment and check **Later** and **Add to calendar** separately. Confirm the phone calendar only receives a draft after an explicit choice.
+
+## Related cards and confirmations
+
+- [ ] Add a company and a file to Career, then tap **+ Related → Copy template**. Verify the new card has the same fields and no saved answers, expiry dates, stars or attachments.
+- [ ] Add another related card using **Start from scratch**. Confirm it is empty.
+- [ ] Enter a different company in the related card and open **View card and related details**. Confirm the headings separate the companies, private details stay masked and unrelated cards are excluded. Lock, reopen and verify again.
+- [ ] Star one detail. Tap your name on Home, then **Favourites**. Check that it shows the starred detail and leaves Home pinning unchanged.
+- [ ] On Schedule, cancel deletion with the Cancel button and device Back. Confirm the appointment is still present. Delete it and verify the event disappears. Use the same checks for files, categories and saved sets.
 
 ---
 

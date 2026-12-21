@@ -1,12 +1,21 @@
-# Pocket Vault ideas for later
+# Pocket Vault product suggestions
 
-These ideas are parked. Review them individually before scheduling work. Add new suggestions here as they come up.
+## Implemented in the mobile wallet
 
-| Idea | What it would let someone do | Decision to revisit |
-| --- | --- | --- |
-| Move a detail | Transfer a detail and its files to a different card without retyping it. | How should existing sets and favourites follow it? |
-| Guided filling | Step through empty details with Save and next, skip optional fields and resume later. | Should progress count fields the user skipped? |
-| Hide unused fields | Collapse empty template fields and reveal them when needed. | Should this preference apply to one card or a whole profile? |
-| Broader undo | Reverse common actions such as moving a card, unpinning a set or removing a detail or file. | Which actions can be reversed safely, and for how long? |
-| Recently viewed files | Find previously opened attachments quickly. | Should viewing history be opt-in, and when should it clear? |
-| Selection gestures | Consider long press to enter selection mode and tap to edit populated values. | Compare it with the existing selection flow and keep a visible, accessible alternative. |
+| Area | How it works |
+| --- | --- |
+| Quick list | Choose **Add card → Quick list**. Type an item or paste several lines. Enter or + adds them. Tap text to edit or add a note. Checkboxes never reorder items. |
+| Categories | Tap a tag to assign a category, create one with an icon or choose **No category**. **Group by category** changes the view. **Original order** restores entry order. Categories are shared across lists in the current profile. |
+| Card creation | **Use a template** offers structured starters. **Custom card** lets you choose the details. Scan a document remains a separate shortcut. |
+| Related cards | The related card menu supports renaming and moving a single entry to the recycle bin. Restoring it also restores a deleted parent while both are recoverable. Linked events stay on the schedule. |
+| Guided filling | **Fill in details** steps through empty answers. Save each answer, skip optional ones or finish later. Returning starts at the first remaining empty answer. **Hide empty** applies to the current card. |
+| Moving details | From the detail menu, move an editable detail and its files to another structured card. Favourites and saved sets follow the same detail ID. Required fields stay on their original cards. |
+| Selecting answers | Tap a saved answer to select it for copying. Under **Settings → Personalization → Comfort** you can enable tap to edit on cards. Hold an answer or choose **Select for copying** in its menu to start selecting. |
+| Returning to results | Search keeps the query, filter, order and scroll position when you return. All details remembers the filter and expanded groups while unlocked. |
+| Undo | The most recent supported action can be undone for six seconds. This includes reordering cards, pinning cards and sets, and removing a detail, list item or file from a card. |
+| Recent files | Search shows up to five recent files from active cards in this profile. History stays in memory and clears on lock, reload or profile switch. |
+| Calendar handoff | After saving an upcoming event, choose **Add to calendar** or **Later**. Save the external draft and verify its reminder in the phone calendar. |
+
+## Ideas for later
+
+Add new ideas here for review before scheduling work.

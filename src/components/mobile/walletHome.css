@@ -50,11 +50,24 @@
 .compact-heading strong {
   color: var(--accent);
 }
+.folio-name {
+  container-type: inline-size;
+}
 .mobile-shell .folio-header h1 {
-  font-size: clamp(23px, 8.5vw, 32px);
+  font-size: clamp(16px, 10.6cqi, 29px);
+  letter-spacing: -0.025em;
 }
 .folio-header h1 button {
   display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-wrap: balance;
+}
+@media (max-width: 360px) {
+  .folio-shell .folio-header {
+    gap: 4px;
+  }
 }
 .folio-home {
   display: flex;
@@ -222,6 +235,7 @@
   }
   .folio-slot {
     flex-basis: 54px;
+    min-height: 54px;
   }
   .folio-slot .saddle-card {
     padding-top: 5px;

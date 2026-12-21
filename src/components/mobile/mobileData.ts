@@ -12,7 +12,13 @@ export type WalletFieldType =
   | 'url'
   | 'password'
 
+export interface ListCategory {
+  name: string
+  icon: string
+}
+
 export interface WalletField {
+  listItem?: { checked: boolean; note?: string }
   id: string
   label: string
   value: string
@@ -40,6 +46,10 @@ export interface Wallet {
   id: WalletId
   title: string
   owner: string
+  templateName?: string
+  list?: { grouped: boolean; categories: ListCategory[] }
+  removedFrom?: { parentId: string; index: number; record?: EmploymentRecord }
+  hideEmpty?: boolean
   fields: WalletField[]
   tone: string
   category?: string
@@ -67,6 +77,17 @@ export interface EmploymentRecord {
   memberId: string
   designationOnExit?: string
   lastDrawnSalary?: string
+}
+
+export interface ScheduleItem {
+  id: string
+  kind: 'Appointment' | 'Reminder'
+  title: string
+  startsAt: number
+  duration: number
+  alertMinutes: number
+  location: string
+  cardId?: string
 }
 
 export interface FormTemplate {

@@ -1,8 +1,16 @@
+import { isAndroidApp } from './androidBiometrics'
+import { PasswordInput } from './PasswordInput'
+import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
-import { disableDeviceUnlock, hasDeviceUnlock, unlockWithDevice } from './deviceUnlock'
+import {
+  disableDeviceUnlock,
+  hasDeviceUnlock,
+  unlockWithDevice,
+  deviceUnlockError,
+} from './deviceUnlock'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Check, Copy, Eye, EyeOff, Fingerprint, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Fingerprint, ShieldCheck } from 'lucide-react'
 import {
   createVaultSetup,
   confirmVaultRecoveryKey,
@@ -35,7 +43,6 @@ export function VaultAccess({ onUnlocked }: Props) {
   const [recoveryKey, setRecoveryKey] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [recoveryCopied, setRecoveryCopied] = useState(false)
 
   useEffect(() => {
@@ -48,7 +55,14 @@ export function VaultAccess({ onUnlocked }: Props) {
       .then(async (saved) => {
         if (!active) return
         setVault(saved)
-        if (saved) {
+        if (saved && isAndroidApp) {
+          // Ignore and discard tab keys left by an older WebView build.
+          try {
+            globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
+          } catch {
+            // The native vault always starts locked.
+          }
+        } else if (saved) {
           // Restore only within this tab's browser session; sessionStorage survives refresh.
           try {
             const serializedKey = globalThis.sessionStorage?.getItem(
@@ -88,6 +102,7 @@ export function VaultAccess({ onUnlocked }: Props) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (busy) return
     setError('')
     setBusy(true)
     try {
@@ -103,7 +118,7 @@ export function VaultAccess({ onUnlocked }: Props) {
         await onUnlocked(vault, session, false)
       } else if (stage === 'recover' && vault) {
         const result = await recoverVaultWithNewPassword(vault, recoveryKey.trim(), newPassword)
-        if (hasDeviceUnlock(vault.id)) disableDeviceUnlock(vault.id)
+        if (hasDeviceUnlock(vault.id)) await disableDeviceUnlock(vault.id)
         await onUnlocked(result.vault, result.session, false)
       }
     } catch {
@@ -119,6 +134,14 @@ export function VaultAccess({ onUnlocked }: Props) {
     }
   }
 
+  function backToUnlock() {
+    setError('')
+    setRecoveryKey('')
+    setNewPassword('')
+    setStage('unlock')
+  }
+  useBackAction(stage === 'recover' ? backToUnlock : undefined)
+  const deviceUnlockEnabled = stage === 'unlock' && vault && hasDeviceUnlock(vault.id)
   const heading =
     stage === 'create'
       ? 'Create your vault'
@@ -159,12 +182,7 @@ export function VaultAccess({ onUnlocked }: Props) {
           <button
             type="button"
             className="vault-text-button vault-back-button"
-            onClick={() => {
-              setError('')
-              setRecoveryKey('')
-              setNewPassword('')
-              setStage('unlock')
-            }}
+            onClick={backToUnlock}
           >
             <ArrowLeft size={15} /> Back to unlock
           </button>
@@ -196,7 +214,8 @@ export function VaultAccess({ onUnlocked }: Props) {
             </button>
             <form onSubmit={submit}>
               <label htmlFor="recovery-confirm">Enter the recovery key to confirm</label>
-              <input
+              <PasswordInput
+                secretName="recovery key"
                 id="recovery-confirm"
                 autoComplete="off"
                 value={recoveryKey}
@@ -215,33 +234,40 @@ export function VaultAccess({ onUnlocked }: Props) {
                 ? 'Choose a strong master password. Your vault data will be encrypted before it is saved on this device.'
                 : stage === 'recover'
                   ? 'Use your recovery key to restore access and choose a new master password.'
-                  : 'Enter your password to unlock your vault.'}
+                  : deviceUnlockEnabled
+                    ? isAndroidApp
+                      ? 'Use biometrics or enter your vault password.'
+                      : 'Use your device or enter your vault password.'
+                    : 'Enter your password to unlock your vault.'}
             </p>
-            {stage === 'unlock' && vault && hasDeviceUnlock(vault.id) && (
+            {deviceUnlockEnabled && (
               <button
                 className="primary-action tw:mb-4"
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true)
+                  setError('')
                   try {
                     const session = await unlockWithDevice(vault)
                     await onUnlocked(vault, session, false)
-                  } catch {
-                    setError('Device unlock unavailable. Use your password instead.')
+                  } catch (error) {
+                    setError(deviceUnlockError(error))
+                    document.getElementById('vault-password')?.focus()
                   } finally {
                     setBusy(false)
                   }
                 }}
               >
                 <Fingerprint size={19} />
-                Unlock with device
+                {isAndroidApp ? 'Unlock with biometrics' : 'Unlock with device'}
               </button>
             )}
             <form onSubmit={submit}>
               {stage === 'recover' ? (
                 <>
                   <label htmlFor="recovery-key">Recovery key</label>
-                  <input
+                  <PasswordInput
+                    secretName="recovery key"
                     id="recovery-key"
                     autoComplete="off"
                     value={recoveryKey}
@@ -249,50 +275,28 @@ export function VaultAccess({ onUnlocked }: Props) {
                     required
                   />
                   <label htmlFor="new-vault-password">New master password</label>
-                  <div className="vault-password-control">
-                    <input
-                      id="new-vault-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      minLength={12}
-                      value={newPassword}
-                      onChange={(event) => setNewPassword(event.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="vault-password-toggle"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((visible) => !visible)}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
+                  <PasswordInput
+                    key="new"
+                    id="new-vault-password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    required
+                  />
                 </>
               ) : (
                 <>
                   <label htmlFor="vault-password">Master password</label>
-                  <div className="vault-password-control">
-                    <input
-                      id="vault-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={stage === 'create' ? 'new-password' : 'current-password'}
-                      minLength={stage === 'create' ? 12 : undefined}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="vault-password-toggle"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((visible) => !visible)}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
+                  <PasswordInput
+                    key="master"
+                    id="vault-password"
+                    autoComplete={stage === 'create' ? 'new-password' : 'current-password'}
+                    minLength={stage === 'create' ? 12 : undefined}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                  />
                 </>
               )}
               <button
@@ -315,6 +319,7 @@ export function VaultAccess({ onUnlocked }: Props) {
             {stage === 'unlock' && (
               <button
                 className="vault-text-button"
+                disabled={busy}
                 onClick={() => {
                   setError('')
                   setStage('recover')

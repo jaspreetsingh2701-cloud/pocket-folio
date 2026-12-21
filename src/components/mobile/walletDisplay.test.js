@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { starterCards, createCard, library, reusableDetails } from './cardTemplates.ts'
 import { suggestedSets, initialSets, toggleSetPin, homeSets, moveSet } from './walletSets.ts'
 import { packProfiles, unpackProfiles, defaultCategories } from './vaultProfiles.ts'
-import { normalizeWallets, keepRecoverableCards, restoreWallet } from './walletRecords.ts'
+import {
+  normalizeWallets,
+  keepRecoverableCards,
+  restoreWallet,
+  relatedCard,
+} from './walletRecords.ts'
 import { exportKey, exportSections, selectedSections } from './cardExport.ts'
 import { scanExpiry, documentLabel, findDocumentMatch } from './scanDetails.ts'
 import { updatedCardsSince } from './backupReminder.ts'
@@ -18,6 +23,43 @@ import {
   displayValue,
   visibleFields,
 } from './walletDisplay.ts'
+
+test('related cards reuse the structure without copying private information or identity', () => {
+  const parent = createCard(
+    starterCards.find((item) => item.title === 'Career'),
+    'Test',
+  )
+  parent.fields[0] = {
+    ...parent.fields[0],
+    value: 'Current employer',
+    sensitive: true,
+    favourite: true,
+    expiresOn: '2029-01-01',
+    attachments: [{ id: 'file' }],
+    section: 'Company details',
+  }
+  const child = relatedCard(parent, 'Previous job', 'template')
+  assert.equal(child.title, 'Previous job')
+  assert.equal(child.templateName, 'Career')
+  assert.notEqual(child.id, parent.id)
+  assert.equal(child.fields.length, parent.fields.length)
+  for (const [index, field] of child.fields.entries()) {
+    const original = parent.fields[index]
+    assert.notEqual(field.id, original.id)
+    for (const key of ['label', 'type', 'sensitive', 'options', 'section'])
+      assert.deepEqual(field[key], original[key])
+    assert.equal(field.value, '')
+    assert.ok(!field.attachments && !field.expiresOn && !field.favourite)
+  }
+  const blank = relatedCard(parent, 'Notes', 'blank')
+  assert.deepEqual(blank.fields, [])
+  assert.equal(blank.templateName, undefined)
+  parent.subcards = [child, blank]
+  assert.deepEqual(
+    searchCards([parent], '')[0].sections.map(({ card }) => card.title),
+    ['Career', 'Previous job', 'Notes'],
+  )
+})
 
 test('starter choices create independent blank cards and one combined ID', () => {
   const cards = starterCards.map((item) => createCard(item, 'Test'))

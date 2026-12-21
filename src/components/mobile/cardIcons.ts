@@ -1,4 +1,5 @@
 import {
+  ListChecks,
   Contact,
   BriefcaseBusiness,
   Wallet as WalletIcon,
@@ -14,6 +15,7 @@ import {
   IdCard,
 } from 'lucide-react'
 export const cardIcons = {
+  ListChecks,
   Contact,
   BriefcaseBusiness,
   Wallet: WalletIcon,

@@ -4,4 +4,8 @@
     <string name="title_activity_main">Pocket Vault</string>
     <string name="package_name">com.pocketfolio.app</string>
     <string name="custom_url_scheme">com.pocketfolio.app</string>
+    <string name="biometric_setup">Set up biometric unlock</string>
+    <string name="biometric_unlock">Unlock Pocket Vault</string>
+    <string name="biometric_cancel">Cancel</string>
+    <string name="use_vault_password">Use vault password</string>
 </resources>

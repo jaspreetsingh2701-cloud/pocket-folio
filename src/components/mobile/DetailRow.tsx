@@ -1,4 +1,6 @@
 import {
+  FolderInput,
+  MapPin,
   Star,
   ArrowDown,
   ArrowUp,
@@ -13,16 +15,19 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { WalletField } from './mobileData'
 import { useReveal } from './useReveal'
 import { IconButton } from './WalletUI'
 import { displayValue } from './walletDisplay'
 import { FieldValue } from './FieldValue'
 import { validateValue } from './validateValue'
+import { isLocation, mapsUrl } from './schedule'
+import { validateDetail } from './timeline'
 import { WalletSheet } from './WalletSheet'
 interface FieldProps {
   field: WalletField
+  tapToEdit: boolean
   picked: boolean
   autoHide: boolean
   focused: boolean
@@ -35,19 +40,28 @@ interface FieldProps {
     onDeleteField: (field: WalletField) => void
     onEditField: (field: WalletField) => void
     onSaveValue: (field: WalletField) => void
+    onCheckTimeline: (field: WalletField) => string | undefined
+    wallet: { fields: WalletField[] }
   }
+  onTransfer?: () => void
   onFiles: () => void
 }
 
 export function DetailRow({
+  onTransfer,
   onFiles,
   field,
+  tapToEdit,
   picked,
   canDelete,
   actions,
   autoHide,
   focused,
 }: FieldProps) {
+  const hold = useRef<number | undefined>(undefined)
+  const held = useRef(false)
+  const cancelHold = () => window.clearTimeout(hold.current)
+  useEffect(() => () => cancelHold(), [])
   const [revealed, toggleReveal] = useReveal(autoHide)
   const [tools, setTools] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
@@ -59,6 +73,8 @@ export function DetailRow({
   }
   const { label, expiresOn } = field
   const count = field.attachments?.length ?? 0
+  const dateHint =
+    draft !== null && draft !== field.value && actions.onCheckTimeline({ ...field, value: draft })
   const menu = (
     <IconButton label={'Manage ' + label} aria-haspopup="dialog" onClick={() => setTools(true)}>
       <Ellipsis size={18} />
@@ -74,7 +90,9 @@ export function DetailRow({
           onSubmit={(event) => {
             event.preventDefault()
             const value = draft.trim()
-            const message = validateValue(value, field.type, field.options)
+            const message =
+              validateValue(value, field.type, field.options) ||
+              validateDetail(actions.wallet.fields, { ...field, value })
             if (message) {
               setError(message)
               return
@@ -83,8 +101,8 @@ export function DetailRow({
             setDraft(null)
           }}
         >
-          <div className="tw:flex tw:items-end tw:gap-1">
-            <div className="tw:min-w-0 tw:flex-1">
+          <div className="tw:flex tw:flex-wrap tw:justify-end tw:items-end tw:gap-1">
+            <div className="tw:min-w-0 tw:grow tw:basis-48">
               <FieldValue
                 autoFocus
                 label={label}
@@ -95,14 +113,21 @@ export function DetailRow({
                 sensitive={field.sensitive}
               />
             </div>
-            <IconButton type="submit" label={'Save ' + label}>
-              <Check size={18} />
-            </IconButton>
-            <IconButton label="Cancel edit" onClick={() => setDraft(null)}>
-              <X size={18} />
-            </IconButton>
-            {menu}
+            <div className="tw:flex tw:gap-1">
+              <IconButton type="submit" label={'Save ' + label}>
+                <Check size={18} />
+              </IconButton>
+              <IconButton label="Cancel edit" onClick={() => setDraft(null)}>
+                <X size={18} />
+              </IconButton>
+              {menu}
+            </div>
           </div>
+          {dateHint && !error && (
+            <p className="muted tw:mt-2" role="status">
+              {dateHint}
+            </p>
+          )}
           {error && (
             <p role="alert" className="field-validation-error">
               {error}
@@ -113,8 +138,24 @@ export function DetailRow({
         <div className="data-row">
           <button
             className="tw:flex-1 tw:min-w-0 tw:text-left"
-            aria-pressed={picked}
-            onClick={() => (field.value ? actions.onToggle(field) : startEditing())}
+            aria-pressed={field.value && !tapToEdit ? picked : undefined}
+            onPointerDown={(event) => {
+              held.current = false
+              if (!field.value || event.button !== 0) return
+              hold.current = window.setTimeout(() => {
+                held.current = true
+                if (!picked) actions.onToggle(field)
+              }, 500)
+            }}
+            onPointerLeave={cancelHold}
+            onPointerCancel={cancelHold}
+            onPointerUp={cancelHold}
+            onContextMenu={(event) => event.preventDefault()}
+            onClick={(event) => {
+              if (held.current && event.detail) return
+              if (field.value && !tapToEdit) actions.onToggle(field)
+              else startEditing()
+            }}
           >
             <small className="tw:flex tw:items-center tw:gap-1">
               {picked && <Check size={14} />}
@@ -161,6 +202,32 @@ export function DetailRow({
       {tools && (
         <WalletSheet title={label} onClose={() => setTools(false)}>
           <div className="wallet-panel action-list">
+            {isLocation(field) && (
+              <a href={mapsUrl(field.value)} target="_blank" rel="noreferrer">
+                <MapPin size={17} /> Open in Google Maps
+              </a>
+            )}
+            {field.value && draft === null && (
+              <button
+                onClick={() => {
+                  setTools(false)
+                  actions.onToggle(field)
+                }}
+              >
+                <Check size={17} />
+                {picked ? 'Deselect answer' : 'Select for copying'}
+              </button>
+            )}
+            {canDelete && onTransfer && draft === null && (
+              <button
+                onClick={() => {
+                  setTools(false)
+                  onTransfer()
+                }}
+              >
+                <FolderInput size={17} /> Move to another card
+              </button>
+            )}
             <button onClick={startEditing}>
               <Pencil size={17} />
               Edit value
@@ -182,15 +249,17 @@ export function DetailRow({
               <Paperclip size={17} />
               Attachments {count || ''}
             </button>
-          </div>
-          <div className="tw:flex tw:justify-between tw:mt-4">
-            <IconButton
-              label={field.favourite ? 'Remove from favourites' : 'Add to favourites'}
-              aria-pressed={!!field.favourite}
-              onClick={() => actions.onFavourite(field)}
+            <button
+              onClick={() => {
+                setTools(false)
+                actions.onFavourite(field)
+              }}
             >
               <Star size={17} fill={field.favourite ? 'currentColor' : 'none'} />
-            </IconButton>
+              {field.favourite ? 'Remove from favourites' : 'Add to favourites'}
+            </button>
+          </div>
+          <div className="tw:flex tw:gap-2 tw:mt-4">
             <IconButton label={`Move ${label} up`} onClick={() => actions.onMoveField(field, -1)}>
               <ArrowUp size={17} />
             </IconButton>
@@ -198,7 +267,11 @@ export function DetailRow({
               <ArrowDown size={17} />
             </IconButton>
             {canDelete && (
-              <IconButton label={`Delete ${label}`} onClick={() => actions.onDeleteField(field)}>
+              <IconButton
+                className="wallet-icon-button tw:ml-auto danger"
+                label={`Delete ${label}`}
+                onClick={() => actions.onDeleteField(field)}
+              >
                 <Trash2 size={16} />
               </IconButton>
             )}

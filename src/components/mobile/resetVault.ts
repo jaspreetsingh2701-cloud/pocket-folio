@@ -1,3 +1,4 @@
+import { disableDeviceUnlock, hasDeviceUnlock } from './deviceUnlock'
 import { unlockVault, type VaultSession } from '../../security/vaultLifecycle'
 import { eraseVault, loadVaultDescriptor } from './mobileDatabase'
 const channelName = 'pocket-folio-reset'
@@ -32,6 +33,7 @@ export async function resetVault(session: VaultSession, password: string, pendin
   verification.lock()
   // An explicit erase can still proceed if the last save ran out of space.
   await pending.catch(() => undefined)
+  if (hasDeviceUnlock(session.vaultId)) await disableDeviceUnlock(session.vaultId)
   await eraseVault(session)
   clearPreferences()
   if ('BroadcastChannel' in window) {

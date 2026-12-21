@@ -17,6 +17,9 @@ import { SetLibrary } from './SetLibrary'
 import type { Wallet, FormTemplate, WalletField } from './mobileData'
 import { PageHeader, IconButton } from './WalletUI'
 import { WalletSheet } from './WalletSheet'
+import { FieldValue } from './FieldValue'
+import { validateValue } from './validateValue'
+import { validateDetail } from './timeline'
 import { displayValue, isPrivate } from './walletDisplay'
 import { MobileProfilePreview } from './MobileProfilePreview'
 
@@ -63,6 +66,7 @@ export function SmartForms({
   const [id, setId] = useState(initialId)
   const form = forms.find((item) => item.id === id)
   const [preview, setPreview] = useState<number | null>(null)
+  const [answer, setAnswer] = useState('')
   const [editing, setEditing] = useState<WalletField | null>(null)
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -139,6 +143,7 @@ export function SmartForms({
             key={field.id}
             onClick={() => {
               setError('')
+              setAnswer('')
               setEditing(field)
             }}
           >
@@ -216,9 +221,14 @@ export function SmartForms({
             <form
               onSubmit={async (event) => {
                 event.preventDefault()
-                const data = new FormData(event.currentTarget)
-                const value = String(data.get('answer') ?? '').trim()
-                if (!value) return
+                const value = answer.trim()
+                const owner = cards
+                  .flatMap((c) => [c, ...(c.subcards ?? [])])
+                  .find((c) => c.fields.some((f) => f.id === editing.id))
+                const issue =
+                  validateValue(value, editing.type, editing.options) ||
+                  validateDetail(owner?.fields ?? [], { ...editing, value })
+                if (!value || issue) return setError(issue || 'Enter an answer.')
                 setBusy(true)
                 try {
                   await onSaveAnswer({ ...editing, value })
@@ -230,22 +240,14 @@ export function SmartForms({
                 }
               }}
             >
-              <label className="form-label">
-                {editing.label}
-                <input
-                  required
-                  name="answer"
-                  type={
-                    isPrivate(editing)
-                      ? 'password'
-                      : editing.type &&
-                          ['tel', 'email', 'url', 'date', 'number'].includes(editing.type)
-                        ? editing.type
-                        : 'text'
-                  }
-                  autoComplete="off"
-                />
-              </label>
+              <FieldValue
+                label={editing.label}
+                type={editing.type}
+                options={editing.options}
+                value={answer}
+                sensitive={isPrivate(editing)}
+                setValue={setAnswer}
+              />
 
               <button className="primary-action tw:mt-4" disabled={busy}>
                 Save to vault

@@ -1,8 +1,8 @@
-import type { FormTemplate, Wallet } from './mobileData'
+import type { FormTemplate, Wallet, ScheduleItem } from './mobileData'
 
 export interface ProfileDirectory {
   activeId: string
-  profiles: { id: string; name: string; categories: string[] }[]
+  profiles: { id: string; name: string; categories: string[]; schedule?: ScheduleItem[] }[]
 }
 
 export interface MobileAppData {

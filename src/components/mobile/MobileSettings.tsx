@@ -1,3 +1,5 @@
+import { useConfirmation } from './useConfirmation'
+import { WalletSheet } from './WalletSheet'
 import { StoragePanel, type StorageProps } from './StoragePanel'
 import { WalletLogo } from '../WalletLogo'
 import { ResetApp } from './ResetApp'
@@ -112,6 +114,12 @@ export function MobileSettings({
   theme,
   onThemeChange,
 }: Props) {
+  const ask = useConfirmation()
+  const [renaming, setRenaming] = useState<string>()
+  const [draftName, setDraftName] = useState('')
+  const taken = categories.some(
+    (name) => name !== renaming && name.toLowerCase() === draftName.trim().toLowerCase(),
+  )
   const offlineStatus = useOfflineStatus()
   const [newCategory, setNewCategory] = useState('')
   const addCategory = () => {
@@ -120,17 +128,15 @@ export function MobileSettings({
     onCategoriesChange([...categories, name])
     setNewCategory('')
   }
-  const renameCategory = (current: string) => {
-    const name = window.prompt('Rename category', current)?.trim().slice(0, 40)
-    if (!name || name.toLowerCase() === current.toLowerCase()) return
-    if (categories.some((item) => item !== current && item.toLowerCase() === name.toLowerCase()))
-      return
-    onCategoriesChange(categories.map((item) => (item === current ? name : item)))
-  }
-  const deleteCategory = (category: string) => {
+  const deleteCategory = async (category: string) => {
     if (
       category === 'Personal' ||
-      !window.confirm(`Delete “${category}”? Cards in this category will move to Personal.`)
+      !(await ask({
+        title: `Delete “${category}”?`,
+        message: 'Cards in this category will move to Personal.',
+        action: 'Delete category',
+        destructive: true,
+      }))
     )
       return
     onCategoriesChange(categories.filter((item) => item !== category))
@@ -153,7 +159,8 @@ export function MobileSettings({
     )
   }
   function toggle(
-    key: 'conceal' | 'reduceMotion' | 'largeText' | 'haptics' | 'lockOnExit' | 'shield',
+    key:
+      'conceal' | 'reduceMotion' | 'largeText' | 'haptics' | 'lockOnExit' | 'shield' | 'tapToEdit',
     label: string,
   ) {
     return (
@@ -257,7 +264,7 @@ export function MobileSettings({
                 </button>
               ))}
             </div>
-            <p>Applies everywhere you see your cards, including Home, Search and Details.</p>
+            <p>Applies to all cards across Pocket Vault.</p>
           </section>
           <section>
             <h2>Appearance</h2>
@@ -280,7 +287,7 @@ export function MobileSettings({
 
           {preferences.layout === 'cards' && (
             <section>
-              <div className="tw:flex tw:justify-between">
+              <div className="settings-heading">
                 <h2>Leather color</h2>
                 <small>{preferences.leather}</small>
               </div>
@@ -304,17 +311,18 @@ export function MobileSettings({
               </div>
             </section>
           )}
-          <button className="primary-action" onClick={onBack}>
-            View Home
-          </button>
-          <section className="tw:mt-5">
+          <section>
             <h2>Comfort</h2>
             <div className="wallet-panel">
               {'vibrate' in navigator && toggle('haptics', 'Gentle haptics')}
               {toggle('reduceMotion', 'Reduce motion')}
               {toggle('largeText', 'Larger text')}
+              {toggle('tapToEdit', 'Tap saved answers to edit in cards')}
             </div>
           </section>
+          <button className="primary-action" onClick={onBack}>
+            View Home
+          </button>
         </div>
       )}
       {page === 'Security' && (
@@ -332,7 +340,7 @@ export function MobileSettings({
               </p>
             </details>
           </div>
-          <h2 className="tw:mt-5">Privacy</h2>
+          <h2 className="settings-subheading">Privacy</h2>
           <div className="wallet-panel">
             {toggle('conceal', 'Hide again after 15 seconds')}
             {toggle('shield', 'Hide when backgrounded')}
@@ -400,6 +408,7 @@ export function MobileSettings({
                 layout: 'cards',
                 leather: 'Cognac',
                 largeText: false,
+                tapToEdit: false,
                 reduceMotion: false,
               })
               onThemeChange('light')
@@ -411,7 +420,6 @@ export function MobileSettings({
       {page === 'Categories' && (
         <div className="settings-extra">
           <section className="profile-group mobile-category-settings">
-            <h2>Categories</h2>
             <p>Organise your cards. Deleting a category moves its cards to Personal.</p>
             <div className="mobile-category-add">
               <input
@@ -431,7 +439,10 @@ export function MobileSettings({
                   <span>{category}</span>
                   <button
                     type="button"
-                    onClick={() => renameCategory(category)}
+                    onClick={() => {
+                      setRenaming(category)
+                      setDraftName(category)
+                    }}
                     aria-label={`Rename ${category}`}
                   >
                     <Pencil size={14} />
@@ -450,6 +461,38 @@ export function MobileSettings({
             </ul>
           </section>
         </div>
+      )}
+      {renaming && (
+        <WalletSheet title="Rename category" onClose={() => setRenaming(undefined)}>
+          <form
+            className="tw:grid tw:gap-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!draftName.trim() || taken) return
+              onCategoriesChange(
+                categories.map((item) => (item === renaming ? draftName.trim() : item)),
+              )
+              setRenaming(undefined)
+            }}
+          >
+            <label className="form-label">
+              Category name
+              <input
+                maxLength={40}
+                required
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+              />
+            </label>
+            {taken && <p role="alert">That category already exists.</p>}
+            <button
+              className="primary-action"
+              disabled={taken || !draftName.trim() || renaming === draftName.trim()}
+            >
+              Save changes
+            </button>
+          </form>
+        </WalletSheet>
       )}
       {page === 'App' && (
         <div className="settings-extra">

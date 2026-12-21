@@ -64,9 +64,14 @@ function readLegacy(storage, key, fallback, validate) {
 }
 
 function isWallet(value) {
+  if (value?.list !== undefined && (!value.list || typeof value.list.grouped !== 'boolean'
+    || !Array.isArray(value.list.categories)
+    || !value.list.categories.every((entry) => entry && typeof entry.name === 'string' && typeof entry.icon === 'string'))) return false
   const validFields = (fields) => Array.isArray(fields) && fields.every((field) =>
     field && typeof field.id === 'string' && typeof field.label === 'string'
       && typeof field.value === 'string'
+      && (field.listItem === undefined || (field.listItem && typeof field.listItem.checked === 'boolean'
+        && (field.listItem.note === undefined || typeof field.listItem.note === 'string')))
       && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number', 'email', 'tel', 'url', 'password'].includes(field.type))
       && (field.options === undefined || (Array.isArray(field.options)
         && field.options.every((option) => typeof option === 'string')))
@@ -222,12 +227,31 @@ function stripAttachmentPayloads(wallet) {
   }
 }
 
+function validSchedule(items) {
+  if (items === undefined) return true
+  if (!Array.isArray(items)) return false
+  const ids = new Set()
+  for (const item of items) {
+    if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
+      || !['Appointment', 'Reminder'].includes(item.kind)
+      || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 100
+      || typeof item.location !== 'string' || item.location.length > 500
+      || (item.cardId !== undefined && typeof item.cardId !== 'string')
+      || !Number.isSafeInteger(item.startsAt) || !Number.isFinite(new Date(item.startsAt).getTime())
+      || !Number.isInteger(item.duration) || item.duration < 1 || item.duration > 1440
+      || !Number.isInteger(item.alertMinutes) || item.alertMinutes < 0 || item.alertMinutes > 10080) return false
+    ids.add(item.id)
+  }
+  return true
+}
+
 function validDirectory(directory, wallets, forms) {
   if (directory === undefined) return [...wallets, ...forms].every((item) => item.profileId === undefined)
   if (!directory || !Array.isArray(directory.profiles)) return false
   const ids = new Set()
   for (const profile of directory.profiles) {
     if (!profile || typeof profile.id !== 'string' || !profile.id || ids.has(profile.id)
+      || !validSchedule(profile.schedule)
       || typeof profile.name !== 'string' || !Array.isArray(profile.categories)
       || !profile.categories.every((name) => typeof name === 'string' && name.trim() && name.length <= 40)) return false
     ids.add(profile.id)

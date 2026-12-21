@@ -6,6 +6,10 @@
 
 /* Keep the reset and the colour system inside the mobile app. */
 .mobile-experience {
+  --section-gap: 20px;
+  --heading-gap: 12px;
+  --content-gap: 16px;
+  --caption-gap: 8px;
   --bg: var(--wallet-background, #fcf1e5);
   --ink: #252a24;
   --secondary: #71685b;
@@ -112,10 +116,10 @@
   padding: calc(18px + env(safe-area-inset-top)) 5.65% max(44px, env(safe-area-inset-bottom));
 }
 .page-header {
-  margin-bottom: 14px;
+  margin-bottom: var(--content-gap);
 }
 .page-header h1 {
-  margin-top: 13px;
+  margin-top: var(--heading-gap);
 }
 .wallet-icon-button,
 .primary-action,
@@ -175,7 +179,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 24px 0 12px;
+  margin: var(--section-gap) 0 var(--heading-gap);
   min-height: 38px;
 }
 .detail-hero + .section-heading {
@@ -302,6 +306,16 @@
   max-width: min(90%, 480px);
   bottom: 90px;
 }
+.mobile-toast > :is(svg, button) {
+  flex-shrink: 0;
+}
+.mobile-toast button {
+  font-weight: 700;
+  min-height: 36px;
+  padding-inline: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .mobile-toast-error {
   background: var(--error);
 }
@@ -426,12 +440,6 @@
 .mobile-shell summary::-webkit-details-marker {
   display: none;
 }
-.save-sticky {
-  position: sticky;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  margin-top: 24px;
-  box-shadow: 0 16px 14px 8px var(--bg);
-}
 .detail-action {
   padding-top: 16px;
   background: var(--bg);
@@ -447,10 +455,11 @@
     scroll-margin-bottom: 130px;
   }
 }
-.field-editor-screen .form-label,
+.field-editor-screen
+  > :is(label, .form-label, .field-value-input, .wallet-panel, .field-validation-error),
 .history-add-form label,
 .history-add-form .form-label {
-  margin-bottom: 16px;
+  margin-bottom: var(--content-gap);
 }
 .history-card,
 .all-cards-list,
@@ -462,10 +471,25 @@
 }
 /* Settings and encrypted backup */
 .settings-screen section {
-  margin: 0 0 30px;
+  margin: 0 0 var(--section-gap);
 }
 .settings-screen h2 {
-  margin-bottom: 13px;
+  margin-bottom: var(--heading-gap);
+}
+.settings-screen .settings-subheading {
+  margin-top: var(--section-gap);
+}
+.settings-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--heading-gap);
+}
+.settings-heading h2 {
+  margin: 0;
+}
+.settings-screen > .wallet-panel + p {
+  margin-top: var(--caption-gap);
 }
 .theme-switch {
   padding: 5px;
@@ -498,11 +522,11 @@
 .settings-screen details[open] summary svg:last-child {
   transform: rotate(90deg);
 }
-.settings-screen p {
+.settings-screen p:not(dialog p) {
   color: var(--secondary);
   padding-bottom: 14px;
 }
-.settings-screen label:focus-within {
+.settings-screen .data-row:focus-within {
   outline: 2px solid var(--accent);
 }
 .settings-extra {
@@ -633,16 +657,23 @@
 }
 .vault-password-control {
   position: relative;
+  min-width: 0;
 }
-.vault-password-control input {
-  padding-right: 56px;
-  min-height: 58px;
+.mobile-shell .vault-password-control input {
+  padding-right: 52px;
 }
-.vault-password-toggle {
+.vault-password-control input::-ms-reveal {
+  display: none;
+}
+.mobile-shell .vault-password-toggle {
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: 0 2px 0 auto;
+  display: grid;
+  place-items: center;
   color: var(--secondary);
-  width: 54px;
+  width: 46px;
+  padding: 0;
+  border-radius: 12px;
 }
 .vault-access-footnote {
   display: flex;

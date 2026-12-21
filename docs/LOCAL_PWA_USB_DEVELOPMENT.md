@@ -93,6 +93,20 @@ Keep the installation and site data intact. Close Pocket Vault, start the produc
 3. Unplug the cable. Close the app and reopen it from the home screen to check that it launches.
 4. Keep an encrypted backup outside the browser. If the browser evicts the offline files, reconnect and repeat the production preview steps.
 
+## Check navigation, reminders and device unlock
+
+- On a cold launch from the installed icon, expect the system startup screen followed by the vault. The full branded splash remains visible when opening the browser version. If Chrome still shows the previous system icon, keep the same installation and check [Chrome’s manifest update process](https://web.dev/articles/manifest-updates).
+- Open Search, a card, More actions and Schedule. Use the Android Back gesture once per layer. The event editor closes first, followed by Schedule, the card and Search. Back at Home may leave the app.
+- Choose **Add card → Choose a template → Doctor** and fill Address. In **More actions → Schedule**, select **Use Address**. Save a test event and reopen it from **Home → Schedule**.
+- Tap **Change location → Open Google Maps**. Select a place and use **Share → Copy link**. Return to Pocket Vault and tap **Paste from Maps** or paste the link manually. Tap **Use this location**, save and reopen the event to verify the change. Opening Maps shares the search with Google.
+- Choose **Add to calendar** and check the Google Calendar or Outlook draft. The native Android build also offers **Phone calendar**. For a file, choose **Download .ics**. Verify the reminder time and save in your calendar. Each option sends the event details outside the vault when used. Later edits do not sync. Saving in Pocket Vault alone does not contact a provider or create a system alarm.
+- Duplicate a card and choose **View card**. Check that it opens the copy. In **Settings → Personalization**, check the spacing between sections in both themes.
+- To test device unlock, go to **Settings → Security → Device unlock**, enter the vault password and complete the passkey prompts. Lock the vault and choose **Unlock with device**. The browser and authenticator must support passkeys with PRF. Keep the password and recovery key available.
+
+## Native Android app
+
+See [Android development](ANDROID_DEVELOPMENT.md) for SDK setup, APK installation, biometric unlock and the phone calendar.
+
 ## Important behaviour and limitations
 
 - `http://localhost:5173` is a different browser origin from a LocalTunnel URL. Browser storage and installed-app data are isolated by origin. An app installed from the tunnel does not automatically share its vault with the localhost installation.

@@ -1,8 +1,12 @@
+import { PasswordInput } from './PasswordInput'
+import { LocationPicker } from './LocationPicker'
+import { isLocationField } from './schedule'
 import type { WalletFieldType } from './mobileData'
 import { WalletPicker } from './WalletPicker'
 interface Props {
   label?: string
   autoFocus?: boolean
+  fieldName?: string
   value: string
   setValue: (v: string) => void
   type?: WalletFieldType
@@ -11,6 +15,7 @@ interface Props {
 }
 export function FieldValue({
   label = 'Value',
+  fieldName = label,
   autoFocus = false,
   value,
   setValue,
@@ -38,27 +43,42 @@ export function FieldValue({
       ]}
       onChange={setValue}
     />
+  ) : type === 'password' || (type === 'input' && sensitive) ? (
+    <div className="form-label field-value-input">
+      <PasswordInput
+        label={label}
+        autoFocus={autoFocus}
+        value={value}
+        autoComplete="off"
+        onChange={(event) => setValue(event.target.value)}
+      />
+    </div>
   ) : (
-    <label className="form-label field-value-input">
-      {label}
-      {type === 'textarea' ? (
-        <textarea
-          autoFocus={autoFocus}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          placeholder="Enter details"
-          rows={3}
-        />
-      ) : (
-        <input
-          autoFocus={autoFocus}
-          step={type === 'number' ? 'any' : undefined}
-          type={type === 'input' ? (sensitive ? 'password' : 'text') : type}
-          autoComplete="off"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
+    <div className="field-value-input">
+      <label className="form-label">
+        {label}
+        {type === 'textarea' ? (
+          <textarea
+            autoFocus={autoFocus}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            placeholder="Enter details"
+            rows={3}
+          />
+        ) : (
+          <input
+            autoFocus={autoFocus}
+            step={type === 'number' ? 'any' : undefined}
+            type={type === 'input' ? 'text' : type}
+            autoComplete="off"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        )}
+      </label>
+      {isLocationField({ label: fieldName, type, sensitive }) && (
+        <LocationPicker value={value} onChange={setValue} />
       )}
-    </label>
+    </div>
   )
 }

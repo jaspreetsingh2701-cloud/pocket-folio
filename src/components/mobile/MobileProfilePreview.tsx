@@ -1,4 +1,5 @@
 import { useReveal } from './useReveal'
+import { useBackAction } from './useBackAction'
 import { ArrowLeft, Eye, EyeOff, Printer } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import type { ExportSection } from './cardExport'
@@ -17,6 +18,7 @@ export function MobileProfilePreview({
   onClose,
   initialReveal = false,
 }: Props) {
+  useBackAction(onClose, 'sheet')
   const [revealSensitive, toggleReveal] = useReveal(true, initialReveal)
   const printableCards = cards.filter((card) =>
     card.fields.some((field) => field.value || field.attachments?.length),

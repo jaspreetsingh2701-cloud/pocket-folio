@@ -20,6 +20,36 @@ export function restoreWallet(card: Wallet): Wallet {
   return { ...card, archived: false, deletedAt: undefined, updatedAt: new Date().toISOString() }
 }
 
+export type RelatedCardMode = 'blank' | 'template' | 'employer'
+
+export function relatedCard(
+  parent: Wallet,
+  title: string,
+  mode: Exclude<RelatedCardMode, 'employer'>,
+): Wallet {
+  const copy = mode === 'template'
+  return {
+    id: makeId(),
+    title,
+    owner: parent.owner,
+    tone: parent.tone,
+    category: parent.category,
+    icon: parent.icon,
+    templateName: copy ? parent.templateName : undefined,
+    fields: copy
+      ? parent.fields.map(({ label, type, sensitive, options, section }) => ({
+          id: makeId(),
+          label,
+          type,
+          sensitive,
+          section,
+          options: options?.slice(),
+          value: '',
+        }))
+      : [],
+  }
+}
+
 export function makeId() {
   return (
     globalThis.crypto?.randomUUID?.() ??

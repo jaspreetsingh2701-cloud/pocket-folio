@@ -23,7 +23,17 @@ export function exportSections(cards: Wallet[], query = ''): ExportSection[] {
         {
           id: card.id,
           title: parent === card ? card.title : parent.title + ' · ' + card.title,
-          fields: available,
+          fields: available.map((field) =>
+            field.listItem
+              ? {
+                  ...field,
+                  label:
+                    (field.listItem.checked ? 'Checked' : 'To do') +
+                    (field.label === 'No category' ? '' : ' · ' + field.label),
+                  value: [field.value, field.listItem.note].filter(Boolean).join(' — '),
+                }
+              : field,
+          ),
         },
       ]
     }),

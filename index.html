@@ -18,6 +18,14 @@
     />
     <title>Pocket Vault</title>
     <script>
+      // Installed apps already have a platform launch screen.
+      if (
+        matchMedia('(display-mode: standalone)').matches ||
+        navigator.standalone ||
+        window.Capacitor?.isNativePlatform?.()
+      ) {
+        document.documentElement.dataset.platformLaunch = 'true'
+      }
       // Match the saved theme before the first paint, even when the app bundle is still loading.
       try {
         const theme = localStorage.getItem('pocket-folio-theme')

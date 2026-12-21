@@ -1,3 +1,4 @@
+import { useBackAction } from './useBackAction'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { IconButton } from './WalletUI'
@@ -11,6 +12,7 @@ export function WalletSheet({
   onClose: () => void
   children: ReactNode
 }) {
+  useBackAction(onClose, 'sheet')
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -22,7 +24,10 @@ export function WalletSheet({
       className="wallet-sheet"
       aria-label={title}
       ref={ref}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}

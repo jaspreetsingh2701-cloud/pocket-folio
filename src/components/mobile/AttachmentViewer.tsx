@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, useRef } from 'react'
+import { FileHistoryContext } from './fileHistory'
+import { useContext, useEffect, lazy, Suspense, useState, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Download, Share2, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
 import { IconButton } from './WalletUI'
 import { WalletSheet } from './WalletSheet'
@@ -18,6 +19,10 @@ interface Props {
   onClose: () => void
 }
 export function AttachmentViewer({ file, index, count, onNavigate, onDelete, onClose }: Props) {
+  const remember = useContext(FileHistoryContext)
+  useEffect(() => {
+    remember?.(file.id)
+  }, [file.id, remember])
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState(1)
   const start = useRef<React.Touch | null>(null)

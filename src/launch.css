@@ -66,6 +66,19 @@ body:has(#launch) {
   justify-items: center;
 }
 
+[data-platform-launch] #launch .launch-brand,
+[data-platform-launch] #launch::before {
+  display: none;
+}
+
+[data-platform-launch] #launch {
+  background: var(--launch-paper);
+}
+
+[data-platform-launch] .launch-help {
+  position: static;
+}
+
 .launch-brand img {
   width: min(68vw, 36dvh, 296px);
   height: auto;

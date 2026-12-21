@@ -1,3 +1,6 @@
+import { useConfirmation } from './useConfirmation'
+import { isAndroidApp } from './androidBiometrics'
+import { PasswordInput } from './PasswordInput'
 import { useState } from 'react'
 import { Palette, RotateCcw, Trash2 } from 'lucide-react'
 import { WalletSheet } from './WalletSheet'
@@ -7,6 +10,7 @@ interface Props {
   onErase: (password: string) => Promise<void>
 }
 export function ResetApp({ onResetAppearance, onErase }: Props) {
+  const ask = useConfirmation()
   const [step, setStep] = useState<'options' | 'erase' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -39,19 +43,24 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
                 <Palette size={18} />
                 Reset appearance only
               </button>
-              <button
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Reconnect to your app server first. Reload offline files and keep your vault?',
+              {!isAndroidApp && (
+                <button
+                  onClick={async () => {
+                    if (
+                      await ask({
+                        title: 'Refresh offline files?',
+                        message:
+                          'Reconnect to your app server first. Your vault data will stay on this device.',
+                        action: 'Refresh',
+                      })
                     )
-                  )
-                    window.location.assign('/refresh.html')
-                }}
-              >
-                <RotateCcw size={18} />
-                Refresh offline files only
-              </button>
+                      window.location.assign('/refresh.html')
+                  }}
+                >
+                  <RotateCcw size={18} />
+                  Refresh offline files only
+                </button>
+              )}
               <button className="danger" onClick={() => setStep('erase')}>
                 <Trash2 size={18} />
                 Erase all profiles on this device
@@ -80,10 +89,14 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
               <button type="button" className="text-action" onClick={close}>
                 Go back to export a backup
               </button>
-              <label>
-                Master password
-                <input type="password" name="password" required autoComplete="current-password" />
-              </label>
+              <div className="form-label">
+                <PasswordInput
+                  label="Master password"
+                  name="password"
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
               <label>
                 Type RESET to confirm
                 <input

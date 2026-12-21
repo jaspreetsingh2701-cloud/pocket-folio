@@ -34,6 +34,7 @@ const suggestions = [
 
 export function suggestedSets(cards: Wallet[], saved: FormTemplate[]) {
   const fields = activeCards(cards)
+    .filter((card) => !card.list)
     .flatMap((card) => [card, ...(card.subcards ?? [])])
     .flatMap((card) => visibleFields(card.fields))
   const byLabel = new Map<string, WalletField>()

@@ -1,3 +1,4 @@
+import { useConfirmation } from './useConfirmation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { IconButton } from './WalletUI'
@@ -20,6 +21,7 @@ function filesOnCard(
   ]
 }
 export function StoragePanel({ data, onRemove }: StorageProps) {
+  const ask = useConfirmation()
   const [storageEstimate, setStorageEstimate] = useState<{
     usage: number
     quota: number
@@ -232,9 +234,14 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
                 </div>
                 <IconButton
                   label={'Delete ' + file.name}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(`Permanently remove “${file.name}” from ${profile} · ${card}?`)
+                      await ask({
+                        title: 'Delete attachment?',
+                        message: `“${file.name}” will be permanently removed from ${profile} · ${card}.`,
+                        action: 'Delete',
+                        destructive: true,
+                      })
                     )
                       onRemove(file)
                   }}

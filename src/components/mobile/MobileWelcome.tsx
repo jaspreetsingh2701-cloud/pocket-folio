@@ -1,3 +1,4 @@
+import { useBackAction } from './useBackAction'
 import { useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { WalletLogo } from '../WalletLogo'
@@ -15,6 +16,7 @@ interface Props {
 export function MobileWelcome({ onContinue, existing, otherNames = [], onCancel }: Props) {
   const [name, setName] = useState('')
   const [choosing, setChoosing] = useState(false)
+  useBackAction(choosing ? undefined : onCancel)
   const [selected, setSelected] = useState(starterCards)
   const cleaned = name.trim().replace(/\s+/g, ' ')
   const duplicate =

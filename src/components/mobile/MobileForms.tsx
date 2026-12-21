@@ -108,7 +108,7 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
             </h3>
             {group.fields.map((field) => (
               <label className="tw:flex tw:items-center tw:justify-between tw:gap-2" key={field.id}>
-                {field.label}
+                {field.listItem ? field.value : field.label}
                 <input
                   type="checkbox"
                   checked={picked.includes(field.id)}
@@ -151,9 +151,11 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
           </div>
         </details>
       </div>
-      <button className="primary-action save-sticky" onClick={saveForm}>
-        {initialForm ? 'Save changes' : 'Save set'}
-      </button>
+      <div className="detail-action">
+        <button className="primary-action" onClick={saveForm}>
+          {initialForm ? 'Save changes' : 'Save set'}
+        </button>
+      </div>
     </main>
   )
 }
