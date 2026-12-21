@@ -1,20 +1,32 @@
 {
   "id": "/",
-  "name": "Pocket Folio",
-  "short_name": "Pocket Folio",
+  "name": "Pocket Vault",
+  "short_name": "Pocket Vault",
   "description": "Your personal information, organised in one place.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#25104b",
-  "theme_color": "#32136b",
+  "background_color": "#fcf1e5",
+  "theme_color": "#fcf1e5",
   "icons": [
     {
-      "src": "/pocket-folio-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/pocket-vault-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pocket-vault-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pocket-vault-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { shareBackupFile } from './backupDelivery.ts'
 import { parseEncryptedBackup } from './mobileDatabase.js'
 
 const descriptor = {
@@ -33,14 +34,59 @@ test('backup parser accepts the new binary-attachment backup version', () => {
 
 test('backup parser rejects malformed JSON and unsupported formats', () => {
   assert.throws(() => parseEncryptedBackup('{'), /valid JSON/)
-  assert.throws(() => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 })), /Unsupported backup/)
+  assert.throws(
+    () => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 })),
+    /Unsupported backup/,
+  )
 })
 
 test('backup parser rejects invalid vault metadata and empty records', () => {
-  assert.throws(() => parseEncryptedBackup(JSON.stringify({
-    ...validArchive, vault: { ...descriptor, id: 'different-id' },
-  })), /invalid vault descriptor/)
-  assert.throws(() => parseEncryptedBackup(JSON.stringify({ ...validArchive, records: [] })), /invalid record collection/)
+  assert.throws(
+    () =>
+      parseEncryptedBackup(
+        JSON.stringify({
+          ...validArchive,
+          vault: { ...descriptor, id: 'different-id' },
+        }),
+      ),
+    /invalid vault descriptor/,
+  )
+  assert.throws(
+    () => parseEncryptedBackup(JSON.stringify({ ...validArchive, records: [] })),
+    /invalid record collection/,
+  )
 })
 
+test('sharing uses the prepared file and leaves unsupported or cancelled handoffs unsaved', async () => {
+  const file = new File(['test archive'], 'test.pfolio')
+  assert.equal(await shareBackupFile(file, {}), 'unsupported')
+  assert.equal(
+    await shareBackupFile(file, { canShare: () => false, share: () => assert.fail() }),
+    'unsupported',
+  )
+  assert.equal(
+    await shareBackupFile(file, { share: async ({ files }) => assert.equal(files[0], file) }),
+    'shared',
+  )
+  assert.equal(
+    await shareBackupFile(file, {
+      share: async () => {
+        throw new DOMException('Cancelled', 'AbortError')
+      },
+    }),
+    'cancelled',
+  )
+})
 
+test('a blocked share reports the error and leaves the backup available for saving', async () => {
+  const file = new File(['same contents'], 'test.pfolio')
+  await assert.rejects(
+    shareBackupFile(file, {
+      share: async () => {
+        throw new DOMException('Blocked', 'NotAllowedError')
+      },
+    }),
+    { name: 'NotAllowedError' },
+  )
+  assert.equal(await file.text(), 'same contents')
+})

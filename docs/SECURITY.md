@@ -5,6 +5,13 @@ Encrypt vault data before local persistence and before writing an export file. N
 
 This is a proposed design, not an audit or certification. Device compromise, malware, keylogging, coercion, and Web XSS while unlocked remain risks. Browser storage can be cleared or evicted.
 
+## Device unlock
+
+- Android uses a vault-specific, non-exportable Android Keystore AES-GCM key requiring strong biometric verification for each operation. A successful system prompt authorizes its cipher to protect or recover a random device secret. Android can invalidate this key when enrollment changes.
+- The app imports the short-lived device secret into Web Crypto to protect a copy of the vault session key. Only the encrypted session, wrapped secret and nonce are persisted for native unlock. The vault password and recovery key do not cross the Capacitor bridge. Bridge logging is disabled on Android. A compromised running app can still access unlocked data.
+- On the web, the device secret comes from a passkey with the WebAuthn PRF extension. Browser tabs keep the existing session refresh behavior. Android skips tab session restoration on a fresh WebView load.
+- The vault password and recovery options remain independent. Recovery, restore, reset and turning off Device unlock revoke local device access. Biometric credentials are excluded from vault exports.
+
 ## Keys
 - Generate a random 256-bit DEK per vault.
 - Encrypt records and attachments with reviewed AEAD (for example AES-256-GCM) and unique nonces.

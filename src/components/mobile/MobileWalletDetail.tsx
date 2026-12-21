@@ -1,69 +1,457 @@
-import { ArrowDown, ArrowUp, BriefcaseBusiness, Check, Copy, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react'
+import { FillGuide, RenameRelated, TransferDetail } from './DetailSheets'
+import { RelatedCardSheet } from './RelatedCardSheet'
+import type { RelatedCardMode } from './walletRecords'
+import { CardDetailHeader } from './CardDetailHeader'
+import { DetailRows } from './DetailRows'
+import { isEmployment, type TimelineNote } from './timeline'
+import {
+  Archive,
+  ListChecks,
+  Eye,
+  EyeOff,
+  CalendarClock,
+  Copy,
+  Paperclip,
+  BriefcaseBusiness,
+  Ellipsis,
+  FileDown,
+  Layers,
+  FolderOpen,
+  ScanLine,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { Wallet, WalletAttachment, WalletField } from './mobileData'
+import { ExportDetails } from './ExportDetails'
+import { WalletSheet } from './WalletSheet'
+import { DetailRow } from './DetailRow'
+import { SelectionBar, IconButton, DetailAction } from './WalletUI'
+import { hasDetail, visibleFields, detailCount, cardCount } from './walletDisplay'
 import { MobileAttachments } from './MobileAttachments'
 
 interface Props {
+  compact: boolean
+  tapToEdit: boolean
+  autoHide: boolean
+  focusId?: string
+  onScan: () => void
+  onSchedule: () => void
   wallet: Wallet
+  timelineNote?: TimelineNote
+  onCheckTimeline: (field: WalletField) => string | undefined
+  onOverview?: () => void
   selectedFields: string[]
   selectedCount: number
   onToggle: (field: WalletField) => void
   onBack: () => void
-  onCopy: () => void
+  onAllDetails: () => void
+  onFavourite: (field: WalletField) => void
+  copiedFields: string[]
+  onReview: () => void
+  onCopy?: () => void
   onClear: () => void
   onEditCard: () => void
+  onSaveValue: (field: WalletField) => void
+  onDuplicate: () => void
+  onArchive: () => void
   onEditField: (field: WalletField) => void
+  destinations: Wallet[]
+  onTransfer: (field: WalletField, target: Wallet) => void
+  onUpdate: (changes: Pick<Wallet, 'hideEmpty'> | Pick<Wallet, 'title'>) => void
   onMoveField: (field: WalletField, direction: -1 | 1) => void
   onAddField: () => void
   onDeleteField: (field: WalletField) => void
   onDeleteCard: () => void
   canDeleteCard: boolean
   canDeleteFields: boolean
-  onAddAttachment: (field: WalletField, file: File) => void
-  onDeleteAttachment: (field: WalletField, attachment: WalletAttachment) => void
+  onAddAttachment: (field: WalletField, file: File) => Promise<void>
+  onDeleteAttachment: (field: WalletField, attachment: WalletAttachment) => Promise<boolean>
   onViewEmploymentHistory: () => void
   subcards?: Wallet[]
-  onAddSubcard?: () => void
+  onAddSubcard: (title: string, mode: RelatedCardMode) => void
   onOpenSubcard?: (wallet: Wallet) => void
   isSubcard?: boolean
 }
 
-export function MobileWalletDetail({ wallet, selectedFields, selectedCount, onToggle, onBack, onCopy, onClear, onEditCard, onEditField, onMoveField, onAddField, onDeleteField, onDeleteCard, canDeleteCard, canDeleteFields, onAddAttachment, onDeleteAttachment, onViewEmploymentHistory, subcards = [], onAddSubcard, onOpenSubcard, isSubcard = false }: Props) {
-  const fields = wallet.fields
-  const [revealedFieldIds, setRevealedFieldIds] = useState<string[]>([])
+const requiredFields: Record<string, string[]> = {
+  id: ['full-name', 'email', 'mobile'],
+  pay: ['ctc', 'fixed', 'variable'],
+  pf: ['uan'],
+}
+
+export function MobileWalletDetail(props: Props) {
+  const {
+    wallet,
+    selectedFields,
+    selectedCount,
+    onBack,
+    onEditCard,
+    onAllDetails,
+    onAddField,
+    onDeleteCard,
+    canDeleteCard,
+    canDeleteFields,
+    subcards = [],
+    onAddSubcard,
+    onOpenSubcard,
+    isSubcard,
+  } = props
+  const [renaming, setRenaming] = useState(false)
+  const [transfer, setTransfer] = useState<WalletField>()
+  const [guide, setGuide] = useState(false)
+  const visible = visibleFields(wallet.fields)
+  const emptyCount = visible.filter((field) => !hasDetail(field)).length
+  const fields = wallet.hideEmpty
+    ? visible.filter((field) => hasDetail(field) || field.id === props.focusId)
+    : visible
+  const filled = fields.filter((field) => field.value.trim())
+  const selectionVisible =
+    selectedCount === filled.filter((field) => selectedFields.includes(field.id)).length
+  const allPicked = filled.length > 0 && filled.every((field) => selectedFields.includes(field.id))
+  function selectFilled() {
+    for (const field of filled) {
+      if (!selectedFields.includes(field.id)) props.onToggle(field)
+    }
+    setMore(false)
+  }
+
+  const [fileScope, setFileScope] = useState<string | null>(null)
+  const fileCount = wallet.fields.reduce((sum, field) => sum + (field.attachments?.length ?? 0), 0)
+  const [adding, setAdding] = useState<'related' | 'employer'>()
+  const explanation = wallet.fields.find((f) => f.label === 'Gap explanation')
+  const employment = isEmployment(wallet) || wallet.id === 'work'
+  const [more, setMore] = useState(false)
+  const [exporting, setExporting] = useState(false)
   return (
-    <main className="mobile-content detail-screen">
-      <div className={`detail-card wallet-${wallet.tone}`}>
-        <div className="detail-top mockup-detail-top"><button className="mockup-back-link" onClick={onBack}>‹ ID</button><strong>{wallet.title}</strong><div>{!isSubcard && <button className="detail-edit-card" onClick={onEditCard}>Edit card</button>}<button onClick={onBack}>Close</button></div></div>
-        <p className="detail-owner">{wallet.owner}</p>
-        {!isSubcard && <section className="nested-card-section"><div className="nested-card-heading"><strong>{wallet.id === 'work' ? 'Employment records' : 'Inside this card'}</strong>{onAddSubcard && <button onClick={onAddSubcard}><Plus size={14} /> Add</button>}</div>{subcards.length ? subcards.map((card) => <button className={`nested-card-row wallet-${card.tone}`} key={card.id} onClick={() => onOpenSubcard?.(card)}><span><strong>{card.title}</strong><small>{card.fields.length} saved fields</small></span><Plus size={16} /></button>) : <p className="nested-card-empty">Create a subcard to group related details.</p>}</section>}
-        <div className="mockup-detail-heading"><div><span>YOUR SAVED INFORMATION</span><h2>All Details</h2></div><button type="button" onClick={() => window.print()}>Export PDF</button></div><p className="detail-prompt">Select details to copy</p>
-        <div className="detail-fields">{fields.filter((field) => field.id !== 'member-id' || fields.find((item) => item.id === 'has-uan')?.value === 'Yes').map((field) => {
-          const picked = selectedFields.includes(field.id)
-          return <div key={field.id} className="detail-field-group"><div className="detail-field-row">
-            <button className={picked ? 'detail-field picked' : 'detail-field'} onClick={() => onToggle(field)}>
-              <span><small>{field.label}</small><strong>{field.sensitive && !revealedFieldIds.includes(field.id) ? (field.value.length > 4 ? field.value.replace(/\S(?=.{4})/g, '•') : '••••') : field.value}</strong></span>
-              {picked ? <Check size={19} /> : <Plus size={18} />}
+    <main className="mobile-content wallet-detail">
+      <CardDetailHeader
+        card={wallet}
+        compact={props.compact}
+        focusId={props.focusId}
+        onBack={onBack}
+        accessory={
+          fileCount > 0 && (
+            <button
+              className="file-count"
+              aria-label={'View attachments, ' + fileCount}
+              onClick={() => setFileScope('')}
+            >
+              <Paperclip size={16} />
+              {fileCount}
             </button>
-            <div className="detail-field-tools">
-              <button className="detail-field-edit" onClick={() => onMoveField(field, -1)} aria-label={`Move ${field.label} up`}><ArrowUp size={14} /></button>
-              <button className="detail-field-edit" onClick={() => onMoveField(field, 1)} aria-label={`Move ${field.label} down`}><ArrowDown size={14} /></button>
-              {field.sensitive && <button className="detail-field-edit" onClick={() => setRevealedFieldIds((current) => current.includes(field.id) ? current.filter((id) => id !== field.id) : [...current, field.id])} aria-label={revealedFieldIds.includes(field.id) ? `Hide ${field.label}` : `Reveal ${field.label}`}>{revealedFieldIds.includes(field.id) ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
-              <button className="detail-field-edit" onClick={() => onEditField(field)} aria-label={`Edit ${field.label}`}><Pencil size={15} /></button>
-              {canDeleteFields && wallet.id !== 'work' && !(wallet.id === 'id' && ['full-name', 'email', 'mobile'].includes(field.id)) && !(wallet.id === 'pay' && ['ctc', 'fixed', 'variable'].includes(field.id)) && !(wallet.id === 'pf' && field.id === 'uan') && <button className="detail-field-edit detail-field-delete" onClick={() => onDeleteField(field)} aria-label={`Delete ${field.label}`}><Trash2 size={15} /></button>}
-            </div>
-            </div>
-            {field.expiresOn && <p className={`field-expiry ${new Date(field.expiresOn + 'T00:00:00').getTime() < new Date().setHours(0, 0, 0, 0) ? 'expired' : 'upcoming'}`}>{new Date(field.expiresOn).getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'} {new Date(field.expiresOn + 'T00:00:00').toLocaleDateString()}</p>}
-            <MobileAttachments fieldLabel={field.label} attachments={field.attachments ?? []} onAdd={(file) => onAddAttachment(field, file)} onDelete={(attachment) => onDeleteAttachment(field, attachment)} />
+          )
+        }
+      >
+        <button className="soft-button tw:ml-auto" aria-label="Add detail" onClick={onAddField}>
+          <Plus size={16} />
+          Detail
+        </button>
+        {!isSubcard && (
+          <button
+            className="soft-button add-related"
+            aria-label="Add related card"
+            onClick={() => setAdding('related')}
+          >
+            <Plus size={16} /> Related
+          </button>
+        )}
+        <IconButton label="More actions" onClick={() => setMore(true)}>
+          <Ellipsis size={19} />
+        </IconButton>
+      </CardDetailHeader>
+      {props.onOverview && (
+        <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
+          <Layers size={17} /> View card and related details
+        </button>
+      )}
+      {props.timelineNote && (
+        <div className="wallet-panel tw:mt-3" role="status">
+          <div className="tw:py-3">
+            <p>{props.timelineNote.message}</p>
+            {explanation && props.timelineNote.kind === 'gap' && (
+              <button className="text-action" onClick={() => props.onEditField(explanation)}>
+                {explanation.value ? 'Edit gap explanation' : 'Explain this gap'}
+              </button>
+            )}
           </div>
-        })}</div>
-      <div className="detail-management-actions">
-          <button onClick={onAddField}><Plus size={15} /> Add custom field</button>
-          {canDeleteCard && <button className="detail-delete-card" onClick={onDeleteCard}><Trash2 size={15} /> Delete card</button>}
-          {wallet.id === 'work' && !isSubcard && <button onClick={onViewEmploymentHistory}><BriefcaseBusiness size={15} /> View older employment details</button>}
         </div>
-      </div>
-      {selectedCount > 0 && <div className="picked-bar"><strong>{selectedCount} picked</strong><button onClick={onClear}>Clear</button><button className="picked-copy" onClick={onCopy}><Copy size={14} /> Copy all</button></div>}
+      )}
+      {visible.length > 0 && (
+        <>
+          <div className="section-heading">
+            <h2>Details</h2>
+            {emptyCount > 0 && (
+              <button className="text-action" onClick={() => setGuide(true)}>
+                {visible.length === emptyCount ? 'Fill in details' : 'Continue filling'} ·{' '}
+                {emptyCount}
+              </button>
+            )}
+          </div>
+          {!!filled.length && (
+            <p className="muted tw:mb-2">
+              {selectedCount
+                ? selectedCount + ' selected'
+                : props.tapToEdit
+                  ? 'Tap to edit or press and hold to select.'
+                  : 'Tap a saved answer to select it for copying.'}
+            </p>
+          )}
+          {!fields.length ? (
+            <p className="muted">Empty details are hidden.</p>
+          ) : (
+            <div className="wallet-panel">
+              <DetailRows fields={fields} showSections>
+                {(field) => (
+                  <DetailRow
+                    copied={props.copiedFields.includes(field.id)}
+                    onFiles={() => setFileScope(field.id)}
+                    autoHide={props.autoHide}
+                    focused={field.id === props.focusId}
+                    field={field}
+                    tapToEdit={props.tapToEdit && !selectedCount}
+                    picked={selectedFields.includes(field.id)}
+                    canDelete={canDeleteFields && !requiredFields[wallet.id]?.includes(field.id)}
+                    onTransfer={props.destinations.length ? () => setTransfer(field) : undefined}
+                    actions={props}
+                  />
+                )}
+              </DetailRows>
+            </div>
+          )}
+        </>
+      )}
+      {!!subcards.length && (
+        <>
+          <div className="section-heading">
+            <h2>{wallet.id === 'work' ? 'Employment records' : 'Related cards'}</h2>
+          </div>
+          <div className="wallet-panel">
+            {subcards.map((card) => (
+              <button
+                key={card.id}
+                className="data-row tw:w-full tw:justify-between tw:text-left"
+                onClick={() => onOpenSubcard?.(card)}
+              >
+                <Layers size={16} />
+                <strong className="tw:flex-1">{card.title}</strong>
+                <small>{detailCount(cardCount(card))}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {!visible.length && !subcards.length && (
+        <div className="tw:text-center tw:my-10">
+          <FolderOpen size={30} />
+          <h2>What goes here?</h2>
+          <p className="muted tw:my-3">Start with a number, date or document.</p>
+          <button className="primary-action" onClick={onAddField}>
+            <Plus size={17} />
+            Add your first detail
+          </button>
+          <button className="text-action" onClick={props.onScan}>
+            <ScanLine size={16} />
+            Scan a document
+          </button>
+        </div>
+      )}
+      <DetailAction selecting={selectedCount > 0} onClick={onAllDetails}>
+        View all details
+      </DetailAction>
+      {!!selectedCount && (
+        <SelectionBar
+          count={selectedCount}
+          onCopy={selectionVisible ? props.onCopy : undefined}
+          onReview={props.onReview}
+          onClear={props.onClear}
+        />
+      )}
+      {fileScope !== null && (
+        <MobileAttachments
+          fields={
+            fileScope ? wallet.fields.filter((field) => field.id === fileScope) : wallet.fields
+          }
+          onClose={() => setFileScope(null)}
+          onAdd={props.onAddAttachment}
+          onDelete={async (field, file) => {
+            if (await props.onDeleteAttachment(field, file)) setFileScope(null)
+          }}
+        />
+      )}
+      {adding && (
+        <RelatedCardSheet
+          parent={wallet}
+          employer={adding === 'employer'}
+          onClose={() => setAdding(undefined)}
+          onAdd={onAddSubcard}
+        />
+      )}
+      {guide && (
+        <FillGuide
+          card={wallet}
+          onSave={props.onSaveValue}
+          onCheckTimeline={props.onCheckTimeline}
+          onClose={() => setGuide(false)}
+        />
+      )}
+      {transfer && (
+        <TransferDetail
+          cards={props.destinations}
+          field={transfer}
+          onClose={() => setTransfer(undefined)}
+          onTransfer={(target) => {
+            props.onTransfer(transfer, target)
+            setTransfer(undefined)
+          }}
+        />
+      )}
+      {renaming && (
+        <RenameRelated
+          card={wallet}
+          onClose={() => setRenaming(false)}
+          onRename={(title) => {
+            props.onUpdate({ title })
+            setRenaming(false)
+          }}
+        />
+      )}
+      {more && (
+        <WalletSheet title={wallet.title} onClose={() => setMore(false)}>
+          <div className="wallet-panel action-list">
+            {visible.length > 0 && (emptyCount > 0 || wallet.hideEmpty) && (
+              <button
+                onClick={() => {
+                  props.onUpdate({ hideEmpty: !wallet.hideEmpty })
+                  setMore(false)
+                }}
+              >
+                {wallet.hideEmpty ? <Eye size={17} /> : <EyeOff size={17} />}
+                {wallet.hideEmpty ? 'Show empty details' : 'Hide empty details'}
+              </button>
+            )}
+            {filled.length > 0 && (
+              <button disabled={allPicked} onClick={selectFilled}>
+                <ListChecks size={17} /> Select all filled details
+              </button>
+            )}
+            {isSubcard && (
+              <button
+                onClick={() => {
+                  setMore(false)
+                  setRenaming(true)
+                }}
+              >
+                <Pencil size={16} />
+                Rename related card
+              </button>
+            )}
+            {!isSubcard && (
+              <button onClick={onEditCard}>
+                <Pencil size={16} />
+                Edit card
+              </button>
+            )}
+            {!isSubcard && (
+              <button
+                onClick={() => {
+                  setMore(false)
+                  setAdding('related')
+                }}
+              >
+                <Layers size={17} />
+                Add related card
+              </button>
+            )}
+            <button
+              disabled={!wallet.fields.length}
+              onClick={() => {
+                setMore(false)
+                setFileScope('')
+              }}
+            >
+              <Paperclip size={17} />
+              View attachments ({fileCount})
+            </button>
+            <button
+              onClick={() => {
+                setMore(false)
+                setExporting(true)
+              }}
+            >
+              <FileDown size={17} />
+              Save as PDF
+            </button>
+            {canDeleteCard && (
+              <>
+                <button
+                  onClick={() => {
+                    setMore(false)
+                    props.onDuplicate()
+                  }}
+                >
+                  <Copy size={17} />
+                  Duplicate card
+                </button>
+                <button
+                  onClick={() => {
+                    setMore(false)
+                    props.onArchive()
+                  }}
+                >
+                  <Archive size={17} />
+                  Archive card
+                </button>
+              </>
+            )}
+            {!isSubcard && employment && (
+              <button
+                onClick={() => {
+                  setMore(false)
+                  setAdding('employer')
+                }}
+              >
+                <BriefcaseBusiness size={17} /> Add employer
+              </button>
+            )}
+            <button onClick={props.onSchedule}>
+              <CalendarClock size={17} />
+              Schedule
+            </button>
+            <button onClick={props.onScan}>
+              <ScanLine size={17} />
+              Scan a document
+            </button>
+            {wallet.id === 'work' && (
+              <button onClick={props.onViewEmploymentHistory}>
+                <BriefcaseBusiness size={17} />
+                Employment history
+              </button>
+            )}
+            {(canDeleteCard || isSubcard) && (
+              <button
+                className="danger"
+                onClick={() => {
+                  setMore(false)
+                  onDeleteCard?.()
+                }}
+              >
+                <Trash2 size={17} />
+                {isSubcard ? 'Delete related card' : 'Move to recycle bin'}
+              </button>
+            )}
+          </div>
+        </WalletSheet>
+      )}
+      {exporting && (
+        <ExportDetails
+          cards={[wallet]}
+          title={wallet.title}
+          picked={selectedFields}
+          onClose={() => setExporting(false)}
+        />
+      )}
     </main>
   )
 }

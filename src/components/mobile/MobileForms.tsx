@@ -1,52 +1,161 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, Plus, X } from 'lucide-react'
-import type { FormTemplate, WalletField } from './mobileData'
+import { Pencil, Plus, X } from 'lucide-react'
+import type { FormTemplate, Wallet, WalletField } from './mobileData'
 
-interface Props { fields: WalletField[]; initialForm?: FormTemplate; onNotify: (message: string) => void; onSave: (form: FormTemplate) => void; onBack: () => void }
+import { CardBadge, PageHeader } from './WalletUI'
+import { visibleFields } from './walletDisplay'
 
-export function MobileForms({ fields, initialForm, onNotify, onSave, onBack }: Props) {
+interface Props {
+  cards: Wallet[]
+  initialForm?: FormTemplate
+  onNotify: (message: string) => void
+  onSave: (form: FormTemplate) => void
+  onBack: () => void
+}
+
+export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Props) {
+  const groups = cards
+    .flatMap((card) => [card, ...(card.subcards ?? [])])
+    .map((card) => ({ ...card, fields: visibleFields(card.fields) }))
+    .filter((card) => card.fields.length)
+  const fields = groups.flatMap((group) => group.fields)
   const [name, setName] = useState(() => initialForm?.name ?? '')
-  const [picked, setPicked] = useState<string[]>(() => initialForm?.fieldIds ?? fields.filter((field) => ['Full name', 'Mobile'].includes(field.label)).map((field) => field.id))
+  const [picked, setPicked] = useState<string[]>(
+    () => initialForm?.fieldIds.filter((id) => fields.some((field) => field.id === id)) ?? [],
+  )
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
-  const [customQuestions, setCustomQuestions] = useState<WalletField[]>(() => initialForm?.customFields ?? [])
-  const toggle = (fieldId: string) => setPicked((current) => current.includes(fieldId) ? current.filter((item) => item !== fieldId) : [...current, fieldId])
+  const [customQuestions, setCustomQuestions] = useState<WalletField[]>(
+    () => initialForm?.customFields ?? [],
+  )
+  const toggle = (fieldId: string) =>
+    setPicked((current) =>
+      current.includes(fieldId)
+        ? current.filter((item) => item !== fieldId)
+        : [...current, fieldId],
+    )
   const addQuestion = () => {
-    if (!question.trim() || !answer.trim()) { onNotify('Enter a question and answer first'); return }
-    const id = globalThis.crypto?.randomUUID?.() ?? `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    setCustomQuestions((current) => [...current, { id, label: question.trim(), value: answer.trim() }])
+    if (!question.trim() || !answer.trim()) {
+      onNotify('Enter a question and answer first')
+      return
+    }
+    const id =
+      globalThis.crypto?.randomUUID?.() ??
+      `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    setCustomQuestions((current) => [
+      ...current,
+      { id, label: question.trim(), value: answer.trim() },
+    ])
     setQuestion('')
     setAnswer('')
-    onNotify('Question added to this form')
+    onNotify('Question added to this set')
   }
-  const fieldGroups: Array<{ title: string; fields: WalletField[] }> = [
-    { title: 'ID', fields: fields.filter((field) => /name|email|mobile|phone|pan|aadhaar|passport|license|voter|address|birth/.test(field.label.toLowerCase())) },
-    { title: 'Work', fields: fields.filter((field) => /company|employer|joining|exit|designation|work|office|employee|member/.test(field.label.toLowerCase())) },
-    { title: 'Pay', fields: fields.filter((field) => /salary|ctc|pay|bank|uan|epf|pf|account|tax/.test(field.label.toLowerCase())) },
-  ]
-  const groupedIds = new Set(fieldGroups.flatMap((group) => group.fields.map((field) => field.id)))
-  const otherFields = fields.filter((field) => !groupedIds.has(field.id))
-  if (otherFields.length) fieldGroups.push({ title: 'Other', fields: otherFields })
   const saveForm = () => {
-    if (!name.trim()) { onNotify('Enter a form name'); return }
-    if (!picked.length && !customQuestions.length) { onNotify('Choose at least one field'); return }
-    const id = initialForm?.id ?? (globalThis.crypto?.randomUUID?.() ?? `form-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
-    onSave({ id, name: name.trim(), fieldIds: picked, customFields: customQuestions })
+    if (!name.trim()) {
+      onNotify('Enter a set name')
+      return
+    }
+    if (!picked.length && !customQuestions.length) {
+      onNotify('Choose at least one field')
+      return
+    }
+    const id =
+      initialForm?.id ??
+      globalThis.crypto?.randomUUID?.() ??
+      `form-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    onSave({
+      ...initialForm,
+      id,
+      name: name.trim(),
+      fieldIds: picked,
+      customFields: customQuestions,
+    })
   }
+
   return (
-    <main className="mobile-content forms-screen">
-      <section className="form-builder-card">
-        <div className="form-builder-heading"><button onClick={onBack} aria-label="Back to wallet"><ArrowLeft size={17} /></button><div><span>CREATE A QUICK ACTION</span><h1>{initialForm ? 'Edit saved form' : 'Build Your Form'}</h1></div><small>＋ Add fields</small></div>
-        <label className="form-label form-name"><input aria-label="Form name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Form name, e.g. Visa application" /></label>
-        <div className="form-section-title">Tap the vault fields it needs</div>
-        {fieldGroups.filter((group) => group.fields.length).map((group) => <section className="mockup-form-group" key={group.title}><h2>{group.title}</h2><div className="field-chip-grid">{group.fields.map((field) => <button key={field.id} className={picked.includes(field.id) ? 'field-chip chosen' : 'field-chip'} onClick={() => toggle(field.id)}>{picked.includes(field.id) && <Check size={14} />}{field.label}</button>)}</div></section>)}
-        <label className="form-label custom-question">Add your own question<input aria-label="Add your own question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Question, e.g. Passport number" /></label>
-        <label className="form-label answer-field"><span>Your answer</span><input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Your answer" /></label>
-        <button className="add-question" onClick={addQuestion}><Plus size={16} /> Add question</button>
-        {customQuestions.map((field) => <div className="custom-question-row" key={field.id}><span><strong>{field.label}</strong><small>{field.value}</small></span><button aria-label={`Remove ${field.label}`} onClick={() => setCustomQuestions((current) => current.filter((item) => item.id !== field.id))}><X size={15} /></button></div>)}
-        <div className="choose-fields-hint">Choose at least one field</div>
-        <button className="save-form-button" onClick={saveForm}>{initialForm ? 'Save changes' : 'Save form'} <span>{picked.length + customQuestions.length} fields</span></button>
-      </section>
+    <main className="mobile-content">
+      <PageHeader
+        title={initialForm ? 'Edit set' : 'Create a set'}
+        onBack={onBack}
+        action={
+          <button className="text-action" onClick={onBack}>
+            Cancel
+          </button>
+        }
+      />
+      <label className="tw:relative tw:block">
+        <input
+          maxLength={48}
+          aria-label="Set name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Set name, e.g. Hotel check-in"
+        />
+        <Pencil className="tw:absolute tw:top-5 tw:right-4 tw:pointer-events-none" size={16} />
+      </label>
+      <div className="section-heading">
+        <h2>Choose details</h2>
+        <span className="muted" aria-live="polite">
+          {picked.length + customQuestions.length} selected
+        </span>
+      </div>
+      <div className="tw:grid tw:gap-4">
+        {groups.map((group) => (
+          <section className="wallet-panel form-group" key={group.id}>
+            <h3 className="tw:flex tw:items-center tw:gap-3">
+              <CardBadge card={group} />
+              {group.title}
+            </h3>
+            {group.fields.map((field) => (
+              <label className="tw:flex tw:items-center tw:justify-between tw:gap-2" key={field.id}>
+                {field.listItem ? field.value : field.label}
+                <input
+                  type="checkbox"
+                  checked={picked.includes(field.id)}
+                  onChange={() => toggle(field.id)}
+                />
+              </label>
+            ))}
+          </section>
+        ))}
+        {customQuestions.map((field) => (
+          <div className="wallet-panel data-row tw:justify-between" key={field.id}>
+            <div>
+              <strong>{field.label}</strong>
+              <small className="tw:block">{field.value}</small>
+            </div>
+            <button
+              aria-label={`Remove ${field.label}`}
+              onClick={() =>
+                setCustomQuestions((current) => current.filter((item) => item.id !== field.id))
+              }
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ))}
+        <details className="wallet-panel">
+          <summary>Add your own question</summary>
+          <div className="tw:grid tw:gap-3 tw:pb-4">
+            <label className="form-label">
+              Question
+              <input value={question} onChange={(e) => setQuestion(e.target.value)} />
+            </label>
+            <label className="form-label">
+              Answer
+              <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            </label>
+            <button className="add-question" onClick={addQuestion}>
+              <Plus size={16} /> Add question
+            </button>
+          </div>
+        </details>
+      </div>
+      <div className="detail-action">
+        <button className="primary-action" onClick={saveForm}>
+          {initialForm ? 'Save changes' : 'Save set'}
+        </button>
+      </div>
     </main>
   )
 }

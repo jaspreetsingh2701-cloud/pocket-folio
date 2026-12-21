@@ -1,3 +1,4 @@
+import { checkStorageGrowth } from './storagePolicy.js'
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
@@ -31,8 +32,8 @@ function openDatabase() {
       }
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('Could not open Pocket Folio database'))
-    request.onblocked = () => reject(new Error('Pocket Folio database upgrade is blocked by another tab'))
+    request.onerror = () => reject(request.error ?? new Error('Could not open Pocket Vault database'))
+    request.onblocked = () => reject(new Error('Pocket Vault database upgrade is blocked by another tab'))
   })
 }
 
@@ -46,7 +47,7 @@ function requestResult(request) {
 function transactionDone(transaction) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB transaction failed'))
+    transaction.onerror = (event) => reject(event.target.error ?? transaction.error ?? new Error('IndexedDB transaction failed'))
     transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'))
   })
 }
@@ -63,10 +64,15 @@ function readLegacy(storage, key, fallback, validate) {
 }
 
 function isWallet(value) {
+  if (value?.list !== undefined && (!value.list || typeof value.list.grouped !== 'boolean'
+    || !Array.isArray(value.list.categories)
+    || !value.list.categories.every((entry) => entry && typeof entry.name === 'string' && typeof entry.icon === 'string'))) return false
   const validFields = (fields) => Array.isArray(fields) && fields.every((field) =>
     field && typeof field.id === 'string' && typeof field.label === 'string'
       && typeof field.value === 'string'
-      && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number'].includes(field.type))
+      && (field.listItem === undefined || (field.listItem && typeof field.listItem.checked === 'boolean'
+        && (field.listItem.note === undefined || typeof field.listItem.note === 'string')))
+      && (field.type === undefined || ['input', 'textarea', 'radio', 'checkbox', 'date', 'number', 'email', 'tel', 'url', 'password'].includes(field.type))
       && (field.options === undefined || (Array.isArray(field.options)
         && field.options.every((option) => typeof option === 'string')))
       && validAttachments(field.attachments))
@@ -221,18 +227,55 @@ function stripAttachmentPayloads(wallet) {
   }
 }
 
+function validSchedule(items) {
+  if (items === undefined) return true
+  if (!Array.isArray(items)) return false
+  const ids = new Set()
+  for (const item of items) {
+    if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
+      || !['Appointment', 'Reminder'].includes(item.kind)
+      || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 100
+      || typeof item.location !== 'string' || item.location.length > 500
+      || (item.cardId !== undefined && typeof item.cardId !== 'string')
+      || !Number.isSafeInteger(item.startsAt) || !Number.isFinite(new Date(item.startsAt).getTime())
+      || !Number.isInteger(item.duration) || item.duration < 1 || item.duration > 1440
+      || !Number.isInteger(item.alertMinutes) || item.alertMinutes < 0 || item.alertMinutes > 10080) return false
+    ids.add(item.id)
+  }
+  return true
+}
+
+function validDirectory(directory, wallets, forms) {
+  if (directory === undefined) return [...wallets, ...forms].every((item) => item.profileId === undefined)
+  if (!directory || !Array.isArray(directory.profiles)) return false
+  const ids = new Set()
+  for (const profile of directory.profiles) {
+    if (!profile || typeof profile.id !== 'string' || !profile.id || ids.has(profile.id)
+      || !validSchedule(profile.schedule)
+      || typeof profile.name !== 'string' || !Array.isArray(profile.categories)
+      || !profile.categories.every((name) => typeof name === 'string' && name.trim() && name.length <= 40)) return false
+    ids.add(profile.id)
+  }
+  return ids.has(directory.activeId) && [...wallets, ...forms].every((item) => ids.has(item.profileId))
+}
+
 async function buildEncryptedRecords(data, session, dataKey) {
   const categories = Array.isArray(data?.categories) ? data.categories : DEFAULT_CATEGORIES
   if (!data || !Array.isArray(data.wallets) || !data.wallets.every(assertEncryptedWallet)
     || !categories.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)
     || !Array.isArray(data.forms) || !data.forms.every(assertEncryptedForm)
+    || !validDirectory(data.directory, data.wallets, data.forms)
     || typeof data.profileName !== 'string') {
     throw new Error('Invalid vault data; nothing was saved')
   }
   const records = [
-    ...data.wallets.map((wallet) => ({ recordId: `wallet:${wallet.id}`, value: stripAttachmentPayloads(wallet) })),
+    ...data.wallets.map((wallet, position) => ({
+      recordId: `wallet:${wallet.id}`,
+      value: { ...stripAttachmentPayloads(wallet), position },
+    })),
     { recordId: 'categories:list', value: categories },
-    ...data.forms.map((form) => ({ recordId: `form:${form.id}`, value: form })),
+    ...data.forms.map((form, position) => ({ recordId: `form:${form.id}`, value: { ...form, position } })),
+    ...(data.directory ? [{ recordId: 'profile:directory', value: data.directory }] : []),
     { recordId: 'profile:name', value: data.profileName },
   ]
   const jsonRecords = await Promise.all(records.map(async ({ recordId, value }) => ({
@@ -249,6 +292,7 @@ export async function saveVaultDescriptor(vault, session) {
   const database = await openDatabase()
   try {
     const transaction = database.transaction(STORES.vaults, 'readwrite')
+    await requireActiveVault(transaction, session.vaultId)
     transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
     await transactionDone(transaction)
   } finally {
@@ -283,7 +327,28 @@ function collectAttachmentEntries(wallets) {
   return entries
 }
 
-export async function saveEncryptedAppData(data, session) {
+// Check in the same transaction as the write. A tab left open through a reset
+// must never recreate the previous vault or overwrite its replacement.
+async function requireActiveVault(transaction, expectedId) {
+  const active = await requestResult(transaction.objectStore(STORES.vaults).get('active'))
+  if (active?.descriptor.id !== expectedId) throw new Error('The active vault changed. Reopen Pocket Vault.')
+}
+
+export async function eraseVault(session) {
+  assertUnlockedSession(session)
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(Object.values(STORES), 'readwrite')
+    await requireActiveVault(transaction, session.vaultId)
+    for (const name of Object.values(STORES)) transaction.objectStore(name).clear()
+    await transactionDone(transaction)
+    session.lock()
+  } finally {
+    database.close()
+  }
+}
+
+export async function saveEncryptedAppData(data, session, newVault) {
   const dataKey = assertUnlockedSession(session)
   const jsonRecords = await buildEncryptedRecords(data, session, dataKey)
   const database = await openDatabase()
@@ -301,7 +366,12 @@ export async function saveEncryptedAppData(data, session) {
       return encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, { vaultId: session.vaultId, recordId })
     }))
     const records = [...jsonRecords, ...attachmentRecords]
-    const writeTransaction = database.transaction(STORES.encryptedRecords, 'readwrite')
+    await checkStorageGrowth(existing, records)
+    assertUnlockedSession(session)
+    if (newVault && (newVault.id !== session.vaultId || newVault.version !== 1)) throw new Error('Invalid vault descriptor')
+    const writeTransaction = database.transaction([STORES.encryptedRecords, STORES.vaults], 'readwrite')
+    await requireActiveVault(writeTransaction, newVault ? undefined : session.vaultId)
+    if (newVault) writeTransaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: newVault })
     const store = writeTransaction.objectStore(STORES.encryptedRecords)
     store.clear()
     records.forEach((record) => store.put(record))
@@ -324,6 +394,7 @@ export async function loadEncryptedAppData(session) {
     database.close()
   }
 
+  if (!encryptedRecords.length) throw new Error('No encrypted vault records found')
   const attachmentBytes = new Map()
   const values = await Promise.all(encryptedRecords.map(async (record) => {
     if (!record || typeof record.recordId !== 'string') throw new Error('Encrypted vault contains an invalid record')
@@ -337,6 +408,7 @@ export async function loadEncryptedAppData(session) {
   }))
   const wallets = []
   const forms = []
+  let directory
   let categories = [...DEFAULT_CATEGORIES]
   let profileName = ''
   for (const item of values) {
@@ -344,10 +416,19 @@ export async function loadEncryptedAppData(session) {
     const { recordId, value } = item
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value) && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value) && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:directory') directory = value
     else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40)) categories = [...new Set(value)]
     else if (recordId === 'profile:name' && typeof value === 'string') profileName = value
     else throw new Error('Encrypted vault contains an invalid or mismatched record')
   }
+
+  if (!validDirectory(directory, wallets, forms)) throw new Error('Invalid vault profiles')
+  forms.sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER))
+  for (const form of forms) delete form.position
+
+  // IndexedDB returns records in key order. Older records have no saved position.
+  wallets.sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER))
+  for (const wallet of wallets) delete wallet.position
 
   for (const wallet of flattenWalletTree(wallets)) {
     wallet.fields = wallet.fields.map((field) => ({
@@ -384,7 +465,7 @@ export async function loadEncryptedAppData(session) {
     }
   }
   if (attachmentBytes.size) throw new Error('Encrypted vault contains orphaned attachments')
-  return { wallets, categories, forms, profileName }
+  return { wallets, categories, forms, profileName, directory }
 }
 
 
@@ -445,6 +526,7 @@ async function validateBackupRecords(records, session) {
   }))
   const wallets = []
   const forms = []
+  let directory
   let profileFound = false
   let categoriesFound = false
   for (const { recordId, value, binary } of values) {
@@ -453,10 +535,12 @@ async function validateBackupRecords(records, session) {
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
       && recordId === `form:${value.id}`) forms.push(value)
+    else if (recordId === 'profile:directory') directory = value
     else if (recordId === 'categories:list' && Array.isArray(value) && value.every((category) => typeof category === 'string' && category.trim().length > 0 && category.length <= 40) && !categoriesFound) categoriesFound = true
     else if (recordId === 'profile:name' && typeof value === 'string' && !profileFound) profileFound = true
     else throw new Error('Backup contains an invalid or mismatched record')
   }
+  if (!validDirectory(directory, wallets, forms)) throw new Error('Invalid backup profiles')
   const expectedBinaryIds = new Set()
   for (const wallet of flattenWalletTree(wallets)) {
     for (const field of wallet.fields) {
@@ -535,7 +619,7 @@ export function parseEncryptedBackup(serialized) {
  * from its own descriptor. All crypto and validation completes before the
  * read-write transaction begins; descriptor and records then commit together.
  */
-export async function restoreEncryptedBackup(serialized, session) {
+export async function restoreEncryptedBackup(serialized, session, currentVaultId) {
   const archive = parseEncryptedBackup(serialized)
   assertUnlockedSession(session)
   if (archive.vault.id !== session.vaultId) {
@@ -544,7 +628,11 @@ export async function restoreEncryptedBackup(serialized, session) {
   await validateBackupRecords(archive.records, session)
   const database = await openDatabase()
   try {
+    const read = database.transaction(STORES.encryptedRecords, 'readonly')
+    const existing = await requestResult(read.objectStore(STORES.encryptedRecords).getAll())
+    await checkStorageGrowth(existing, archive.records)
     const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readwrite')
+    if (currentVaultId) await requireActiveVault(transaction, currentVaultId)
     transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: archive.vault })
     const recordStore = transaction.objectStore(STORES.encryptedRecords)
     recordStore.clear()

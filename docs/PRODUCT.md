@@ -1,7 +1,7 @@
 # Product
 
 ## Purpose
-Pocket Folio is a private vault for storing, organizing, and reusing personal and professional information.
+Pocket Vault is a private vault for storing, organizing, and reusing personal and professional information.
 
 ## Platforms
 - Web: React + TypeScript.

@@ -1,0 +1,123 @@
+.quick-list .list-switch {
+  min-width: 44px;
+}
+.quick-list .detail-toolbar:has(strong:not([hidden])) .list-switch span {
+  display: none;
+}
+.quick-list textarea {
+  padding: 12px 13px;
+  line-height: 23px;
+  min-height: 49px;
+  resize: none;
+}
+.list-add.primary-action {
+  flex: none;
+  width: 49px;
+  min-height: 49px;
+}
+.list-items {
+  padding: 0 10px 0 5px;
+}
+.list-items > div {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  min-height: 57px;
+}
+.list-items > div + div {
+  border-top: 1px solid var(--line);
+}
+.list-word {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-height: 44px;
+  min-width: 0;
+  align-content: center;
+  text-align: left;
+  padding: 9px 3px 9px 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.mobile-shell .list-word small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.quick-list .list-items input[type='checkbox'] {
+  border-radius: 3px;
+  border-color: var(--secondary);
+}
+.quick-list .list-items input[type='checkbox']:not(:checked) {
+  background: var(--paper);
+}
+.quick-list .sheet-content {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.quick-list .sheet-content input {
+  min-height: 49px;
+  padding-inline: 13px;
+}
+.quick-list .sheet-content .form-label {
+  gap: 6px;
+  font-size: 14px;
+}
+.quick-list .sheet-content .wallet-icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.list-items > div:has(:checked) .list-word span {
+  text-decoration: line-through;
+  color: var(--secondary);
+}
+.mobile-experience[data-text='large'] .list-word {
+  font-size: 17px;
+}
+.list-tag {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 40%;
+  color: var(--accent);
+}
+.list-tag > svg {
+  margin-right: 6px;
+}
+.list-tag span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--soft);
+  padding: 6px 9px;
+  border-radius: 15px;
+}
+.list-symbol.wallet-icon-button {
+  width: 100%;
+  height: 44px;
+  color: var(--accent);
+}
+.quick-list .action-list button {
+  min-height: 49px;
+}
+.quick-list .primary-action {
+  min-height: 49px;
+  font-size: 16px;
+}
+.quick-list .text-action[aria-pressed] {
+  font-size: 13px;
+}
+@media (max-width: 330px) {
+  .quick-list .detail-toolbar .soft-button {
+    padding-inline: 7px;
+  }
+  .quick-list .detail-toolbar button {
+    font-size: 13px;
+  }
+}

@@ -4,20 +4,24 @@ Use this checklist to verify the ID, Pay, EPF, Work, and vault-recovery changes 
 
 **Test with synthetic data only.** Do not enter real identity numbers, UANs, salary details, or recovery keys while testing.
 
+The [regression strategy](E2E_TEST_STRATEGY.md) links to the automated Playwright specs, explains how to run them and identifies checks that still require a physical device.
+
 ## Current release scope — remaining work (excluding Android build)
 
 This is the working backlog for the Web release. A checkbox means the work or validation is still pending; do not mark it complete based on code presence alone.
 
 ### Feature work still outstanding
 
-- [ ] **Desktop web parity:** connect the desktop workspace to the same encrypted vault used by the mobile experience. The current desktop Information page still displays sample content, and its Add information/detail actions are placeholders.
+- [ ] **Desktop web parity** — The desktop library already reads the encrypted wallet. Connect the sample Overview and add editing in the approved compact split view. Reserve the leather stack for mobile.
 - [ ] **Desktop information CRUD:** implement real create, view, edit, delete, and persistence flows for information records instead of sample data.
 - [ ] **Custom categories:** implement category creation and management; the current sidebar action is a placeholder.
 - [ ] **Encrypted document attachments:** add attachment upload, encryption before persistence, viewing/download, and inclusion in encrypted backups.
 - [ ] **Profile preview and PDF export:** generate a printable one-page profile from selected vault fields.
 - [ ] **Storage and large-file handling:** replace placeholder storage usage with real measurements and handle IndexedDB quota limits, large backup files, and interrupted operations safely.
 - [ ] **Cross-browser/offline readiness:** verify production service-worker caching, offline startup/navigation, and browser storage persistence/eviction behaviour.
-- [ ] **Help and settings completeness:** implement or deliberately remove visible placeholder destinations/actions (including Help & support and any desktop settings that are not functional).
+- [ ] **Help and settings completeness:** confirm that desktop Help & support opens the public FAQs. Review remaining desktop settings placeholders before release.
+- [ ] Verify Terms, Privacy and Help & contact before unlocking, then Settings → Help & legal. Check offline access, larger text, both themes and device Back.
+- [ ] Complete the [contact and legal review](HELP_AND_LEGAL.md). Confirm the release mailbox, verify that email drafts contain no vault data, and check the public policy without signing in.
 
 ### Web release testing still outstanding
 
@@ -30,10 +34,37 @@ This is the working backlog for the Web release. A checkbox means the work or va
 - [ ] Complete the security review, including encryption/key lifecycle, migration, XSS exposure while unlocked, dependency audit, and sensitive-data logging.
 - [ ] Complete responsive, keyboard, screen-reader, empty/error-state, and visual checks.
 - [ ] Profile production load, bundle size, repeated navigation, heap growth, IndexedDB performance, and backup/restore performance.
-- [ ] Add or complete automated component, integration, and browser E2E coverage for critical journeys.
+- [ ] Review the [browser coverage register](E2E_TEST_STRATEGY.md) against this release. Run remaining device checks and record outcomes separately.
 - [ ] Run the final lint, typecheck, test suite, and production build; record the exact commit and results below.
 
-**Not part of the current Web release:** native Android SQLCipher/Keystore/biometric work and APK/device packaging. Android build remains the final project step, as agreed. Cloud sync, accounts, shared vaults, and automatic browser form filling remain out of scope for the initial release.
+For native Keystore unlock and phone calendar checks, see [Android development](ANDROID_DEVELOPMENT.md). For the browser version, see [PWA installation and refresh](LOCAL_PWA_USB_DEVELOPMENT.md).
+
+## Quick lists and mobile shortcuts
+
+Use a disposable profile on a phone. Repeat in both themes and with compact layout enabled.
+
+- [ ] From Home and All cards, check that **Add card** offers **Quick list**, **Use a template** and **Custom card**. Verify scanning still opens separately.
+- [ ] Open Quick list. Type one item with the soft keyboard and press Enter. Paste three lines, including a blank line. Check that only non-empty items appear and the keyboard remains ready.
+- [ ] Tick the middle item. Its position and the scroll offset should stay fixed. Edit its text and add a note. Remove it and use Undo.
+- [ ] Create a category with an icon and assign two items. Toggle grouping, tick one, unassign the other and return to original order. Switch lists with unfinished text and check it is still there on return.
+- [ ] Search for a note, open its list, then go back. Confirm the same search text, filter, order and scroll position. Repeat from an expanded group in All details.
+- [ ] Lock and reopen offline. Check list names, notes, icons, checked states and grouping. Export a selected item as PDF. Restore an encrypted backup into a disposable vault and compare.
+- [ ] Use **Fill in details**, skip an answer and finish later. Return to the remaining blanks. From the three-dot menu, hide empty details on one card and confirm other cards are unchanged.
+- [ ] Compare a new Career card, an older record with Exit date, a related employer and an education card. Check that each date pair stays together in the card, combined overview and All details. Check the inline editor and larger text at 320 px.
+- [ ] Select one answer and several answers. Check the clipboard contents and temporary checkmarks. Deny clipboard access and verify the selection stays available without a success indicator. Review private or cross-card selections before copying.
+- [ ] Verify that **Quick list** and **My lists** use matching card dimensions. Switch to compact mode and check both views again.
+- [ ] Turn on tap to edit in Personalization. Verify long press and **Select for copying** both start selection. Turn it off and verify tap selects again.
+- [ ] Move an editable detail with a file and a star. Check its saved set and favourite. Preview the file, remove it from the card and undo. Confirm recent file history clears on lock and profile change.
+- [ ] Rename one related card, recycle it and restore it from Settings → Data. Check that it returns to the right parent and retains files.
+- [ ] Undo card reordering and unpinning a set. Save an upcoming appointment and check **Later** and **Add to calendar** separately. Confirm the phone calendar only receives a draft after an explicit choice.
+
+## Related cards and confirmations
+
+- [ ] Add a company and a file to Career, then tap **+ Related → Copy template**. Verify the new card has the same fields and no saved answers, expiry dates, stars or attachments.
+- [ ] Add another related card using **Start from scratch**. Confirm it is empty.
+- [ ] Enter a different company in the related card and open **View card and related details**. Confirm the headings separate the companies, private details stay masked and unrelated cards are excluded. Lock, reopen and verify again.
+- [ ] Star one detail. Tap your name on Home, then **Favourites**. Check that it shows the starred detail and leaves Home pinning unchanged.
+- [ ] On Schedule, cancel deletion with the Cancel button and device Back. Confirm the appointment is still present. Delete it and verify the event disappears. Use the same checks for files, categories and saved sets.
 
 ---
 
@@ -140,7 +171,7 @@ This is the working backlog for the Web release. A checkbox means the work or va
 
 ---
 
-# Pocket Folio Web App — regression and release-readiness checklist
+# Pocket Vault Web App — regression and release-readiness checklist
 
 Use this section as the broader Web App beta baseline. Run it against the latest main/PR build and record evidence; a passing CI workflow alone does not satisfy these checks.
 
@@ -186,7 +217,8 @@ Use this section as the broader Web App beta baseline. Run it against the latest
 - [ ] Form data persists after refresh and lock/unlock.
 
 ### A5. Backup and restore (P0)
-- [ ] Export an encrypted backup successfully.
+- [ ] Choose **Create backup** and save the encrypted file. Verify **Restore from backup** can open it.
+- [ ] Cancel or block sharing. Check that the existing backup is still available to save without creating another file. Verify the backup reminder date does not advance on cancellation.
 - [ ] Inspect a test backup and verify sensitive record values are not plaintext.
 - [ ] Verify backup contains no plaintext DEK, password, recovery key or other secret key material.
 - [ ] Restore using the backup's master password.

@@ -1,0 +1,538 @@
+import { useConfirmation } from './useConfirmation'
+import { WalletSheet } from './WalletSheet'
+import { StoragePanel, type StorageProps } from './StoragePanel'
+import { WalletLogo } from '../WalletLogo'
+import { SupportLinks } from '../../support/SupportLinks'
+import { ResetApp } from './ResetApp'
+import { ExportDetails } from './ExportDetails'
+import { useOfflineStatus } from '../../offlineApp'
+import { WalletPicker } from './WalletPicker'
+import { useState } from 'react'
+import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
+import { MobileBackup } from './MobileBackup'
+import { PageHeader } from './WalletUI'
+import { DeviceUnlockSettings } from './DeviceUnlockSettings'
+import { version } from '../../../package.json'
+import {
+  leathers,
+  type Leather,
+  type WalletPreferences,
+  type ThemePreference,
+} from './useWalletTheme'
+import {
+  Users,
+  Database,
+  FileDown,
+  Palette,
+  Lock,
+  Smartphone,
+  Tags,
+  HardDrive,
+  CalendarClock,
+  Check,
+  ScanLine,
+  Download,
+  Plus,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+  KeyRound,
+  Timer,
+  ChevronRight,
+} from 'lucide-react'
+import type { Wallet } from './mobileData'
+
+interface Props {
+  onBack: () => void
+  preferences: WalletPreferences
+  updatePreferences: (patch: Partial<WalletPreferences>) => void
+  expiryCount: number
+  onExpiry: () => void
+  onScan: () => void
+  onProfiles: () => void
+  profileName: string
+  onBin: () => void
+  cards: Wallet[]
+  storage: StorageProps
+  onErase: (password: string) => Promise<void>
+  categories: string[]
+  onCategoriesChange: (categories: string[]) => void
+  session: VaultSession
+  autoLockMinutes: number
+  onAutoLockMinutesChange: (minutes: number) => void
+  onRestore: (vault: VaultDescriptor, session: VaultSession) => Promise<void>
+  onLock: () => void
+  showInstallOption: boolean
+  onInstall: () => Promise<void>
+  theme: ThemePreference
+  onThemeChange: (theme: ThemePreference) => void
+}
+
+const offlineMessages = {
+  native: 'App files are installed on this device.',
+  development: 'Development mode requires a connection to your computer.',
+  preparing: 'Saving app files. Stay connected until the app is ready.',
+  scanner:
+    'Wallet ready offline. Keep the cable connected to finish downloading the document scanner.',
+  'wallet-only':
+    'Wallet ready offline. Reconnect and reopen to finish downloading the document scanner.',
+  ready: 'Ready offline. You can disconnect the USB cable.',
+  unavailable: 'Offline setup is incomplete. Reconnect and reopen the app to retry.',
+  updated: 'Update downloaded. Close and reopen Pocket Vault to use it.',
+}
+const pages = {
+  Personalization: Palette,
+  Categories: Tags,
+  Security: ShieldCheck,
+  Lock,
+  Data: Database,
+  Storage: HardDrive,
+  App: Smartphone,
+}
+type Page = keyof typeof pages
+export function MobileSettings({
+  onBack,
+  preferences,
+  updatePreferences,
+  expiryCount,
+  onExpiry,
+  onScan,
+  onBin,
+  onProfiles,
+  profileName,
+  cards,
+  storage,
+  onErase,
+  categories,
+  onCategoriesChange,
+  session,
+  autoLockMinutes,
+  onAutoLockMinutesChange,
+  onRestore,
+  onLock,
+  showInstallOption,
+  onInstall,
+  theme,
+  onThemeChange,
+}: Props) {
+  const ask = useConfirmation()
+  const [renaming, setRenaming] = useState<string>()
+  const [draftName, setDraftName] = useState('')
+  const taken = categories.some(
+    (name) => name !== renaming && name.toLowerCase() === draftName.trim().toLowerCase(),
+  )
+  const offlineStatus = useOfflineStatus()
+  const [newCategory, setNewCategory] = useState('')
+  const addCategory = () => {
+    const name = newCategory.trim().slice(0, 40)
+    if (!name || categories.some((item) => item.toLowerCase() === name.toLowerCase())) return
+    onCategoriesChange([...categories, name])
+    setNewCategory('')
+  }
+  const deleteCategory = async (category: string) => {
+    if (
+      category === 'Personal' ||
+      !(await ask({
+        title: `Delete “${category}”?`,
+        message: 'Cards in this category will move to Personal.',
+        action: 'Delete category',
+        destructive: true,
+      }))
+    )
+      return
+    onCategoriesChange(categories.filter((item) => item !== category))
+  }
+
+  const [exporting, setExporting] = useState(false)
+  const [page, setPage] = useState<Page | null>(null)
+  const changePage = (next: Page | null) => {
+    setPage(next)
+    window.scrollTo(0, 0)
+  }
+  const menu = (name: Page) => {
+    const Icon = pages[name]
+    return (
+      <button className="data-row tw:w-full" onClick={() => changePage(name)}>
+        <Icon size={18} />
+        {name}
+        <ChevronRight className="tw:ml-auto" size={16} />
+      </button>
+    )
+  }
+  function toggle(
+    key:
+      'conceal' | 'reduceMotion' | 'largeText' | 'haptics' | 'lockOnExit' | 'shield' | 'tapToEdit',
+    label: string,
+  ) {
+    return (
+      <label className="data-row tw:justify-between">
+        {label}
+        <input
+          type="checkbox"
+          role="switch"
+          checked={preferences[key]}
+          onChange={(e) => updatePreferences({ [key]: e.target.checked })}
+        />
+      </label>
+    )
+  }
+  function frequency(
+    key: 'clipboardSeconds' | 'backupDays' | 'expiryDays',
+    title: string,
+    items: number[],
+  ) {
+    return (
+      <WalletPicker
+        variant="row"
+        label={title}
+        value={preferences[key]}
+        onChange={(next) => updatePreferences({ [key]: next })}
+        options={items.map((value) => ({
+          value,
+          label: value ? value + (key === 'clipboardSeconds' ? ' seconds' : ' days') : 'Off',
+        }))}
+      />
+    )
+  }
+  if (!page)
+    return (
+      <main className="mobile-content settings-screen settings-menu">
+        <PageHeader title="Settings" onBack={onBack} />
+        <section>
+          <h2>Your vault</h2>
+          <div className="wallet-panel">
+            <button className="data-row tw:w-full" onClick={onProfiles}>
+              <Users size={18} /> Profiles{' '}
+              <small className="tw:ml-auto tw:truncate">{profileName}</small>
+              <ChevronRight size={16} />
+            </button>
+            {menu('Personalization')}
+            {menu('Categories')}
+            <button className="data-row tw:w-full" onClick={onExpiry}>
+              <CalendarClock size={18} />
+              Document expiry<small className="tw:ml-auto">{expiryCount} alerts</small>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </section>
+        <section>
+          <h2>Privacy & access</h2>
+          <div className="wallet-panel">
+            {menu('Security')}
+            {menu('Lock')}
+          </div>
+        </section>
+        <section>
+          <h2>On this device</h2>
+          <div className="wallet-panel">
+            {menu('Data')}
+            {menu('Storage')}
+            {menu('App')}
+            <SupportLinks />
+          </div>
+        </section>
+        <button className="primary-action" onClick={onLock}>
+          <Lock size={18} />
+          Lock vault
+        </button>
+      </main>
+    )
+  return (
+    <main className="mobile-content settings-screen">
+      <PageHeader title={page} onBack={() => changePage(null)} />
+      {page === 'Personalization' && (
+        <div className="personalization">
+          <section>
+            <h2>App layout</h2>
+            <div className="tw:grid tw:grid-cols-2 tw:gap-3">
+              {(['cards', 'compact'] as const).map((layout) => (
+                <button
+                  className="layout-option"
+                  key={layout}
+                  aria-pressed={preferences.layout === layout}
+                  onClick={() => updatePreferences({ layout })}
+                >
+                  <span className={'layout-sample sample-' + layout} aria-hidden>
+                    {['sky', 'pink', 'yellow', 'mint', 'blue'].map((tone) => (
+                      <i data-tone={tone} key={tone} />
+                    ))}
+                  </span>
+                  <span className="tw:inline-flex tw:items-center tw:gap-1">
+                    <span className="choice-circle">
+                      {preferences.layout === layout && <Check size={13} />}
+                    </span>
+                    {layout === 'cards' ? 'Cards' : 'Compact list'}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p>Applies to all cards across Pocket Vault.</p>
+          </section>
+          <section>
+            <h2>Appearance</h2>
+            <div
+              className="theme-switch tw:grid tw:grid-cols-3"
+              role="group"
+              aria-label="Appearance"
+            >
+              {(['light', 'dark', 'system'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  aria-pressed={theme === mode}
+                  onClick={() => onThemeChange(mode)}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {preferences.layout === 'cards' && (
+            <section>
+              <div className="settings-heading">
+                <h2>Leather color</h2>
+                <small>{preferences.leather}</small>
+              </div>
+              <div className="tw:flex tw:justify-between tw:px-1">
+                {(Object.keys(leathers) as Leather[]).map((leather) => {
+                  const [light, deep] = leathers[leather]
+                  return (
+                    <button
+                      className="leather-swatch"
+                      key={leather}
+                      title={leather}
+                      aria-label={leather}
+                      aria-pressed={preferences.leather === leather}
+                      style={{ background: `linear-gradient(140deg,${light},${deep})` }}
+                      onClick={() => updatePreferences({ leather })}
+                    >
+                      {leather === preferences.leather && <Check size={18} />}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+          <section>
+            <h2>Comfort</h2>
+            <div className="wallet-panel">
+              {'vibrate' in navigator && toggle('haptics', 'Gentle haptics')}
+              {toggle('reduceMotion', 'Reduce motion')}
+              {toggle('largeText', 'Larger text')}
+              {toggle('tapToEdit', 'Tap saved answers to edit in cards')}
+            </div>
+          </section>
+          <button className="primary-action" onClick={onBack}>
+            View Home
+          </button>
+        </div>
+      )}
+      {page === 'Security' && (
+        <>
+          <div className="wallet-panel">
+            <DeviceUnlockSettings session={session} />
+            <details>
+              <summary className="data-row">
+                <KeyRound size={21} /> Change password
+                <ChevronRight className="tw:ml-auto" size={18} />
+              </summary>
+              <p>
+                Have your recovery key ready. Lock the vault, then choose “Forgot your password?” to
+                set a new password with that key.
+              </p>
+            </details>
+          </div>
+          <h2 className="settings-subheading">Privacy</h2>
+          <div className="wallet-panel">
+            {toggle('conceal', 'Hide again after 15 seconds')}
+            {toggle('shield', 'Hide when backgrounded')}
+            {typeof navigator.clipboard?.readText === 'function' &&
+              frequency('clipboardSeconds', 'Clear clipboard', [0, 30, 60, 120])}
+          </div>
+          <p>
+            Clipboard clearing needs permission and an active app. App switcher previews depend on
+            your device.
+          </p>
+        </>
+      )}
+      {page === 'Lock' && (
+        <>
+          <div className="wallet-panel">
+            <WalletPicker
+              variant="row"
+              label="Auto-lock"
+              icon={<Timer size={21} />}
+              value={autoLockMinutes}
+              onChange={onAutoLockMinutesChange}
+              options={[5, 10, 15, 30, 0].map((value) => ({
+                value,
+                label: value ? value + ' min' : 'Never',
+              }))}
+            />
+            {!autoLockMinutes && (
+              <small>Auto-lock is off. Lock your vault before leaving this device.</small>
+            )}
+            {toggle('lockOnExit', 'Lock when backgrounded')}
+          </div>
+          <button className="primary-action tw:mt-5" onClick={onLock}>
+            Lock vault
+          </button>
+        </>
+      )}
+      {page === 'Data' && (
+        <>
+          <div className="wallet-panel action-list tw:mb-4">
+            <button onClick={() => setExporting(true)}>
+              <FileDown size={17} />
+              Export details as PDF
+            </button>
+            <button onClick={onBin}>
+              <Trash2 size={17} />
+              Recycle bin
+            </button>
+            <button onClick={onScan}>
+              <ScanLine size={17} />
+              Scan a document
+            </button>
+            {frequency('expiryDays', 'Expiry reminders', [0, 7, 15, 30, 60])}
+            {frequency('backupDays', 'Backup reminders', [0, 7, 30, 90])}
+          </div>
+          <MobileBackup
+            cards={cards}
+            key={session.vaultId}
+            session={session}
+            onRestored={onRestore}
+          />
+          <ResetApp
+            onErase={onErase}
+            onResetAppearance={() => {
+              updatePreferences({
+                layout: 'cards',
+                leather: 'Cognac',
+                largeText: false,
+                tapToEdit: false,
+                reduceMotion: false,
+              })
+              onThemeChange('light')
+            }}
+          />
+        </>
+      )}
+      {page === 'Storage' && <StoragePanel {...storage} />}
+      {page === 'Categories' && (
+        <div className="settings-extra">
+          <section className="profile-group mobile-category-settings">
+            <p>Organise your cards. Deleting a category moves its cards to Personal.</p>
+            <div className="mobile-category-add">
+              <input
+                aria-label="New category name"
+                value={newCategory}
+                maxLength={40}
+                onChange={(event) => setNewCategory(event.target.value)}
+                placeholder="New category"
+              />
+              <button type="button" onClick={addCategory} disabled={!newCategory.trim()}>
+                <Plus size={15} /> Add
+              </button>
+            </div>
+            <ul>
+              {categories.map((category) => (
+                <li key={category}>
+                  <span>{category}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRenaming(category)
+                      setDraftName(category)
+                    }}
+                    aria-label={`Rename ${category}`}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  {category !== 'Personal' && (
+                    <button
+                      type="button"
+                      onClick={() => deleteCategory(category)}
+                      aria-label={`Delete ${category}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+      {renaming && (
+        <WalletSheet title="Rename category" onClose={() => setRenaming(undefined)}>
+          <form
+            className="tw:grid tw:gap-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!draftName.trim() || taken) return
+              onCategoriesChange(
+                categories.map((item) => (item === renaming ? draftName.trim() : item)),
+              )
+              setRenaming(undefined)
+            }}
+          >
+            <label className="form-label">
+              Category name
+              <input
+                maxLength={40}
+                required
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+              />
+            </label>
+            {taken && <p role="alert">That category already exists.</p>}
+            <button
+              className="primary-action"
+              disabled={taken || !draftName.trim() || renaming === draftName.trim()}
+            >
+              Save changes
+            </button>
+          </form>
+        </WalletSheet>
+      )}
+      {page === 'App' && (
+        <div className="settings-extra">
+          <div className="tw:text-center tw:mb-5">
+            <WalletLogo className="tw:mx-auto tw:block tw:w-20" />
+            <h2>Pocket Vault</h2>
+            <p>Version {version} · On this device</p>
+            <div className="wallet-panel tw:mb-4">
+              <p role="status" className="tw:pt-3">
+                {offlineMessages[offlineStatus]}
+              </p>
+            </div>
+          </div>
+          {showInstallOption && (
+            <section className="profile-group app-install-settings">
+              <h2>Install app</h2>
+              <p>Add Pocket Vault to your device for a convenient app-like experience.</p>
+              <button
+                className="profile-secondary"
+                type="button"
+                onClick={() => {
+                  void onInstall()
+                }}
+              >
+                <Download size={17} />
+                Install Pocket Vault
+              </button>
+              <small>
+                If the install prompt is not available, open your browser menu and choose Install
+                app or Add to Home screen.
+              </small>
+            </section>
+          )}
+        </div>
+      )}
+      {exporting && (
+        <ExportDetails cards={cards} title="Selected details" onClose={() => setExporting(false)} />
+      )}
+    </main>
+  )
+}
