@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test, { beforeEach } from 'node:test'
+import { beforeEach, test } from 'vitest'
 import { restoreVaultSession, serializeVaultSession } from '../../security/vaultLifecycle.js'
 
 // Use the real Capacitor dispatch and Web Crypto code, replacing only Android's native boundary.

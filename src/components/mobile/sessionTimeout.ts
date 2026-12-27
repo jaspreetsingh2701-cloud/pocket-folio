@@ -39,7 +39,11 @@ export function recordTabActivity(id: string, time: number) {
 export function resumeActivityTime(id: string) {
   const minutes = readAutoLockMinutes()
   if (!minutes) return Date.now()
-  const last = Number(sessionStorage.getItem(activityKey(id)))
-  const elapsed = Date.now() - last
-  return last > 0 && elapsed >= 0 && elapsed < minutes * 60_000 ? last : undefined
+  try {
+    const last = Number(sessionStorage.getItem(activityKey(id)))
+    const elapsed = Date.now() - last
+    return last > 0 && elapsed >= 0 && elapsed < minutes * 60_000 ? last : undefined
+  } catch {
+    return undefined
+  }
 }

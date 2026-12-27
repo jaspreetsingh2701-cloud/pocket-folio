@@ -56,6 +56,19 @@ public class BiometricBridgeTest {
         }
     }
 
+    @Test
+    public void unavailableSensorReleasesRequestForRetry() {
+        VaultBiometricsPlugin plugin = new VaultBiometricsPlugin() {
+            @Override String availability() { return "not_enrolled"; }
+        };
+        TestCall setup = request();
+        plugin.enroll(setup);
+        assertEquals("not_enrolled", setup.code);
+        TestCall retry = request();
+        plugin.unlock(retry);
+        assertEquals("not_enrolled", retry.code);
+    }
+
     // Only the test owns this ephemeral key. Real prompts use AndroidKeyStore.
     private static final class PromptHarness extends VaultBiometricsPlugin {
         final MainActivity host;
@@ -143,6 +156,12 @@ public class BiometricBridgeTest {
                 checkFailure(plugin, BiometricPrompt.ERROR_LOCKOUT, "locked_out");
                 checkFailure(plugin, BiometricPrompt.ERROR_NO_BIOMETRICS, "not_enrolled");
                 checkFailure(plugin, BiometricPrompt.ERROR_HW_UNAVAILABLE, "unavailable");
+                TestCall missingCipher = request();
+                plugin.enroll(missingCipher);
+                plugin.callback.onAuthenticationSucceeded(new BiometricPrompt.AuthenticationResult(
+                    null, BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC));
+                assertEquals("unavailable", missingCipher.code);
+                assertNull(missingCipher.result);
             });
         }
     }

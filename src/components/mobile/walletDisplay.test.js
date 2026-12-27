@@ -11,7 +11,7 @@ import {
 import { exportKey, exportSections, selectedSections } from './cardExport.ts'
 import { scanExpiry, documentLabel, findDocumentMatch } from './scanDetails.ts'
 import { updatedCardsSince } from './backupReminder.ts'
-import test from 'node:test'
+import { test } from 'vitest'
 import {
   activeCards,
   changePin,

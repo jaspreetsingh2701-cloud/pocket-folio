@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { publicPage, supportFiles } from '../../scripts/publicSupport.ts'
 import { articleIds, articles, emailLink, emailPending, supportEmail, topics } from './content.ts'
 

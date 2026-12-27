@@ -107,6 +107,119 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Retain compiled app classes for Sonar analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-classes
+          path: android/app/build/intermediates/javac/debug/**/classes/com/pocketfolio/app/*.class
+          if-no-files-found: error
+          retention-days: 1
+
+  web-coverage:
+    name: Vitest and Chromium coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm build
+      - run: pnpm coverage:unit
+      - run: pnpm coverage:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage
+          path: |
+            coverage/unit/lcov.info
+            coverage/unit/html
+            coverage/browser/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage:
+    name: Coverage thresholds
+    needs: [android, web-coverage]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-coverage
+          path: coverage
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-coverage
+          path: coverage/android
+      - name: Check executable lines and publish job summary
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/coverage.mjs --android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-coverage
+          path: |
+            coverage/report
+            coverage/lcov.info
+            coverage/android/jacoco.xml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check optional reporting connections
+        id: services
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [[ -n "$CODECOV_TOKEN" ]]; then
+            echo "codecov=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Codecov skipped (no token)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -n "$SONAR_TOKEN" && -n "$ORGANIZATION" && -n "$PROJECT" ]]; then
+            echo "sonar=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "SonarQube Cloud skipped (missing project settings or token)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish coverage to Codecov
+        if: steps.services.outputs.codecov == 'true'
+        uses: codecov/codecov-action@f3ae39a141e228eca6229d45c094122d5a7962ba # v7.2.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage/lcov.info,coverage/android/jacoco.xml
+          disable_search: true
+          fail_ci_if_error: true
+      - uses: actions/download-artifact@v4
+        if: steps.services.outputs.sonar == 'true'
+        with:
+          name: android-classes
+          path: coverage/classes
+      - name: Analyze web and Android sources
+        if: steps.services.outputs.sonar == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
   browser:
     name: Pocket Vault (${{ matrix.project }})
     runs-on: ${{ matrix.os }}

@@ -21,7 +21,11 @@ public class DeviceTransferTest {
     private final DeviceBackupPlugin backup = new DeviceBackupPlugin() {
         @Override public Context getContext() { return app; }
         @Override public void execute(Runnable task) { task.run(); }
-        @Override public void openChooser(Intent chooser) { launched = chooser; }
+        @Override
+        void openChooser(Intent chooser) {
+            if (launched != null) throw new ActivityNotFoundException();
+            launched = chooser;
+        }
 
         @Override
         public void startActivityForResult(PluginCall call, Intent intent, String callback) {
@@ -104,6 +108,18 @@ public class DeviceTransferTest {
         assertEquals(Intent.ACTION_SEND, send.getAction());
         assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, send.getFlags());
         assertEquals("content", send.getClipData().getItemAt(0).getUri().getScheme());
+    }
+
+    @Test
+    public void failedChooserDiscardsOnlyThePendingBackup() {
+        launched = new Intent();
+        File directory = new File(app.getCacheDir(), "encrypted-backups");
+        backup.append(new TestCall().with("data", "AQID").with("offset", 0));
+        int count = directory.list().length;
+        TestCall call = new TestCall().with("size", 3).with("destination", "share");
+        backup.deliver(call);
+        assertEquals("Could not open file destination", call.error);
+        assertEquals(count - 1, directory.list().length);
     }
 
     @Test

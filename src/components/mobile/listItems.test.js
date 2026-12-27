@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { IDBFactory } from 'fake-indexeddb'
 import { createVaultSetup, confirmVaultRecoveryKey } from '../../security/vaultLifecycle.js'
@@ -58,7 +58,7 @@ test('pasting trims blank lines, preserves duplicates and keeps checked items in
 
 test('list metadata, custom icons, notes and order survive an encrypted backup round trip', async (t) => {
   globalThis.indexedDB = new IDBFactory()
-  t.after(() => {
+  t.onTestFinished(() => {
     delete globalThis.indexedDB
   })
   const setup = await createVaultSetup('test-only-password-for-lists')

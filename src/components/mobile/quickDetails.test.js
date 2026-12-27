@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { checkDetails, prepareDetails, reviewLines, suggestKind } from './quickDetails.ts'
 
 test('Quick save suggests familiar formats locally and leaves ambiguous data alone', () => {

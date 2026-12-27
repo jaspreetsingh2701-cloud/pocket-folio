@@ -142,7 +142,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
     } catch (error) {
       importedSession?.lock()
       const issue = storageIssue(error)
-      if (issue) {
+      if (issue && !restoreCommitted) {
         setError(
           issue + '. The backup was not imported. Free space in Settings → Storage and try again.',
         )

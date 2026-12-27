@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import {
   createVaultSetup,
@@ -39,7 +39,7 @@ test('save, quota, restore, and reset keep the active vault consistent', async (
     value: { estimate: async () => estimate },
   })
   globalThis.indexedDB = new IDBFactory()
-  t.after(() => {
+  t.onTestFinished(() => {
     delete navigator.storage
     delete globalThis.indexedDB
   })
