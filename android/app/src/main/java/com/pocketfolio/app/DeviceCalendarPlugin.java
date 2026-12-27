@@ -22,11 +22,15 @@ public class DeviceCalendarPlugin extends Plugin {
         // Let the user review and save the event without requesting calendar access.
         Intent intent = calendarDraft(start, end, call.getString("title"), call.getString("location"));
         try {
-            getActivity().startActivity(intent);
+            launch(intent);
             call.resolve();
         } catch (ActivityNotFoundException | SecurityException error) {
             call.reject("Calendar unavailable", error);
         }
+    }
+
+    void launch(Intent intent) {
+        getActivity().startActivity(intent);
     }
 
     static Intent calendarDraft(long start, long end, String title, String location) {

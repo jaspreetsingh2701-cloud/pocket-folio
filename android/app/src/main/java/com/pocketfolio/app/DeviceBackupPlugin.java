@@ -66,7 +66,7 @@ public class DeviceBackupPlugin extends Plugin {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             share.setClipData(ClipData.newRawUri("Pocket Vault", uri));
-            getActivity().startActivity(Intent.createChooser(share, "Share encrypted backup"));
+            openChooser(Intent.createChooser(share, "Share encrypted backup"));
             // Opening the chooser does not mean that the user completed a backup.
             finish(call, "chooser");
         } catch (RuntimeException error) {
@@ -75,8 +75,12 @@ public class DeviceBackupPlugin extends Plugin {
         }
     }
 
+    void openChooser(Intent chooser) {
+        getActivity().startActivity(chooser);
+    }
+
     @ActivityCallback
-    private void saveDocument(PluginCall call, ActivityResult result) {
+    void saveDocument(PluginCall call, ActivityResult result) {
         if (call == null) return;
         String name = call.getString("backupName");
         if (name == null || !name.matches("pocket-vault-[0-9]+\\.pfolio")) {

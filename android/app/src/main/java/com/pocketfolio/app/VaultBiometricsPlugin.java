@@ -29,7 +29,7 @@ public class VaultBiometricsPlugin extends Plugin {
     private final AtomicReference<PluginCall> pending = new AtomicReference<>();
     private BiometricPrompt prompt;
 
-    private String availability() {
+    String availability() {
         return switch (BiometricManager.from(getContext()).canAuthenticate(BIOMETRIC_STRONG)) {
             case BiometricManager.BIOMETRIC_SUCCESS -> "ready";
             case BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "not_enrolled";
@@ -89,8 +89,7 @@ public class VaultBiometricsPlugin extends Plugin {
                 reject(call, "invalidated");
                 return;
             }
-            Cipher cipher = enrolling ? key.beginEnrollment() : key.beginUnlock(call.getString("nonce"));
-            getBridge().executeOnMainThread(() -> showPrompt(call, key, cipher, wrapped));
+            begin(call, key, wrapped);
         } catch (KeyPermanentlyInvalidatedException | UnrecoverableKeyException | IllegalArgumentException error) {
             reject(call, "invalidated");
         } catch (GeneralSecurityException | IOException | RuntimeException error) {
@@ -98,7 +97,12 @@ public class VaultBiometricsPlugin extends Plugin {
         }
     }
 
-    private void showPrompt(PluginCall call, VaultBiometricKey key, Cipher cipher, String wrapped) {
+    void begin(PluginCall call, VaultBiometricKey key, String wrapped) throws GeneralSecurityException {
+        Cipher cipher = wrapped == null ? key.beginEnrollment() : key.beginUnlock(call.getString("nonce"));
+        getBridge().executeOnMainThread(() -> showPrompt(call, key, cipher, wrapped));
+    }
+
+    void showPrompt(PluginCall call, VaultBiometricKey key, Cipher cipher, String wrapped) {
         if (pending.get() != call) return;
         if (!getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
             reject(call, "cancelled");
@@ -111,7 +115,7 @@ public class VaultBiometricsPlugin extends Plugin {
                 .setAllowedAuthenticators(BIOMETRIC_STRONG)
                 .setNegativeButtonText(getContext().getString(enrolling ? R.string.biometric_cancel : R.string.use_vault_password))
                 .build();
-            prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()),
+            present(info, cipher,
                 new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationError(int error, CharSequence message) {
@@ -131,13 +135,17 @@ public class VaultBiometricsPlugin extends Plugin {
                             reject(call, "unavailable");
                             return;
                         }
-                        getBridge().execute(() -> complete(call, key, cipher, wrapped));
+                        execute(() -> complete(call, key, cipher, wrapped));
                     }
                 });
-            prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
         } catch (RuntimeException error) {
             reject(call, "unavailable");
         }
+    }
+
+    void present(BiometricPrompt.PromptInfo info, Cipher cipher, BiometricPrompt.AuthenticationCallback callback) {
+        prompt = new BiometricPrompt(getActivity(), ContextCompat.getMainExecutor(getContext()), callback);
+        prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
     }
 
     private void complete(PluginCall call, VaultBiometricKey key, Cipher cipher, String wrapped) {
