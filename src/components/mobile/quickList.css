@@ -15,14 +15,40 @@
   width: 49px;
   min-height: 49px;
 }
-.list-items {
-  padding: 0 10px 0 5px;
+.quick-list .list-items {
+  padding: 0 4px;
+}
+.list-items .sort-grip {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--secondary);
+}
+.list-items .list-word small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.list-word .item-reminder svg {
+  flex-shrink: 0;
+}
+.list-drag-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 20px #0002;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
 }
 .list-items > div {
   display: flex;
   gap: 1px;
   align-items: center;
-  min-height: 57px;
+  min-height: 52px;
 }
 .list-items > div + div {
   border-top: 1px solid var(--line);
@@ -71,32 +97,6 @@
 }
 .mobile-experience[data-text='large'] .list-word {
   font-size: 17px;
-}
-.list-tag {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  max-width: 40%;
-  color: var(--accent);
-}
-.list-tag > svg {
-  margin-right: 6px;
-}
-.list-tag span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  text-align: left;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--soft);
-  padding: 6px 9px;
-  border-radius: 15px;
 }
 .list-symbol.wallet-icon-button {
   width: 100%;

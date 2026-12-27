@@ -9,14 +9,6 @@ import './styles.css'
 const refreshing = location.pathname === '/refresh.html'
 if (refreshing) history.replaceState(null, '', '/')
 
-if (window.matchMedia('(min-width: 760px) and (display-mode: browser)').matches) {
-  const fonts = document.createElement('link')
-  fonts.rel = 'stylesheet'
-  fonts.href =
-    'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap'
-  document.head.append(fonts)
-}
-
 void prepareOfflineApp(refreshing)
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

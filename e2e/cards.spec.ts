@@ -1,4 +1,4 @@
-import { test, expect, tap, button, back } from './fixtures'
+import { test, expect, tap, button, back, dragByTouch } from './fixtures'
 import { related } from './flows/cards'
 import { fillField, reopen, settings } from './flows/vault'
 
@@ -132,4 +132,23 @@ test('C05 drag overlay, reorder and keyboard moves survive reload', async ({ wal
   await tap(page, 'All cards')
   await tap(page, 'Reorder')
   await expect(button(page, 'Move ID up')).toBeDisabled()
+})
+
+test('C05-touch dragging by touch changes the saved order in All cards', async ({
+  wallet: page,
+}) => {
+  await tap(page, 'All cards')
+  await tap(page, 'Reorder')
+  await dragByTouch(
+    page,
+    button(page, 'Move ID'),
+    button(page, 'Move Finance'),
+    page.locator('.sort-row.lifted'),
+  )
+  await expect(button(page, 'Move Finance up')).toBeDisabled()
+  await tap(page, 'Done')
+  await reopen(page)
+  await tap(page, 'All cards')
+  await tap(page, 'Reorder')
+  await expect(button(page, 'Move Finance up')).toBeDisabled()
 })

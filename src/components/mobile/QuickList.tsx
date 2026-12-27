@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   Archive,
+  Bell,
   Copy,
   Ellipsis,
   FileDown,
@@ -10,20 +11,30 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { CategoryIcon, CategorySheet, ListEditor } from './ListSheets'
+import { CategoryIcon, CategorySheet, ListEditor, ItemActions } from './ListSheets'
 import { ExportDetails } from './ExportDetails'
 import { WalletSheet } from './WalletSheet'
 import { CardLink, IconButton } from './WalletUI'
 import { CardDetailHeader } from './CardDetailHeader'
 import { listProgress } from './walletDisplay'
-import { groupItems, listCategories, parseItems, unassigned, updateListItems } from './listItems'
-import type { ListCategory, Wallet, WalletField } from './mobileData'
+import { SortableItems } from './SortableItems'
+import {
+  groupItems,
+  reorderItems,
+  listCategories,
+  parseItems,
+  unassigned,
+  updateListItems,
+} from './listItems'
+import type { ListCategory, Wallet, WalletField, ScheduleItem } from './mobileData'
 import './quickList.css'
 
 interface Props {
   card: Wallet
   compact: boolean
   lists: Wallet[]
+  reminders: ScheduleItem[]
+  onReminder: (item: WalletField) => void
   focusId?: string
   onChange: (card: Wallet) => void
   onBack: () => void
@@ -35,7 +46,8 @@ interface Props {
   onDelete: () => void
 }
 
-type Sheet = 'lists' | 'rename' | 'actions' | 'export' | { type: 'category' | 'edit'; id: string }
+type Sheet =
+  'lists' | 'rename' | 'actions' | 'export' | { type: 'category' | 'edit' | 'options'; id: string }
 
 function ItemEntry({
   listId,
@@ -103,6 +115,8 @@ export default function QuickList({
   card,
   compact,
   lists,
+  reminders,
+  onReminder,
   focusId,
   onChange,
   onBack,
@@ -115,6 +129,7 @@ export default function QuickList({
 }: Props) {
   const [sheet, setSheet] = useState<Sheet>()
   const close = () => setSheet(undefined)
+  const byItem = new Map(reminders.map((event) => [event.listItemId, event]))
   const categories = listCategories(lists)
   const categoryFor = (name: string) => categories.find((entry) => entry.name === name)
   const { fields, list } = card
@@ -122,6 +137,7 @@ export default function QuickList({
   const assigned = fields.some((item) => item.label !== unassigned)
   const groups = groupItems(fields, list.grouped, categories)
   const target = typeof sheet === 'object' ? fields.find((item) => item.id === sheet.id) : undefined
+  const targetGroup = target && groups.find((group) => group.items.includes(target))?.items
   function update(item: WalletField, category?: ListCategory) {
     const next = fields.map((field) =>
       field.id === item.id ? { ...item, updatedAt: new Date().toISOString() } : field,
@@ -201,12 +217,19 @@ export default function QuickList({
                 {group.name}
               </h3>
             )}
-            <div className="wallet-panel list-items">
-              {group.items.map((item) => {
+            <SortableItems
+              items={group.items}
+              focusId={focusId}
+              onMove={(from, to) =>
+                onChange({ ...card, fields: reorderItems(fields, group.items, from, to) })
+              }
+            >
+              {(item) => {
+                const reminder = byItem.get(item.id)
                 const category = categoryFor(item.label)
                 const checked = !!item.listItem?.checked
                 return (
-                  <div key={item.id} className={focusId === item.id ? 'focused-detail' : ''}>
+                  <>
                     <label className="tw:grid tw:place-items-center tw:shrink-0 tw:size-11">
                       <input
                         type="checkbox"
@@ -222,33 +245,42 @@ export default function QuickList({
                     </label>
                     <button
                       className="list-word"
-                      onClick={() => setSheet({ type: 'edit', id: item.id })}
+                      aria-label={item.value}
+                      aria-haspopup="dialog"
+                      onClick={() => setSheet({ type: 'options', id: item.id })}
                     >
                       <span>{item.value}</span>
                       {item.listItem?.note && <small>{item.listItem.note}</small>}
-                    </button>
-                    <button
-                      className="list-tag"
-                      aria-label={
-                        'Category for ' + item.value + (category ? ', ' + category.name : '')
-                      }
-                      onClick={() => setSheet({ type: 'category', id: item.id })}
-                    >
-                      {category && !list.grouped ? (
-                        <span>
-                          <CategoryIcon category={category} size={15} />
+                      {category && !list.grouped && (
+                        <small>
+                          <CategoryIcon category={category} size={13} />
                           {category.name}
-                        </span>
-                      ) : (
-                        <CategoryIcon />
+                        </small>
+                      )}
+                      {reminder && (
+                        <small className="item-reminder">
+                          <Bell size={13} />
+                          {new Date(reminder.startsAt).toLocaleString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </small>
                       )}
                     </button>
-                  </div>
+                  </>
                 )
-              })}
-            </div>
+              }}
+            </SortableItems>
           </section>
         ))
+      )}
+      {fields.length > 0 && (
+        <p className="muted tw:mt-3 tw:text-center">
+          Tap for options
+          {groups.some((group) => group.items.length > 1) && ' · Drag to reorder'}
+        </p>
       )}
       {sheet === 'lists' && (
         <WalletSheet title="My lists" onClose={close}>
@@ -282,7 +314,28 @@ export default function QuickList({
       )}
       {target &&
         typeof sheet === 'object' &&
-        (sheet.type === 'category' ? (
+        (sheet.type === 'options' && targetGroup ? (
+          <ItemActions
+            item={target}
+            group={targetGroup}
+            reminder={byItem.get(target.id)}
+            onClose={close}
+            onEdit={() => setSheet({ type: 'edit', id: target.id })}
+            onCategory={() => setSheet({ type: 'category', id: target.id })}
+            onReminder={() => {
+              close()
+              onReminder(target)
+            }}
+            onMove={(to) => {
+              onChange({ ...card, fields: reorderItems(fields, targetGroup, target.id, to) })
+              close()
+            }}
+            onRemove={() => {
+              close()
+              onRemoveItem(target)
+            }}
+          />
+        ) : sheet.type === 'category' ? (
           <CategorySheet
             item={target}
             categories={categories}
@@ -303,10 +356,6 @@ export default function QuickList({
                 listItem: { checked: !!target.listItem?.checked, note },
               })
             }
-            onRemove={() => {
-              close()
-              onRemoveItem(target)
-            }}
           />
         ))}
       {sheet === 'actions' && (

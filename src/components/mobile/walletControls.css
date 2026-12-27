@@ -379,8 +379,11 @@ body:has(.wallet-sheet[open]) {
   background: var(--soft);
   transform: rotate(-1deg);
 }
-.sort-grip {
+/* Drag handles own the gesture. Leave the rest of each row scrollable. */
+.mobile-shell .sort-grip {
   touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   cursor: grab;
   display: grid;
   place-items: center;

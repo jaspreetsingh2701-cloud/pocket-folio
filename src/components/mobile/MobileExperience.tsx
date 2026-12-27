@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   lazy,
   Suspense,
   useCallback,
@@ -8,7 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { ReactNode } from 'react'
+import { Workspace } from '../desktop/Workspace'
+import { useWideLayout } from '../desktop/useWideLayout'
 import { isAndroidApp } from './androidBiometrics'
 import { ConfirmationContext, useConfirmationHost } from './useConfirmation'
 import { ConfirmationSheet } from './ConfirmationSheet'
@@ -20,11 +22,11 @@ import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycl
 import { VaultAccess } from './VaultAccess'
 import { SmartForms, ReviewAnswers } from './SmartForms'
 import { DocumentExpiry } from './DocumentExpiry'
-import { isDue } from './schedule'
+import { isDue, eventEnd } from './schedule'
 import { DocumentScan } from './DocumentScan'
 import { readLastBackup } from './backupReminder'
 import { useAnswerCopy } from './useAnswerCopy'
-import { changePin, documentDates, isPrivate } from './walletDisplay'
+import { activeCards, changePin, documentDates, isPrivate } from './walletDisplay'
 import { Check } from 'lucide-react'
 import { usePockets } from './usePockets'
 import { Profiles } from './Profiles'
@@ -161,11 +163,8 @@ async function readAttachment(file: File): Promise<WalletAttachment> {
 
   return attachment
 }
-interface MobileExperienceProps {
-  renderDesktop?: (data: { cards: Wallet[]; profileName: string }) => ReactNode
-}
-
-export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
+export function MobileExperience() {
+  const wide = useWideLayout()
   const {
     active,
     others,
@@ -196,7 +195,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const cards = useMemo(() => allCards.filter((card) => !card.deletedAt), [allCards])
   const [cardAction, setCardAction] = useState<CardAction | null>(null)
   const { preferences, updatePreferences, palette } = useWalletPreferences(mobileTheme)
-  const compact = preferences.layout === 'compact'
+  const compact = wide || preferences.layout === 'compact'
   const [recentFiles, setRecentFiles] = useState<string[]>([])
   const rememberFile = useCallback(
     (id: string) =>
@@ -219,7 +218,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [focusId, setFocusId] = useState<string>()
   const [formId, setFormId] = useState<string>()
   const [reviewing, setReviewing] = useState(false)
-  const [scheduleFromCard, setScheduleFromCard] = useState(false)
+  const [scheduleOrigin, setScheduleOrigin] = useState<{ itemId?: string }>()
   const [noticeAction, setNoticeAction] = useState<NoticeAction>()
   const [detailOrigin, setDetailOrigin] = useState<Screen>('Home')
   const [fromProfile, setFromProfile] = useState(false)
@@ -232,7 +231,10 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [selectedSubcardId, setSelectedSubcardId] = useState<string | null>(null)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
-  const [profilePage, setProfilePage] = useState<'profile' | 'overview' | 'settings' | null>(null)
+  const [profilePage, setProfilePage] = useState<
+    'profile' | 'overview' | 'settings' | 'recovery' | null
+  >(null)
+  const inSettings = profilePage === 'settings' || profilePage === 'recovery'
   const [searchReturnScreen, setSearchReturnScreen] = useState<Screen>('Home')
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
   const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
@@ -287,9 +289,9 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     : []
   const [today, setToday] = useState(() => Date.now())
   const dueCount = active.schedule.filter((event) => isDue(event, today)).length
-  const openSchedule = (fromCard: boolean) => {
+  const openSchedule = (fromCard: boolean, itemId?: string) => {
     setToday(Date.now())
-    setScheduleFromCard(fromCard)
+    setScheduleOrigin(fromCard ? { itemId } : undefined)
     setScreen('Schedule')
   }
   useEffect(() => {
@@ -493,13 +495,13 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     setScreen('WalletDetail')
   }
   const openExpiry = () => {
-    setSettingsOrigin(profilePage === 'settings')
+    setSettingsOrigin(inSettings)
     setProfilePage(null)
     setScreen('Expiry')
   }
   const openScan = () => {
     setScanOrigin(screen)
-    setSettingsOrigin(profilePage === 'settings')
+    setSettingsOrigin(inSettings)
     setProfilePage(null)
     setScreen('Scan')
   }
@@ -796,18 +798,35 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
       }),
     )
     setSelectedFields((current) => current.filter((id) => id !== field.id))
-    notify(field.listItem ? 'Item removed' : field.label + ' deleted', {
-      kind: 'revert',
-      run: () =>
-        setCards((current) =>
-          updateCard(current, selectedWallet.id, (card) => {
-            const restored = restoreField(card, field, index)
-            if (restored.list && selectedWallet.list?.grouped)
-              return { ...restored, list: { ...restored.list, grouped: true } }
-            return restored
-          }),
-        ),
-    })
+    const reminders = active.schedule.filter(
+      (event) =>
+        event.cardId === selectedWallet.id &&
+        event.listItemId === field.id &&
+        eventEnd(event) > Date.now(),
+    )
+    if (reminders.length)
+      setSchedule((current) => current.filter((event) => !reminders.includes(event)))
+    notify(
+      reminders.length
+        ? 'Item and reminder removed'
+        : field.listItem
+          ? 'Item removed'
+          : field.label + ' deleted',
+      {
+        kind: 'revert',
+        run: () => {
+          if (reminders.length) setSchedule((current) => [...current, ...reminders])
+          setCards((current) =>
+            updateCard(current, selectedWallet.id, (card) => {
+              const restored = restoreField(card, field, index)
+              if (restored.list && selectedWallet.list?.grouped)
+                return { ...restored, list: { ...restored.list, grouped: true } }
+              return restored
+            }),
+          )
+        },
+      },
+    )
   }
 
   function transferField(field: WalletField, target: Wallet) {
@@ -1018,6 +1037,7 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     resetClipboard,
     setNoticeAction,
     setEditingCardId,
+    setProfilePage,
     setNotice,
   ])
 
@@ -1177,416 +1197,423 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
     data: vaultData,
     onRemove: removeAttachment,
   }
-  const renderScreen = () => {
-    if (!profileName || screen === 'AddProfile')
-      return (
-        <MobileWelcome
-          existing={!profileName && !!(allCards.length || savedForms.length)}
-          otherNames={[active, ...others].map((p) => p.profileName)}
-          onCancel={profileName ? () => setScreen('Profiles') : undefined}
-          onContinue={(name, selection) => {
-            createProfile(name, selection)
-            resetProfileScreen()
-          }}
-        />
-      )
-    if (screen === 'Profiles')
-      return (
-        <Profiles
-          active={active}
-          others={others}
-          onBack={() => {
-            setScreen('Home')
-            setProfilePage('settings')
-          }}
-          onAdd={() => setScreen('AddProfile')}
-          onSelect={(profile) => {
-            switchProfile(profile)
-            resetProfileScreen()
-          }}
-        />
-      )
-    if (screen === 'Templates')
-      return (
-        <TemplateLibrary
-          onBack={() => setScreen(cardEditorReturnScreen)}
-          onPick={(item) => {
-            setDraft(createCard(item, profileName))
-            setScreen('CardEditor')
-          }}
-        />
-      )
-    if (reviewing)
-      return (
-        <ReviewAnswers
-          fields={pickedFields}
-          onBack={closeReview}
-          onClear={clearPickedFields}
-          onRemove={(field) => {
-            toggleField(field)
-            if (pickedFields.length <= 1) closeReview()
-          }}
-          onCopy={copySelection}
-        />
-      )
-    if (profilePage === 'settings')
-      return (
-        <MobileSettings
+  let content: ReactNode
+  if (wide && walletHome) content = null
+  else if (!profileName || screen === 'AddProfile')
+    content = (
+      <MobileWelcome
+        existing={!profileName && !!(allCards.length || savedForms.length)}
+        otherNames={[active, ...others].map((p) => p.profileName)}
+        onCancel={profileName ? () => setScreen('Profiles') : undefined}
+        onContinue={(name, selection) => {
+          createProfile(name, selection)
+          resetProfileScreen()
+        }}
+      />
+    )
+  else if (screen === 'Profiles')
+    content = (
+      <Profiles
+        active={active}
+        others={others}
+        onBack={() => {
+          setScreen('Home')
+          setProfilePage('settings')
+        }}
+        onAdd={() => setScreen('AddProfile')}
+        onSelect={(profile) => {
+          switchProfile(profile)
+          resetProfileScreen()
+        }}
+      />
+    )
+  else if (screen === 'Templates')
+    content = (
+      <TemplateLibrary
+        onBack={() => setScreen(cardEditorReturnScreen)}
+        onPick={(item) => {
+          setDraft(createCard(item, profileName))
+          setScreen('CardEditor')
+        }}
+      />
+    )
+  else if (reviewing)
+    content = (
+      <ReviewAnswers
+        fields={pickedFields}
+        onBack={closeReview}
+        onClear={clearPickedFields}
+        onRemove={(field) => {
+          toggleField(field)
+          if (pickedFields.length <= 1) closeReview()
+        }}
+        onCopy={copySelection}
+      />
+    )
+  else if (inSettings)
+    content = (
+      <MobileSettings
+        initialPage={profilePage === 'recovery' ? 'Security' : undefined}
+        profileName={profileName}
+        onProfiles={() => {
+          setProfilePage(null)
+          setScreen('Profiles')
+        }}
+        cards={cards}
+        onBack={() => setProfilePage(null)}
+        preferences={preferences}
+        updatePreferences={updatePreferences}
+        expiryCount={expiryAlerts.length}
+        onExpiry={openExpiry}
+        onScan={openScan}
+        onBin={() => {
+          setProfilePage(null)
+          setScreen('Bin')
+        }}
+        storage={storage}
+        onErase={async (password) => {
+          if (lockInProgressRef.current) throw new Error('Please wait for the vault to lock.')
+          lockInProgressRef.current = true
+          try {
+            await resetVault(vaultSession, password, persistQueueRef.current)
+          } finally {
+            lockInProgressRef.current = false
+          }
+        }}
+        categories={categories}
+        onCategoriesChange={(next) => {
+          const removed = categories.filter((item) => !next.includes(item))
+          const added = next.filter((item) => !categories.includes(item))
+          setCategories(next)
+          setCards((current) =>
+            current.map((wallet) =>
+              removed.length === 1 && added.length === 1 && wallet.category === removed[0]
+                ? { ...wallet, category: added[0] }
+                : next.includes(wallet.category ?? '')
+                  ? wallet
+                  : { ...wallet, category: 'Personal' },
+            ),
+          )
+        }}
+        session={vaultSession}
+        autoLockMinutes={autoLockMinutes}
+        onAutoLockMinutesChange={changeAutoLockMinutes}
+        onRestore={restoreBackupIntoApp}
+        onLock={lockVault}
+        showInstallOption={!isStandalone && !isAndroidApp}
+        onInstall={handleInstall}
+        theme={preference}
+        onThemeChange={changeTheme}
+      />
+    )
+  else if (profilePage === 'profile' || profilePage === 'overview') {
+    const overview = profilePage === 'overview' ? parentWallet : undefined
+    content = (
+      <Suspense
+        fallback={
+          <p className="mobile-content" role="status">
+            Opening details…
+          </p>
+        }
+      >
+        <MobileProfile
+          filters={overview ? undefined : filters}
+          onFilters={overview ? undefined : setFilters}
+          cards={overview ? [overview] : cards}
+          overview={overview}
           profileName={profileName}
-          onProfiles={() => {
-            setProfilePage(null)
-            setScreen('Profiles')
-          }}
-          cards={cards}
           onBack={() => setProfilePage(null)}
-          preferences={preferences}
-          updatePreferences={updatePreferences}
-          expiryCount={expiryAlerts.length}
-          onExpiry={openExpiry}
-          onScan={openScan}
-          onBin={() => {
-            setProfilePage(null)
-            setScreen('Bin')
-          }}
-          storage={storage}
-          onErase={async (password) => {
-            if (lockInProgressRef.current) throw new Error('Please wait for the vault to lock.')
-            lockInProgressRef.current = true
-            try {
-              await resetVault(vaultSession, password, persistQueueRef.current)
-            } finally {
-              lockInProgressRef.current = false
-            }
-          }}
-          categories={categories}
-          onCategoriesChange={(next) => {
-            const removed = categories.filter((item) => !next.includes(item))
-            const added = next.filter((item) => !categories.includes(item))
-            setCategories(next)
-            setCards((current) =>
-              current.map((wallet) =>
-                removed.length === 1 && added.length === 1 && wallet.category === removed[0]
-                  ? { ...wallet, category: added[0] }
-                  : next.includes(wallet.category ?? '')
-                    ? wallet
-                    : { ...wallet, category: 'Personal' },
-              ),
-            )
-          }}
-          session={vaultSession}
-          autoLockMinutes={autoLockMinutes}
-          onAutoLockMinutesChange={changeAutoLockMinutes}
-          onRestore={restoreBackupIntoApp}
-          onLock={lockVault}
-          showInstallOption={!isStandalone && !isAndroidApp}
-          onInstall={handleInstall}
-          theme={preference}
-          onThemeChange={changeTheme}
-        />
-      )
-    if (profilePage === 'profile' || profilePage === 'overview') {
-      const overview = profilePage === 'overview' ? parentWallet : undefined
-      return (
-        <Suspense
-          fallback={
-            <p className="mobile-content" role="status">
-              Opening details…
-            </p>
+          onOpen={
+            overview
+              ? (parent, section, field) => {
+                  setSelectedSubcardId(section && section.id !== parent.id ? section.id : null)
+                  setFocusId(field?.id)
+                  setProfilePage(null)
+                }
+              : openWallet
           }
-        >
-          <MobileProfile
-            filters={overview ? undefined : filters}
-            onFilters={overview ? undefined : setFilters}
-            cards={overview ? [overview] : cards}
-            overview={overview}
-            profileName={profileName}
-            onBack={() => setProfilePage(null)}
-            onOpen={
-              overview
-                ? (parent, section, field) => {
-                    setSelectedSubcardId(section && section.id !== parent.id ? section.id : null)
-                    setFocusId(field?.id)
-                    setProfilePage(null)
-                  }
-                : openWallet
-            }
-            compact={compact}
-            autoHide={preferences.conceal}
-            selectedFields={selectedFields}
-            selectedCount={pickedFields.length}
-            onToggle={toggleField}
-            copiedFields={copiedFields}
-            onReview={reviewSelection}
-            onCopy={quickCopy}
-            onClear={clearPickedFields}
-          />
-        </Suspense>
-      )
-    }
-    if (screen === 'Search')
-      return (
-        <MobileSearch
-          recentFiles={recentFiles}
-          cards={cards}
-          onOpen={openWallet}
-          onClose={closeSearch}
-          recent={searchRecent}
-          query={query}
-          onQuery={setQuery}
-          category={category}
-          onCategory={setCategory}
           compact={compact}
-        />
-      )
-    if (screen === 'Schedule')
-      return (
-        <Suspense
-          fallback={
-            <p className="mobile-content" role="status">
-              Opening schedule…
-            </p>
-          }
-        >
-          <Schedule
-            items={active.schedule}
-            now={today}
-            cards={cards}
-            initialCard={scheduleFromCard ? (selectedWallet ?? undefined) : undefined}
-            onChange={setSchedule}
-            onBack={() => (scheduleFromCard ? setScreen('WalletDetail') : goHome())}
-            onOpen={(card, child) => {
-              setScheduleFromCard(false)
-              openWallet(card, child)
-            }}
-          />
-        </Suspense>
-      )
-    if (screen === 'WalletDetail' && selectedWallet?.list)
-      return (
-        <QuickList
-          compact={compact}
-          card={selectedWallet}
-          lists={cards.filter((card) => card.list)}
-          focusId={focusId}
-          onBack={returnFromDetail}
-          onNew={createQuickList}
-          onSwitch={openWallet}
-          onChange={(next) => {
-            const updatedAt = new Date().toISOString()
-            setCards((current) => updateCard(current, next.id, () => ({ ...next, updatedAt })))
-          }}
-          onRemoveItem={removeField}
-          onDuplicate={() => duplicateCard(selectedWallet)}
-          onArchive={() => archiveCard(selectedWallet)}
-          onDelete={() => setCardAction({ type: 'remove', card: selectedWallet })}
-        />
-      )
-    if (screen === 'WalletDetail' && selectedWallet)
-      return (
-        <MobileWalletDetail
-          key={selectedWallet.id}
-          tapToEdit={preferences.tapToEdit}
-          compact={compact}
-          focusId={focusId}
           autoHide={preferences.conceal}
-          onScan={openScan}
-          onSchedule={() => openSchedule(true)}
-          onAllDetails={() => setProfilePage('profile')}
-          onOverview={parentWallet?.subcards?.length ? () => setProfilePage('overview') : undefined}
-          onFavourite={(field) => {
-            void saveAnswer(selectedWallet, {
-              ...field,
-              favourite: !field.favourite,
-            })
-            notify(
-              field.favourite ? 'Removed from favourites' : 'Added to All details → Favourites',
-            )
-          }}
-          wallet={selectedWallet}
-          timelineNote={timelineNote(selectedWallet, cards)}
-          onCheckTimeline={(field) => checkTimelineChange(selectedWallet, cards, field)}
           selectedFields={selectedFields}
           selectedCount={pickedFields.length}
           onToggle={toggleField}
-          onBack={returnFromDetail}
           copiedFields={copiedFields}
           onReview={reviewSelection}
           onCopy={quickCopy}
           onClear={clearPickedFields}
-          onEditCard={() => openCardEditor(selectedWallet)}
-          onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
-          onDuplicate={() => duplicateCard(selectedWallet)}
-          onArchive={() => archiveCard(selectedWallet)}
-          onEditField={openFieldEditor}
-          onMoveField={moveField}
-          destinations={cards
-            .filter((card) => !card.archived && !card.list)
-            .flatMap((parent) => [parent, ...(parent.subcards ?? [])])
-            .filter((card) => card.id !== selectedWallet.id)}
-          onTransfer={transferField}
-          onUpdate={(changes) => {
-            const updatedAt = new Date().toISOString()
-            setCards((current) =>
-              updateCard(current, selectedWallet.id, (card) => ({
-                ...card,
-                ...changes,
-                updatedAt,
-              })),
-            )
-          }}
-          onAddField={() => openFieldEditor()}
-          onDeleteField={deleteField}
-          onDeleteCard={() => setCardAction({ type: 'remove', card: selectedWallet })}
-          canDeleteCard={
-            !selectedSubcardId && !['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)
-          }
-          canDeleteFields={selectedWalletId !== 'work'}
-          onAddAttachment={(field, file) => saveAnswer(selectedWallet, field, file)}
-          onDeleteAttachment={deleteAttachment}
-          onViewEmploymentHistory={openEmploymentHistory}
-          isSubcard={Boolean(selectedSubcardId)}
-          subcards={selectedSubcardId ? [] : (parentWallet?.subcards ?? [])}
-          onAddSubcard={addSubcard}
-          onOpenSubcard={(child) => setSelectedSubcardId(child.id)}
         />
-      )
-    if (screen === 'EmploymentHistory')
-      return (
-        <MobileEmploymentHistory
-          records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []}
-          onBack={() => {
-            setSelectedWalletId('work')
-            setScreen('WalletDetail')
-          }}
-          onAdd={addEmploymentRecord}
-        />
-      )
-    if (screen === 'CardEditor')
-      return (
-        <MobileCardEditor
-          compact={compact}
-          wallet={editingWallet}
-          draft={draft}
-          owner={profileName}
-          categories={categories}
-          onSave={saveCard}
-          onCancel={() => {
-            setScreen(editingCardId ? 'WalletDetail' : draft ? 'Templates' : cardEditorReturnScreen)
-            setDraft(undefined)
-            setEditingCardId(null)
-          }}
-        />
-      )
-    if (screen === 'FieldEditor')
-      return (
-        <MobileFieldEditor
-          cards={cards}
-          siblings={selectedWallet?.fields ?? []}
-          field={editingField ?? undefined}
-          onSave={saveField}
-          onCancel={() => setScreen('WalletDetail')}
-        />
-      )
-    if (screen === 'AllCards')
-      return (
-        <MobileAllCards
-          haptics={preferences.haptics}
-          compact={compact}
-          onDelete={(card) => setCardAction({ type: 'remove', card })}
-          onBack={goHome}
-          cards={cards}
-          onOpen={openWallet}
-          onAdd={() => setCardAction({ type: 'add' })}
-          onReorder={reorderCards}
-          onTogglePin={togglePinnedCard}
-          onDuplicate={duplicateCard}
-          onArchive={archiveCard}
-          onRestore={restoreCard}
-        />
-      )
-    if (screen === 'Forms')
-      return (
-        <MobileForms
-          cards={cards}
-          initialForm={editingForm ?? undefined}
-          onNotify={notify}
-          onSave={saveForm}
-          onBack={() => {
-            setEditingForm(null)
-            if (creatingSet) openForms()
-            else goHome()
-          }}
-        />
-      )
-    if (screen === 'SmartForms')
-      return (
-        <SmartForms
-          forms={savedForms}
-          fields={allFields}
-          cards={cards}
-          onUse={markUsed}
-          onChange={changeSets}
-          initialId={formId}
-          onClose={goHome}
-          onEdit={(form) => {
-            setCreatingSet(true)
-            setEditingForm(form ?? null)
-            setScreen('Forms')
-          }}
-          onDelete={deleteSavedForm}
-          onCopy={copyFields}
-          onSaveAnswer={async (answer, file) => {
-            const owner = cards
-              .flatMap((card) => [card, ...(card.subcards ?? [])])
-              .find((card) => card.fields.some((f) => f.id === answer.id))
-            if (!owner) throw Error('Missing destination')
-            await saveAnswer(owner, answer, file)
-          }}
-        />
-      )
-    if (screen === 'Expiry')
-      return (
-        <DocumentExpiry
-          cards={cards}
-          days={preferences.expiryDays}
-          onDays={(expiryDays) => updatePreferences({ expiryDays })}
-          onScan={openScan}
-          onOpen={openWallet}
-          onBack={returnToSettings}
-        />
-      )
-    if (screen === 'Scan')
-      return (
-        <DocumentScan
-          cards={cards.filter((card) => !card.list)}
-          initial={selectedWallet}
-          onBack={() => {
-            setScreen(scanOrigin)
-            if (settingsOrigin && scanOrigin === 'Home') setProfilePage('settings')
-          }}
-          onSave={async (target, field, file) => {
-            await saveAnswer(target, field, file)
-            const parent = cards.find((card) =>
-              card.subcards?.some((child) => child.id === target.id),
-            )
-            openWallet(parent ?? target, target, field)
-            setDetailOrigin('Home')
-          }}
-        />
-      )
-    if (screen === 'Bin')
-      return (
-        <RecycleBin
-          cards={allCards.filter((card) => card.deletedAt)}
+      </Suspense>
+    )
+  } else if (screen === 'Search')
+    content = (
+      <MobileSearch
+        recentFiles={recentFiles}
+        cards={cards}
+        onOpen={openWallet}
+        onClose={closeSearch}
+        recent={searchRecent}
+        query={query}
+        onQuery={setQuery}
+        category={category}
+        onCategory={setCategory}
+        compact={compact}
+      />
+    )
+  else if (screen === 'Schedule')
+    content = (
+      <Suspense
+        fallback={
+          <p className="mobile-content" role="status">
+            Opening schedule…
+          </p>
+        }
+      >
+        <Schedule
+          items={active.schedule}
           now={today}
-          onBack={() => {
-            setScreen('Home')
-            setProfilePage('settings')
+          cards={cards}
+          initialCard={scheduleOrigin ? (selectedWallet ?? undefined) : undefined}
+          initialItem={selectedWallet?.fields.find((field) => field.id === scheduleOrigin?.itemId)}
+          onChange={setSchedule}
+          onBack={() => (scheduleOrigin ? setScreen('WalletDetail') : goHome())}
+          onOpen={(card, child, field) => {
+            setScheduleOrigin(undefined)
+            openWallet(card, child, field)
           }}
-          onRestore={restoreCard}
         />
-      )
-    return (
+      </Suspense>
+    )
+  else if (screen === 'WalletDetail' && selectedWallet?.list)
+    content = (
+      <QuickList
+        reminders={active.schedule.filter(
+          (event) =>
+            event.cardId === selectedWallet.id && event.listItemId && eventEnd(event) > today,
+        )}
+        onReminder={(item) => openSchedule(true, item.id)}
+        compact={compact}
+        card={selectedWallet}
+        lists={cards.filter((card) => card.list)}
+        focusId={focusId}
+        onBack={returnFromDetail}
+        onNew={createQuickList}
+        onSwitch={openWallet}
+        onChange={(next) => {
+          const updatedAt = new Date().toISOString()
+          setCards((current) => updateCard(current, next.id, () => ({ ...next, updatedAt })))
+        }}
+        onRemoveItem={removeField}
+        onDuplicate={() => duplicateCard(selectedWallet)}
+        onArchive={() => archiveCard(selectedWallet)}
+        onDelete={() => setCardAction({ type: 'remove', card: selectedWallet })}
+      />
+    )
+  else if (screen === 'WalletDetail' && selectedWallet)
+    content = (
+      <MobileWalletDetail
+        workspace={wide}
+        key={selectedWallet.id}
+        tapToEdit={preferences.tapToEdit}
+        compact={compact}
+        focusId={focusId}
+        autoHide={preferences.conceal}
+        onScan={openScan}
+        onSchedule={() => openSchedule(true)}
+        onAllDetails={() => setProfilePage('profile')}
+        onOverview={parentWallet?.subcards?.length ? () => setProfilePage('overview') : undefined}
+        onFavourite={(field) => {
+          void saveAnswer(selectedWallet, {
+            ...field,
+            favourite: !field.favourite,
+          })
+          notify(field.favourite ? 'Removed from favourites' : 'Added to All details → Favourites')
+        }}
+        wallet={selectedWallet}
+        timelineNote={timelineNote(selectedWallet, cards)}
+        onCheckTimeline={(field) => checkTimelineChange(selectedWallet, cards, field)}
+        selectedFields={selectedFields}
+        selectedCount={pickedFields.length}
+        onToggle={toggleField}
+        onBack={returnFromDetail}
+        copiedFields={copiedFields}
+        onReview={reviewSelection}
+        onCopy={quickCopy}
+        onClear={clearPickedFields}
+        onEditCard={() => openCardEditor(selectedWallet)}
+        onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
+        onDuplicate={() => duplicateCard(selectedWallet)}
+        onArchive={() => archiveCard(selectedWallet)}
+        onEditField={openFieldEditor}
+        onMoveField={moveField}
+        destinations={cards
+          .filter((card) => !card.archived && !card.list)
+          .flatMap((parent) => [parent, ...(parent.subcards ?? [])])
+          .filter((card) => card.id !== selectedWallet.id)}
+        onTransfer={transferField}
+        onUpdate={(changes) => {
+          const updatedAt = new Date().toISOString()
+          setCards((current) =>
+            updateCard(current, selectedWallet.id, (card) => ({
+              ...card,
+              ...changes,
+              updatedAt,
+            })),
+          )
+        }}
+        onAddField={() => openFieldEditor()}
+        onDeleteField={deleteField}
+        onDeleteCard={() => setCardAction({ type: 'remove', card: selectedWallet })}
+        canDeleteCard={
+          !selectedSubcardId && !['id', 'pay', 'pf', 'work'].includes(selectedWallet.id)
+        }
+        canDeleteFields={selectedWalletId !== 'work'}
+        onAddAttachment={(field, file) => saveAnswer(selectedWallet, field, file)}
+        onDeleteAttachment={deleteAttachment}
+        onViewEmploymentHistory={openEmploymentHistory}
+        isSubcard={Boolean(selectedSubcardId)}
+        subcards={selectedSubcardId ? [] : (parentWallet?.subcards ?? [])}
+        onAddSubcard={addSubcard}
+        onOpenSubcard={(child) => setSelectedSubcardId(child.id)}
+      />
+    )
+  else if (screen === 'EmploymentHistory')
+    content = (
+      <MobileEmploymentHistory
+        records={selectedWallet?.employmentHistory ?? employmentWallet?.employmentHistory ?? []}
+        onBack={() => {
+          setSelectedWalletId('work')
+          setScreen('WalletDetail')
+        }}
+        onAdd={addEmploymentRecord}
+      />
+    )
+  else if (screen === 'CardEditor')
+    content = (
+      <MobileCardEditor
+        compact={compact}
+        wallet={editingWallet}
+        draft={draft}
+        owner={profileName}
+        categories={categories}
+        onSave={saveCard}
+        onCancel={() => {
+          setScreen(editingCardId ? 'WalletDetail' : draft ? 'Templates' : cardEditorReturnScreen)
+          setDraft(undefined)
+          setEditingCardId(null)
+        }}
+      />
+    )
+  else if (screen === 'FieldEditor')
+    content = (
+      <MobileFieldEditor
+        cards={cards}
+        siblings={selectedWallet?.fields ?? []}
+        field={editingField ?? undefined}
+        onSave={saveField}
+        onCancel={() => setScreen('WalletDetail')}
+      />
+    )
+  else if (screen === 'AllCards')
+    content = (
+      <MobileAllCards
+        haptics={preferences.haptics}
+        compact={compact}
+        onDelete={(card) => setCardAction({ type: 'remove', card })}
+        onBack={goHome}
+        cards={cards}
+        onOpen={openWallet}
+        onAdd={() => setCardAction({ type: 'add' })}
+        onReorder={reorderCards}
+        onTogglePin={togglePinnedCard}
+        onDuplicate={duplicateCard}
+        onArchive={archiveCard}
+        onRestore={restoreCard}
+      />
+    )
+  else if (screen === 'Forms')
+    content = (
+      <MobileForms
+        cards={cards}
+        initialForm={editingForm ?? undefined}
+        onNotify={notify}
+        onSave={saveForm}
+        onBack={() => {
+          setEditingForm(null)
+          if (creatingSet) openForms()
+          else goHome()
+        }}
+      />
+    )
+  else if (screen === 'SmartForms')
+    content = (
+      <SmartForms
+        forms={savedForms}
+        fields={allFields}
+        cards={cards}
+        onUse={markUsed}
+        onChange={changeSets}
+        initialId={formId}
+        onClose={goHome}
+        onEdit={(form) => {
+          setCreatingSet(true)
+          setEditingForm(form ?? null)
+          setScreen('Forms')
+        }}
+        onDelete={deleteSavedForm}
+        onCopy={copyFields}
+        onSaveAnswer={async (answer, file) => {
+          const owner = cards
+            .flatMap((card) => [card, ...(card.subcards ?? [])])
+            .find((card) => card.fields.some((f) => f.id === answer.id))
+          if (!owner) throw Error('Missing destination')
+          await saveAnswer(owner, answer, file)
+        }}
+      />
+    )
+  else if (screen === 'Expiry')
+    content = (
+      <DocumentExpiry
+        cards={cards}
+        days={preferences.expiryDays}
+        onDays={(expiryDays) => updatePreferences({ expiryDays })}
+        onScan={openScan}
+        onOpen={openWallet}
+        onBack={returnToSettings}
+      />
+    )
+  else if (screen === 'Scan')
+    content = (
+      <DocumentScan
+        cards={cards.filter((card) => !card.list)}
+        initial={selectedWallet}
+        onBack={() => {
+          setScreen(scanOrigin)
+          if (settingsOrigin && scanOrigin === 'Home') setProfilePage('settings')
+        }}
+        onSave={async (target, field, file) => {
+          await saveAnswer(target, field, file)
+          const parent = cards.find((card) =>
+            card.subcards?.some((child) => child.id === target.id),
+          )
+          openWallet(parent ?? target, target, field)
+          setDetailOrigin('Home')
+        }}
+      />
+    )
+  else if (screen === 'Bin')
+    content = (
+      <RecycleBin
+        cards={allCards.filter((card) => card.deletedAt)}
+        now={today}
+        onBack={() => {
+          setScreen('Home')
+          setProfilePage('settings')
+        }}
+        onRestore={restoreCard}
+      />
+    )
+  else
+    content = (
       <MobileWalletHome
         compact={compact}
         cards={cards}
@@ -1608,128 +1635,171 @@ export function MobileExperience({ renderDesktop }: MobileExperienceProps) {
         onClear={clearPickedFields}
       />
     )
-  }
-  return (
+  const showWorkspace =
+    wide &&
+    Boolean(
+      walletHome || (!reviewing && !profilePage && screen === 'WalletDetail' && selectedWallet),
+    )
+  const alerts = (
     <>
-      <div
-        className={profileName ? 'mobile-experience' : 'mobile-experience onboarding'}
-        data-save-state={saveError ? 'error' : savedRevision === revision ? 'saved' : 'saving'}
-        {...appearance}
-        onClick={(event) => {
-          if (preferences.haptics && (event.target as Element).closest('button'))
-            navigator.vibrate?.(8)
-        }}
-      >
-        <div
-          className={`mobile-shell${profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
-        >
-          {walletHome && (
-            <WalletHomeHeader
-              userName={profileName}
-              onProfile={() => openProfile('profile')}
-              onSearch={openSearch}
-              onSchedule={() => openSchedule(false)}
-              onSettings={() => openProfile('settings')}
-            />
-          )}
-          {walletHome && dueCount > 0 && (
-            <button className="expiry-reminder-banner" onClick={() => openSchedule(false)}>
-              <span role="status">
-                {dueCount} {dueCount === 1 ? 'event' : 'events'} due · View schedule
-              </span>
-            </button>
-          )}
-          {walletHome && !compact && expiryAlerts.length > 0 && (
-            <button className="expiry-reminder-banner" onClick={openExpiry}>
-              {expiryAlerts.length} document {expiryAlerts.length === 1 ? 'alert' : 'alerts'} · View
-              expiry dates
-            </button>
-          )}
-          {walletHome && backupDue && (
-            <button className="expiry-reminder-banner" onClick={() => openProfile('settings')}>
-              Backup due · Settings → Data
-            </button>
-          )}
-          <ConfirmationContext.Provider value={ask}>
-            <FileHistoryContext.Provider value={rememberFile}>
-              <Suspense
-                fallback={
-                  <p className="mobile-content" role="status">
-                    Opening…
-                  </p>
-                }
-              >
-                {renderScreen()}
-              </Suspense>
-            </FileHistoryContext.Provider>
-          </ConfirmationContext.Provider>
-          {request && <ConfirmationSheet {...request} onDecision={finish} />}
-          {cardAction && (
-            <CardActionSheet
-              action={cardAction}
-              onList={createQuickList}
-              onClose={() => setCardAction(null)}
-              onTemplate={() => {
-                setEditingCardId(null)
-                setCardEditorReturnScreen(screen)
-                setScreen('Templates')
-              }}
-              onCreate={() => openCardEditor()}
-              onScan={openScan}
-              onRemove={deleteCard}
-            />
-          )}
-
-          {saveError && (
-            <SaveWarning
-              issue={saveError}
-              storage={storage}
-              onRetry={() => setRetry((value) => value + 1)}
-            />
-          )}
-          <span role="status" className="tw:sr-only">
-            {copiedFields.length > 0 &&
-              `${copiedFields.length} ${copiedFields.length === 1 ? 'detail' : 'details'} copied`}
+      {walletHome && dueCount > 0 && (
+        <button className="expiry-reminder-banner" onClick={() => openSchedule(false)}>
+          <span role="status">
+            {dueCount} {dueCount === 1 ? 'event' : 'events'} due · View schedule
           </span>
-          {copiedFields.length > 0 && (walletHome || screen === 'SmartForms') && !profilePage && (
-            <div className="mobile-toast">
-              <Check size={16} /> Copied
-            </div>
-          )}
-          {copyError && (
-            <div role="alert" className="mobile-toast mobile-toast-error">
-              {copyError}
-            </div>
-          )}
-          {notice && !saveError && !copyError && !copiedFields.length && (
-            <div className="mobile-toast" role="status">
-              <Check size={16} />
-              <span className="tw:min-w-0 tw:wrap-anywhere">{notice}</span>
-              {noticeAction && (
-                <button
-                  onClick={() => {
-                    setNotice('')
-                    setNoticeAction(undefined)
-                    if (noticeAction.kind === 'revert') return noticeAction.run()
-                    const item = allCards.find((card) => card.id === noticeAction.cardId)
-                    if (!item) return
-                    if (noticeAction.kind === 'undo') restoreCard(item)
-                    else if (!item.deletedAt) openWallet(item)
-                  }}
-                >
-                  {noticeAction.kind === 'view' ? 'View card' : 'Undo'}
-                </button>
-              )}
-            </div>
-          )}
-          {vaultError && (
-            <div className="mobile-toast mobile-toast-error" role="alert">
-              {vaultError}
-            </div>
-          )}
-        </div>
-      </div>
-      {profileName && renderDesktop?.({ cards, profileName })}
+        </button>
+      )}
+      {walletHome && (!compact || wide) && expiryAlerts.length > 0 && (
+        <button className="expiry-reminder-banner" onClick={openExpiry}>
+          {expiryAlerts.length} document {expiryAlerts.length === 1 ? 'alert' : 'alerts'} · View
+          expiry dates
+        </button>
+      )}
+      {walletHome && backupDue && (
+        <button className="expiry-reminder-banner" onClick={() => openProfile('settings')}>
+          Backup due · Settings → Data
+        </button>
+      )}
     </>
+  )
+  return (
+    <div
+      className={profileName ? 'mobile-experience' : 'mobile-experience onboarding'}
+      data-save-state={saveError ? 'error' : savedRevision === revision ? 'saved' : 'saving'}
+      {...appearance}
+      onClick={(event) => {
+        if (preferences.haptics && (event.target as Element).closest('button'))
+          navigator.vibrate?.(8)
+      }}
+    >
+      <div
+        className={`mobile-shell${showWorkspace ? ' desk' : profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
+      >
+        {walletHome && !wide && (
+          <WalletHomeHeader
+            userName={profileName}
+            onProfile={() => openProfile('profile')}
+            onSearch={openSearch}
+            onSchedule={() => openSchedule(false)}
+            onSettings={() => openProfile('settings')}
+          />
+        )}
+        {!showWorkspace && alerts}
+        <ConfirmationContext.Provider value={ask}>
+          <FileHistoryContext.Provider value={rememberFile}>
+            <Suspense
+              fallback={
+                <p className="mobile-content" role="status">
+                  Opening…
+                </p>
+              }
+            >
+              {showWorkspace ? (
+                <Workspace
+                  name={profileName}
+                  cards={activeCards(cards)}
+                  selected={walletHome ? null : parentWallet}
+                  recent={recent}
+                  sets={homeSets(savedForms)}
+                  upcoming={active.schedule}
+                  now={today}
+                  alerts={alerts}
+                  picked={pickedFields.length}
+                  onReview={reviewSelection}
+                  onSet={openForms}
+                  onOpen={openWallet}
+                  onHome={goHome}
+                  onAdd={() => setCardAction({ type: 'add' })}
+                  onManage={() => setScreen('AllCards')}
+                  onSchedule={() => openSchedule(false)}
+                  onProfile={() => {
+                    goHome()
+                    openProfile('profile')
+                  }}
+                  onProfiles={() => setScreen('Profiles')}
+                  onSettings={() => {
+                    goHome()
+                    openProfile('settings')
+                  }}
+                  onRecovery={() => {
+                    goHome()
+                    setProfilePage('recovery')
+                  }}
+                  onLock={lockVault}
+                >
+                  {content}
+                </Workspace>
+              ) : (
+                content
+              )}
+            </Suspense>
+          </FileHistoryContext.Provider>
+        </ConfirmationContext.Provider>
+        {request && <ConfirmationSheet {...request} onDecision={finish} />}
+        {cardAction && (
+          <CardActionSheet
+            action={cardAction}
+            onList={createQuickList}
+            onClose={() => setCardAction(null)}
+            onTemplate={() => {
+              setEditingCardId(null)
+              setCardEditorReturnScreen(screen)
+              setScreen('Templates')
+            }}
+            onCreate={() => openCardEditor()}
+            onScan={openScan}
+            onRemove={deleteCard}
+          />
+        )}
+
+        {saveError && (
+          <SaveWarning
+            issue={saveError}
+            storage={storage}
+            onRetry={() => setRetry((value) => value + 1)}
+          />
+        )}
+        <span role="status" className="tw:sr-only">
+          {copiedFields.length > 0 &&
+            `${copiedFields.length} ${copiedFields.length === 1 ? 'detail' : 'details'} copied`}
+        </span>
+        {copiedFields.length > 0 && (walletHome || screen === 'SmartForms') && !profilePage && (
+          <div className="mobile-toast">
+            <Check size={16} /> Copied
+          </div>
+        )}
+        {copyError && (
+          <div role="alert" className="mobile-toast mobile-toast-error">
+            {copyError}
+          </div>
+        )}
+        {notice && !saveError && !copyError && !copiedFields.length && (
+          <div className="mobile-toast" role="status">
+            <Check size={16} />
+            <span className="tw:min-w-0 tw:wrap-anywhere">{notice}</span>
+            {noticeAction && (
+              <button
+                onClick={() => {
+                  setNotice('')
+                  setNoticeAction(undefined)
+                  if (noticeAction.kind === 'revert') return noticeAction.run()
+                  const item = allCards.find((card) => card.id === noticeAction.cardId)
+                  if (!item) return
+                  if (noticeAction.kind === 'undo') restoreCard(item)
+                  else if (!item.deletedAt) openWallet(item)
+                }}
+              >
+                {noticeAction.kind === 'view' ? 'View card' : 'Undo'}
+              </button>
+            )}
+          </div>
+        )}
+        {vaultError && (
+          <div className="mobile-toast mobile-toast-error" role="alert">
+            {vaultError}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

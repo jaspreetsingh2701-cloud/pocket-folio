@@ -12,14 +12,16 @@ This is the working backlog for the Web release. A checkbox means the work or va
 
 ### Feature work still outstanding
 
-- [ ] **Desktop web parity** — The desktop library already reads the encrypted wallet. Connect the sample Overview and add editing in the approved compact split view. Reserve the leather stack for mobile.
-- [ ] **Desktop information CRUD:** implement real create, view, edit, delete, and persistence flows for information records instead of sample data.
+- [ ] **Desktop web parity** — Open a real profile at 760 px and wider. Check Overview, the compact split inspector, masked answers, file previews, and lock. Rotate a tablet, then confirm the same edits in the phone layout.
+- [ ] Drag a checked list item and reorder by keyboard. Reload, then confirm its position and category.
+- [ ] Set a reminder on one of two identical items, edit its time, open the linked item from Schedule and verify calendar handoff. Test item removal and Undo.
+- [ ] **Desktop information** — Create, view, edit, delete and restore a card. Verify persistence on reopen.
 - [ ] **Custom categories:** implement category creation and management; the current sidebar action is a placeholder.
 - [ ] **Encrypted document attachments:** add attachment upload, encryption before persistence, viewing/download, and inclusion in encrypted backups.
 - [ ] **Profile preview and PDF export:** generate a printable one-page profile from selected vault fields.
 - [ ] **Storage and large-file handling:** replace placeholder storage usage with real measurements and handle IndexedDB quota limits, large backup files, and interrupted operations safely.
 - [ ] **Cross-browser/offline readiness:** verify production service-worker caching, offline startup/navigation, and browser storage persistence/eviction behaviour.
-- [ ] **Help and settings completeness:** confirm that desktop Help & support opens the public FAQs. Review remaining desktop settings placeholders before release.
+- [ ] **Help and settings** — Confirm that Help & support opens the public FAQs independently and the Recovery shortcut opens Security settings.
 - [ ] Verify Terms, Privacy and Help & contact before unlocking, then Settings → Help & legal. Check offline access, larger text, both themes and device Back.
 - [ ] Complete the [contact and legal review](HELP_AND_LEGAL.md). Confirm the release mailbox, verify that email drafts contain no vault data, and check the public policy without signing in.
 

@@ -43,20 +43,10 @@
   --soft: #ffffff10;
   --error: #ffa097;
 }
-@media screen and (min-width: 760px) and (display-mode: browser) {
-  .mobile-experience:not(.vault-locked, .onboarding) {
-    display: none;
-  }
-}
-@media screen and (max-width: 759px), screen and (display-mode: standalone) {
-  html:has(.mobile-experience),
-  body:has(.mobile-experience) {
-    background: var(--wallet-background, #fcf1e5);
-    min-width: 0;
-  }
-  .app-shell {
-    display: none !important;
-  }
+html:has(.mobile-experience),
+body:has(.mobile-experience) {
+  background: var(--wallet-background, #fcf1e5);
+  min-width: 0;
 }
 .mobile-shell {
   position: relative;

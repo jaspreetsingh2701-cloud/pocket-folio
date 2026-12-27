@@ -237,6 +237,7 @@ function validSchedule(items) {
       || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 100
       || typeof item.location !== 'string' || item.location.length > 500
       || (item.cardId !== undefined && typeof item.cardId !== 'string')
+      || (item.listItemId !== undefined && (!item.cardId || typeof item.listItemId !== 'string' || !item.listItemId))
       || !Number.isSafeInteger(item.startsAt) || !Number.isFinite(new Date(item.startsAt).getTime())
       || !Number.isInteger(item.duration) || item.duration < 1 || item.duration > 1440
       || !Number.isInteger(item.alertMinutes) || item.alertMinutes < 0 || item.alertMinutes > 10080) return false

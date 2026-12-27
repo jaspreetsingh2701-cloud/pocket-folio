@@ -11,6 +11,7 @@ import {
 import {
   createList,
   parseItems,
+  reorderItems,
   listCategories,
   groupItems,
   updateListItems,
@@ -127,4 +128,16 @@ test('undo order keeps subsequent edits and new cards', () => {
   )
   assert.equal(result[0].title, 'Renamed')
   assert.ok(result[0].pinned)
+})
+
+test('reordering inside a category keeps unrelated slots, notes and completion intact', () => {
+  const [milk, tea, curd] = parseItems('Milk\nTea\nCurd')
+  milk.label = curd.label = 'Dairy'
+  milk.listItem = { checked: true, note: 'Two' }
+  const fields = [milk, tea, curd]
+  const dairy = groupItems(fields, true, listCategories([]))[0].items
+  assert.deepEqual(reorderItems(fields, dairy, milk.id, curd.id), [curd, tea, milk])
+  assert.equal(reorderItems(fields, dairy, milk.id, tea.id), fields)
+  assert.equal(reorderItems(fields, dairy, curd.id, curd.id), fields)
+  assert.deepEqual(fields, [milk, tea, curd])
 })

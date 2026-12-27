@@ -1,7 +1,7 @@
 import { useConfirmation } from './useConfirmation'
 import { useState } from 'react'
 import { Bell, CalendarPlus, CalendarDays, MapPin, Pencil, Trash2 } from 'lucide-react'
-import type { ScheduleItem, Wallet } from './mobileData'
+import type { ScheduleItem, Wallet, WalletField } from './mobileData'
 import { conflicts, eventEnd, isDue, isLocation, localTime, mapsUrl } from './schedule'
 import { CalendarOptions } from './CalendarOptions'
 import { LocationPicker } from './LocationPicker'
@@ -15,9 +15,10 @@ type Props = {
   cards: Wallet[]
   now: number
   initialCard?: Wallet
+  initialItem?: WalletField
   onChange: (items: ScheduleItem[]) => void
   onBack: () => void
-  onOpen: (card: Wallet, child?: Wallet) => void
+  onOpen: (card: Wallet, child?: Wallet, field?: WalletField) => void
 }
 
 const alerts = [
@@ -45,9 +46,37 @@ function formatTime(time: number) {
   return new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export function Schedule({ items, cards, now, initialCard, onBack, onChange, onOpen }: Props) {
+export function Schedule({
+  items,
+  cards,
+  now,
+  initialCard,
+  initialItem,
+  onBack,
+  onChange,
+  onOpen,
+}: Props) {
   const ask = useConfirmation()
-  const [editing, setEditing] = useState(() => (initialCard ? newItem(initialCard) : null))
+  const [editing, setEditing] = useState<ScheduleItem | null>(() => {
+    if (!initialCard) return null
+    const draft = newItem(initialCard)
+    if (!initialItem) return draft
+    return (
+      items.find(
+        (item) =>
+          item.cardId === initialCard.id &&
+          item.listItemId === initialItem.id &&
+          eventEnd(item) > now,
+      ) ?? {
+        ...draft,
+        kind: 'Reminder',
+        title: initialItem.value.slice(0, 100),
+        listItemId: initialItem.id,
+        alertMinutes: 0,
+        duration: 1,
+      }
+    )
+  })
   const [exporting, setExporting] = useState<ScheduleItem>()
   const [savedId, setSavedId] = useState<string>()
   const saved = items.find((item) => item.id === savedId)
@@ -158,7 +187,13 @@ export function Schedule({ items, cards, now, initialCard, onBack, onChange, onO
               {linked && (
                 <button
                   className="text-action tw:justify-self-start"
-                  onClick={() => onOpen(linked.parent, linked.card)}
+                  onClick={() =>
+                    onOpen(
+                      linked.parent,
+                      linked.card,
+                      linked.card.fields.find((field) => field.id === item.listItemId),
+                    )
+                  }
                 >
                   Open {linked.card.title}
                 </button>
@@ -265,7 +300,12 @@ function EventEditor({
           ]}
           value={draft.kind}
           onChange={(kind) =>
-            update({ kind, duration: draft.duration === 1 ? 30 : draft.duration })
+            update({
+              kind,
+              listItemId:
+                kind === 'Reminder' && draft.cardId === item.cardId ? item.listItemId : undefined,
+              duration: draft.duration === 1 ? 30 : draft.duration,
+            })
           }
         />
         <label className="form-label">
@@ -319,7 +359,12 @@ function EventEditor({
             { value: '', label: 'None' },
             ...cards.map((c) => ({ value: c.id, label: c.title })),
           ]}
-          onChange={(id) => update({ cardId: id || undefined })}
+          onChange={(id) =>
+            update({
+              cardId: id || undefined,
+              listItemId: id === item.cardId ? item.listItemId : undefined,
+            })
+          }
         />
         <label className="form-label">
           Location (optional)

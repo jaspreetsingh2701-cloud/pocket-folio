@@ -1,3 +1,4 @@
+import { createList } from './flows/cards'
 import { test, expect, tap, button, noOverflow } from './fixtures'
 import { settings, reopen, fillField } from './flows/vault'
 
@@ -28,4 +29,38 @@ test('U03 desktop overview', async ({ wallet: page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(page.getByRole('link', { name: 'Help & support' })).toBeVisible()
   await expect(page).toHaveScreenshot('desktop.png')
+})
+
+test('U04 tablet overview and dark compact inspector', async ({ wallet: page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(button(page, 'Overview')).toBeVisible()
+  await expect(page).toHaveScreenshot('tablet.png')
+  await settings(page, 'Personalization')
+  await tap(page, 'dark')
+  await reopen(page)
+  await tap(page, 'Open Career')
+  await fillField(page, 'Company', 'Northwind')
+  await page.mouse.move(0, 0)
+  await expect(page).toHaveScreenshot('tablet-inspector.png')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(page).toHaveScreenshot('desktop-inspector.png')
+})
+
+test('U05 narrow phone list and item options', async ({ wallet: page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await createList(page, 'Groceries', [
+    'Freshly ground coffee beans',
+    'Milk',
+    'Whole grain bread',
+    'Pick up prescription',
+  ])
+  await tap(page, 'Milk')
+  await tap(page, 'Move to category')
+  await tap(page, 'Dairy')
+  await page.getByRole('checkbox', { name: 'Check Whole grain bread' }).check()
+  await noOverflow(page)
+  await expect(page).toHaveScreenshot('list-narrow.png')
+  await tap(page, 'Milk')
+  await expect(page.getByRole('dialog', { name: 'Item options' })).toBeVisible()
+  await expect(page).toHaveScreenshot('list-options.png')
 })

@@ -1,6 +1,7 @@
 import { FillGuide, RenameRelated, TransferDetail } from './DetailSheets'
 import { RelatedCardSheet } from './RelatedCardSheet'
 import type { RelatedCardMode } from './walletRecords'
+import { DocumentList } from '../desktop/DocumentList'
 import { CardDetailHeader } from './CardDetailHeader'
 import { DetailRows } from './DetailRows'
 import { isEmployment, type TimelineNote } from './timeline'
@@ -32,6 +33,7 @@ import { hasDetail, visibleFields, detailCount, cardCount } from './walletDispla
 import { MobileAttachments } from './MobileAttachments'
 
 interface Props {
+  workspace?: boolean
   compact: boolean
   tapToEdit: boolean
   autoHide: boolean
@@ -117,6 +119,7 @@ export function MobileWalletDetail(props: Props) {
     setMore(false)
   }
 
+  const [filesOpen, setFilesOpen] = useState(false)
   const [fileScope, setFileScope] = useState<string | null>(null)
   const fileCount = wallet.fields.reduce((sum, field) => sum + (field.attachments?.length ?? 0), 0)
   const [adding, setAdding] = useState<'related' | 'employer'>()
@@ -132,6 +135,7 @@ export function MobileWalletDetail(props: Props) {
         focusId={props.focusId}
         onBack={onBack}
         accessory={
+          !props.workspace &&
           fileCount > 0 && (
             <button
               className="file-count"
@@ -161,105 +165,132 @@ export function MobileWalletDetail(props: Props) {
           <Ellipsis size={19} />
         </IconButton>
       </CardDetailHeader>
-      {props.onOverview && (
-        <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
-          <Layers size={17} /> View card and related details
-        </button>
-      )}
-      {props.timelineNote && (
-        <div className="wallet-panel tw:mt-3" role="status">
-          <div className="tw:py-3">
-            <p>{props.timelineNote.message}</p>
-            {explanation && props.timelineNote.kind === 'gap' && (
-              <button className="text-action" onClick={() => props.onEditField(explanation)}>
-                {explanation.value ? 'Edit gap explanation' : 'Explain this gap'}
-              </button>
-            )}
-          </div>
+      {props.workspace && wallet.fields.length > 0 && (
+        <div className="desk-tabs">
+          <button aria-pressed={!filesOpen} onClick={() => setFilesOpen(false)}>
+            Details
+          </button>
+          <button aria-pressed={filesOpen} onClick={() => setFilesOpen(true)}>
+            <Paperclip size={15} />
+            Files ({fileCount})
+          </button>
         </div>
       )}
-      {visible.length > 0 && (
+      {props.workspace && filesOpen ? (
+        <section>
+          <DocumentList cards={[wallet]} />
+          <button className="desk-link" onClick={() => setFileScope('')}>
+            <Plus size={16} />
+            {fileCount ? 'Manage files' : 'Attach file'}
+          </button>
+        </section>
+      ) : (
         <>
-          <div className="section-heading">
-            <h2>Details</h2>
-            {emptyCount > 0 && (
-              <button className="text-action" onClick={() => setGuide(true)}>
-                {visible.length === emptyCount ? 'Fill in details' : 'Continue filling'} ·{' '}
-                {emptyCount}
-              </button>
-            )}
-          </div>
-          {!!filled.length && (
-            <p className="muted tw:mb-2">
-              {selectedCount
-                ? selectedCount + ' selected'
-                : props.tapToEdit
-                  ? 'Tap to edit or press and hold to select.'
-                  : 'Tap a saved answer to select it for copying.'}
-            </p>
+          {props.onOverview && (
+            <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
+              <Layers size={17} /> View card and related details
+            </button>
           )}
-          {!fields.length ? (
-            <p className="muted">Empty details are hidden.</p>
-          ) : (
-            <div className="wallet-panel">
-              <DetailRows fields={fields} showSections>
-                {(field) => (
-                  <DetailRow
-                    copied={props.copiedFields.includes(field.id)}
-                    onFiles={() => setFileScope(field.id)}
-                    autoHide={props.autoHide}
-                    focused={field.id === props.focusId}
-                    field={field}
-                    tapToEdit={props.tapToEdit && !selectedCount}
-                    picked={selectedFields.includes(field.id)}
-                    canDelete={canDeleteFields && !requiredFields[wallet.id]?.includes(field.id)}
-                    onTransfer={props.destinations.length ? () => setTransfer(field) : undefined}
-                    actions={props}
-                  />
+          {props.timelineNote && (
+            <div className="wallet-panel tw:mt-3" role="status">
+              <div className="tw:py-3">
+                <p>{props.timelineNote.message}</p>
+                {explanation && props.timelineNote.kind === 'gap' && (
+                  <button className="text-action" onClick={() => props.onEditField(explanation)}>
+                    {explanation.value ? 'Edit gap explanation' : 'Explain this gap'}
+                  </button>
                 )}
-              </DetailRows>
+              </div>
             </div>
           )}
-        </>
-      )}
-      {!!subcards.length && (
-        <>
-          <div className="section-heading">
-            <h2>{wallet.id === 'work' ? 'Employment records' : 'Related cards'}</h2>
-          </div>
-          <div className="wallet-panel">
-            {subcards.map((card) => (
-              <button
-                key={card.id}
-                className="data-row tw:w-full tw:justify-between tw:text-left"
-                onClick={() => onOpenSubcard?.(card)}
-              >
-                <Layers size={16} />
-                <strong className="tw:flex-1">{card.title}</strong>
-                <small>{detailCount(cardCount(card))}</small>
+          {visible.length > 0 && (
+            <>
+              <div className="section-heading">
+                <h2 className={props.workspace ? 'tw:sr-only' : undefined}>Details</h2>
+                {emptyCount > 0 && (
+                  <button className="text-action" onClick={() => setGuide(true)}>
+                    {visible.length === emptyCount ? 'Fill in details' : 'Continue filling'} ·{' '}
+                    {emptyCount}
+                  </button>
+                )}
+              </div>
+              {!props.workspace && !!filled.length && (
+                <p className="muted tw:mb-2">
+                  {selectedCount
+                    ? selectedCount + ' selected'
+                    : props.tapToEdit
+                      ? 'Tap to edit or press and hold to select.'
+                      : 'Tap a saved answer to select it for copying.'}
+                </p>
+              )}
+              {!fields.length ? (
+                <p className="muted">Empty details are hidden.</p>
+              ) : (
+                <div className="wallet-panel">
+                  <DetailRows fields={fields} showSections>
+                    {(field) => (
+                      <DetailRow
+                        copied={props.copiedFields.includes(field.id)}
+                        onFiles={() => setFileScope(field.id)}
+                        autoHide={props.autoHide}
+                        focused={field.id === props.focusId}
+                        field={field}
+                        tapToEdit={props.tapToEdit && !selectedCount}
+                        picked={selectedFields.includes(field.id)}
+                        canDelete={
+                          canDeleteFields && !requiredFields[wallet.id]?.includes(field.id)
+                        }
+                        onTransfer={
+                          props.destinations.length ? () => setTransfer(field) : undefined
+                        }
+                        actions={props}
+                      />
+                    )}
+                  </DetailRows>
+                </div>
+              )}
+            </>
+          )}
+          {!!subcards.length && (
+            <>
+              <div className="section-heading">
+                <h2>{wallet.id === 'work' ? 'Employment records' : 'Related cards'}</h2>
+              </div>
+              <div className="wallet-panel">
+                {subcards.map((card) => (
+                  <button
+                    key={card.id}
+                    className="data-row tw:w-full tw:justify-between tw:text-left"
+                    onClick={() => onOpenSubcard?.(card)}
+                  >
+                    <Layers size={16} />
+                    <strong className="tw:flex-1">{card.title}</strong>
+                    <small>{detailCount(cardCount(card))}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {!visible.length && !subcards.length && (
+            <div className="tw:text-center tw:my-10">
+              <FolderOpen size={30} />
+              <h2>What goes here?</h2>
+              <p className="muted tw:my-3">Start with a number, date or document.</p>
+              <button className="primary-action" onClick={onAddField}>
+                <Plus size={17} />
+                Add your first detail
               </button>
-            ))}
-          </div>
+              <button className="text-action" onClick={props.onScan}>
+                <ScanLine size={16} />
+                Scan a document
+              </button>
+            </div>
+          )}
+          <DetailAction selecting={selectedCount > 0} onClick={onAllDetails}>
+            View all details
+          </DetailAction>
         </>
       )}
-      {!visible.length && !subcards.length && (
-        <div className="tw:text-center tw:my-10">
-          <FolderOpen size={30} />
-          <h2>What goes here?</h2>
-          <p className="muted tw:my-3">Start with a number, date or document.</p>
-          <button className="primary-action" onClick={onAddField}>
-            <Plus size={17} />
-            Add your first detail
-          </button>
-          <button className="text-action" onClick={props.onScan}>
-            <ScanLine size={16} />
-            Scan a document
-          </button>
-        </div>
-      )}
-      <DetailAction selecting={selectedCount > 0} onClick={onAllDetails}>
-        View all details
-      </DetailAction>
       {!!selectedCount && (
         <SelectionBar
           count={selectedCount}

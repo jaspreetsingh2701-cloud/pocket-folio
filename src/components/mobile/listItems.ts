@@ -64,6 +64,23 @@ export function groupItems(items: WalletField[], grouped: boolean, categories: L
   )
 }
 
+// Keep other categories in their original slots when moving within a group.
+export function reorderItems(
+  fields: WalletField[],
+  group: WalletField[],
+  from: string,
+  to: string,
+) {
+  const start = group.findIndex((item) => item.id === from)
+  const end = group.findIndex((item) => item.id === to)
+  if (start < 0 || end < 0 || start === end) return fields
+  const reordered = [...group]
+  reordered.splice(end, 0, ...reordered.splice(start, 1))
+  const ids = new Set(group.map((item) => item.id))
+  let index = 0
+  return fields.map((field) => (ids.has(field.id) ? reordered[index++] : field))
+}
+
 export function updateListItems(
   card: Wallet,
   fields: WalletField[],

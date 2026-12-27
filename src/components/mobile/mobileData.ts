@@ -88,6 +88,7 @@ export interface ScheduleItem {
   alertMinutes: number
   location: string
   cardId?: string
+  listItemId?: string
 }
 
 export interface FormTemplate {

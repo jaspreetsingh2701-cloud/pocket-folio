@@ -43,6 +43,7 @@ import {
 import type { Wallet } from './mobileData'
 
 interface Props {
+  initialPage?: Page
   onBack: () => void
   preferences: WalletPreferences
   updatePreferences: (patch: Partial<WalletPreferences>) => void
@@ -91,6 +92,7 @@ const pages = {
 }
 type Page = keyof typeof pages
 export function MobileSettings({
+  initialPage,
   onBack,
   preferences,
   updatePreferences,
@@ -144,7 +146,7 @@ export function MobileSettings({
   }
 
   const [exporting, setExporting] = useState(false)
-  const [page, setPage] = useState<Page | null>(null)
+  const [page, setPage] = useState<Page | null>(initialPage ?? null)
   const changePage = (next: Page | null) => {
     setPage(next)
     window.scrollTo(0, 0)
@@ -331,7 +333,7 @@ export function MobileSettings({
         <>
           <div className="wallet-panel">
             <DeviceUnlockSettings session={session} />
-            <details>
+            <details open={initialPage === 'Security' || undefined}>
               <summary className="data-row">
                 <KeyRound size={21} /> Change password
                 <ChevronRight className="tw:ml-auto" size={18} />

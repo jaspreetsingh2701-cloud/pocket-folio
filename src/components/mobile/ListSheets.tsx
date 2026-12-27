@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import {
+  ArrowUp,
+  ArrowDown,
+  Bell,
+  Pencil,
+  Trash2,
   BookOpen,
   BriefcaseBusiness,
   Check,
@@ -16,7 +21,7 @@ import {
   Star,
   Tag,
 } from 'lucide-react'
-import type { ListCategory, WalletField } from './mobileData'
+import type { ListCategory, WalletField, ScheduleItem } from './mobileData'
 import { WalletSheet } from './WalletSheet'
 import { unassigned } from './listItems'
 
@@ -131,10 +136,9 @@ interface EditorProps {
   item?: WalletField
   onSave: (name: string, note: string) => void
   onClose: () => void
-  onRemove?: () => void
 }
 
-export function ListEditor({ title, item, onSave, onClose, onRemove }: EditorProps) {
+export function ListEditor({ title, item, onSave, onClose }: EditorProps) {
   const [name, setName] = useState(item?.value ?? title)
   const [note, setNote] = useState(item?.listItem?.note ?? '')
   return (
@@ -161,7 +165,7 @@ export function ListEditor({ title, item, onSave, onClose, onRemove }: EditorPro
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Size, brand or a reminder"
+              placeholder="Size, brand or other details"
               maxLength={250}
             />
           </label>
@@ -169,12 +173,70 @@ export function ListEditor({ title, item, onSave, onClose, onRemove }: EditorPro
         <button className="primary-action" disabled={!name.trim()}>
           Save
         </button>
-        {onRemove && (
-          <button className="text-action danger" type="button" onClick={onRemove}>
-            Remove item
+      </form>
+    </WalletSheet>
+  )
+}
+
+interface ItemActionsProps {
+  item: WalletField
+  group: WalletField[]
+  reminder?: ScheduleItem
+  onEdit: () => void
+  onCategory: () => void
+  onReminder: () => void
+  onMove: (to: string) => void
+  onRemove: () => void
+  onClose: () => void
+}
+
+export function ItemActions({
+  item,
+  group,
+  reminder,
+  onEdit,
+  onCategory,
+  onReminder,
+  onMove,
+  onRemove,
+  onClose,
+}: ItemActionsProps) {
+  const index = group.indexOf(item)
+  const previous = group[index - 1]
+  const next = group[index + 1]
+  return (
+    <WalletSheet title="Item options" onClose={onClose}>
+      <p className="tw:mb-3 tw:font-semibold tw:wrap-anywhere">{item.value}</p>
+      <div className="wallet-panel action-list">
+        <button onClick={onEdit}>
+          <Pencil size={17} />
+          Edit item
+        </button>
+        <button onClick={onCategory}>
+          <Tag size={17} />
+          Move to category
+        </button>
+        <button onClick={onReminder}>
+          <Bell size={17} />
+          {reminder ? 'Edit reminder' : 'Set reminder'}
+        </button>
+        {previous && (
+          <button onClick={() => onMove(previous.id)}>
+            <ArrowUp size={17} />
+            Move up
           </button>
         )}
-      </form>
+        {next && (
+          <button onClick={() => onMove(next.id)}>
+            <ArrowDown size={17} />
+            Move down
+          </button>
+        )}
+        <button className="danger" onClick={onRemove}>
+          <Trash2 size={17} />
+          Remove item
+        </button>
+      </div>
     </WalletSheet>
   )
 }

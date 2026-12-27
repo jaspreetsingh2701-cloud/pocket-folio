@@ -2,6 +2,8 @@
 
 The [Playwright suite](../e2e/) uses the production bundle. [GitHub CI](../.github/workflows/ci.yml) runs Chromium, a portable subset in Firefox and WebKit, and Windows Chromium screenshot comparisons alongside the Node tests. It runs on PRs targeting main, pushes to main, manual dispatch and the daily schedule at 02:17 UTC on the default branch. Branch protection still determines which checks are required for merging.
 
+See the [individual cases and commands](E2E_TEST_CASES.md) for the current list by file and browser. The register below includes both automated coverage and release targets.
+
 ## Run locally
 
 Use Node 22 or a compatible newer release and the pnpm version pinned in package.json. The Windows checkout uses the following PowerShell commands.
@@ -25,7 +27,7 @@ Run the commands one at a time and resolve any failure before continuing. Rebuil
 
 ### Visual review
 
-Screenshots use a fixed locale, time zone, reduced motion, viewport and pinned Chromium build. Only synthetic post-setup screens in [visual.spec.ts](../e2e/visual.spec.ts) have PNG baselines. The Windows runner compares the wallet, Career, card menu, dark settings, narrow compact Home and Search, and the current desktop Overview. It fails on missing images or more than 0.2% changed pixels. No snapshots are updated automatically.
+Screenshots use a fixed locale, time zone, reduced motion, viewport and pinned Chromium build. Only synthetic post-setup screens in [visual.spec.ts](../e2e/visual.spec.ts) have PNG baselines. The Windows runner compares the wallet, Career, card menu, dark settings, narrow compact Home and Search, the narrow list and item menu, plus desktop and tablet Overview and dark split views. It fails on missing images or more than 0.2% changed pixels. No snapshots are updated automatically.
 
 Review diffs in `test-results/` or the three-day CI artifact. Check for clipped names, hidden controls, spacing, wrong themes and unexpected text. If the design change is intentional, regenerate the affected case on Windows, for example `pnpm exec playwright test --project=visual --grep U02 --update-snapshots=changed`, inspect each image, then rerun without the update flag and commit only approved baselines. Use `--update-snapshots=missing` for new screens. Never upload complete browser profiles, traces, recovery screens, or backups.
 
@@ -54,7 +56,7 @@ The register below describes the target scenarios for each family. A passing spe
 
 ## Coverage register
 
-Use one stable case ID per journey. Give branches suffixes such as `B01-cancel`. Link each case to a spec and its most recent CI result or a dated device record. Begin with the [manual checklist](WALLET_UPDATES_TEST_CHECKLIST.md), reconcile older Pay, EPF and Work cases with upgraded vaults, then add cases for every new control. Keep missing desktop features marked **pending**. A page of example data cannot pass a persistence test.
+Use one stable case ID per journey. Give branches suffixes such as `B01-cancel`. Link each case to a spec and its most recent CI result or a dated device record. Begin with the [manual checklist](WALLET_UPDATES_TEST_CHECKLIST.md), reconcile older Pay, EPF and Work cases with upgraded vaults, then add cases for every new control. At 760 CSS pixels and wider, verify the live Overview and split workspace. Below 760 pixels verify the phone layout and the same saved records. Include installed app mode on a physical tablet in release checks.
 
 | Cases | Spec | Target behaviour |
 | --- | --- | --- |
@@ -66,13 +68,13 @@ Use one stable case ID per journey. Give branches suffixes such as `B01-cancel`.
 | I01–I03 | `profiles.spec.ts` | Create, switch, rename and delete profiles. Use matching card titles with different answers. Verify isolated results in search, recents, attachments, selections and export. Reopen after migration and repeat. |
 | C01–C05 | `cards.spec.ts` | All three creation paths from Home and All cards, template and blank related cards, combined parent view, duplicate and View card, edit, delete, cancel and undo. Verify persisted order after dragging and keyboard moves, a visible drag preview and a three-pin limit. |
 | F01–F04 | `details.spec.ts` | Value-first editing, metadata changes, expiry, hidden empty fields, paired dates, overlap warnings, career gaps, education, custom categories and old templates. Check validation retains input, including when Back is pressed. |
-| L01–L03 | `lists.spec.ts` | Multiline paste, blank lines, repeated items, stable positions on tick, new category and icon, move, undo, persistence. Verify list cards use the same proportions as other cards. |
+| L01–L08 | `lists.spec.ts` | Multiline paste, blank lines, repeated items, stable positions on tick, new category and icon, move, undo, touch, mouse and keyboard reordering, linked reminders, tablet draft switching, persistence. Verify list cards use the same proportions as other cards. |
 | Q01–Q04 | `search-and-copy.spec.ts` | Card and compact modes across Home, Search and All cards, no results, sensitive masking, reveal timeout, favourites, selection, saved sets and forms. Check private review, clipboard denial, success feedback and clearing after lock. |
 | D01–D04 | `documents.spec.ts` | Image and PDF preview from attachment count, zoom, large or invalid file, scan review and cancellation, removal and download. Include a real small OCR fixture. Verify selective PDF exports exclude every unselected answer. |
 | A01–A03 | `schedule.spec.ts` | Create, edit, reschedule, delete with in-app confirmation, time zones, midnight, reminder, calendar and Maps handoff, cancelled handoff and unavailable app. Assert the outgoing draft without sending it. |
 | H01–H03 | `settings-and-help.spec.ts` | Saved appearance and comfort, storage and security navigation, install states, help and legal pages before unlock and in Settings, offline reading and Back. Inspect contact links for accidental private content. Never send email. |
-| W01–W03 | `desktop.spec.ts` | Open real mobile-created data at desktop width in the same profile. Edit, search, attach, lock and confirm again at phone width. Check keyboard, focus, split panes, resized windows, installed mode and empty states. |
-| U01–U03 | `layout.spec.ts` | Light and dark, large text, long names, landscape, dialogs, reduced motion, keyboard navigation, focus return, screen reader names, hidden content and horizontal overflow. Review screenshot changes for clipping, spacing and inconsistent card sizes. |
+| W01–W05 | `desktop.spec.ts` | Open real mobile-created data at desktop width in the same profile. Edit, search, attach, lock and confirm again at phone width. Check keyboard, focus, split panes, resized windows, installed mode and empty states. |
+| U01–U05 | `visual.spec.ts` | Light and dark, large text, long names, landscape, dialogs, reduced motion, keyboard navigation, focus return, screen reader names, hidden content and horizontal overflow. Review screenshot changes for clipping, spacing and inconsistent card sizes. |
 
 For each spec include a success, a failure or cancellation, and reopening after a persisted change where applicable. Exercise empty, single-item and large collections. Cover validation combinations in fast Node tests and keep representative examples in the browser. Track browser and native results separately.
 
