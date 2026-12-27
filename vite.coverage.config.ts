@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 import { createInstrumenter } from 'istanbul-lib-instrument'
-import { defineConfig, mergeConfig, normalizePath } from 'vite'
+import { mergeConfig, normalizePath, type UserConfig } from 'vite'
 import app from './vite.config'
 
 // Count original TS/JSX statements before Vite transforms or minifies them.
@@ -27,4 +27,4 @@ export default mergeConfig(app, {
       },
     },
   ],
-} satisfies import('vite').UserConfig)
+} satisfies UserConfig)

@@ -207,6 +207,7 @@ export function VaultAccess({ onUnlocked }: Props) {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(setup.recoveryKey)
+                  setError('')
                   setRecoveryCopied(true)
                   window.setTimeout(() => setRecoveryCopied(false), 1800)
                 } catch {

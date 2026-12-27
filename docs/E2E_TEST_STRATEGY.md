@@ -1,5 +1,7 @@
 # Pocket Vault regression strategy
 
+See [test coverage](COVERAGE.md) for Vitest, React Testing Library, Chromium and Android line measurements, baseline results, local commands and the CI thresholds.
+
 The [Playwright suite](../e2e/) uses the production bundle. [GitHub CI](../.github/workflows/ci.yml) runs Chromium, a portable subset in Firefox and WebKit, and Windows Chromium screenshot comparisons alongside the Node tests. It runs on PRs targeting main, pushes to main, manual dispatch and the daily schedule at 02:17 UTC on the default branch. Branch protection still determines which checks are required for merging.
 
 See the [individual cases and commands](E2E_TEST_CASES.md) for the current list by file and browser. The register below includes both automated coverage and release targets.
