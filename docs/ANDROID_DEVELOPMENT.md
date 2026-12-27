@@ -4,7 +4,7 @@ The native Pocket Vault APK includes the web app and Android integrations. The i
 
 ## Set up and install
 
-Install [Android Studio](https://developer.android.com/studio) and use its SDK Manager to install Android SDK Platform 37, Build-Tools and Platform-Tools. This checkout uses JDK 21. Connect one unlocked phone over USB, enable USB debugging and accept the computer authorization prompt. Use the SDK location shown in Android Studio if it differs from the default below.
+Install [Android Studio](https://developer.android.com/studio) and use its SDK Manager to install Android SDK Platform 37.0, Build-Tools 37.0.0 and Platform-Tools. This checkout uses JDK 21 and Node 24. See the [Phase 1 phone checklist](PHASE_1_MOBILE.md) for the paired PWA and APK checks. Connect one unlocked phone over USB, enable USB debugging and accept the computer authorization prompt. Use the SDK location shown in Android Studio if it differs from the default below.
 
 ```powershell
 Set-Location C:\third\pocket-folio
@@ -63,7 +63,7 @@ For Android Studio, use `pnpm android:open` in the repository root after syncing
 
 ## Troubleshooting
 
-- **SDK location not found** — Set `ANDROID_HOME` to the SDK Manager's SDK location in the same PowerShell window. Verify `Test-Path "$env:ANDROID_HOME\platforms\android-37\android.jar"`.
+- **SDK location not found** — Set `ANDROID_HOME` to the SDK Manager's SDK location in the same PowerShell window. Verify `Test-Path "$env:ANDROID_HOME\platforms\android-37.0\android.jar"`.
 - **No devices** — Check USB debugging and the phone's authorization prompt. Run `& $adb devices` again.
 - **Old UI** — Repeat sync before installing. Rebuilding in Android Studio alone can reuse an older web build.
 - **Signature mismatch** — Keep the installed vault until you have an encrypted backup. Use the original signing key to update in place.

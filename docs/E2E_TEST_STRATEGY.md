@@ -4,9 +4,11 @@ The [Playwright suite](../e2e/) uses the production bundle. [GitHub CI](../.gith
 
 See the [individual cases and commands](E2E_TEST_CASES.md) for the current list by file and browser. The register below includes both automated coverage and release targets.
 
+See the [mobile release checklist](PHASE_1_MOBILE.md) for the APK, Android 15 emulator, PWA and device steps. CI compiles the production web bundle into a debug APK, runs JVM tests and installs the app and test APKs on an empty emulator. The instrumented run must report a nonzero successful test count.
+
 ## Run locally
 
-Use Node 22 or a compatible newer release and the pnpm version pinned in package.json. The Windows checkout uses the following PowerShell commands.
+Use Node 24 for both Capacitor and browser work and the pnpm version pinned in package.json. The Windows checkout uses the following PowerShell commands.
 
 ```powershell
 Set-Location C:\third\pocket-folio
@@ -50,7 +52,7 @@ Use the shared setup helpers and keep each case runnable alone. The app exposes 
 The register below describes the target scenarios for each family. A passing spec covers its individual named assertions. The following work stays open.
 
 - **Real devices** — Native Android Keystore, enrolled fingerprint and face, system Back, sharing targets, calendar acceptance, install, real launcher and process eviction still require hardware. Browser tests simulate passkey PRF availability, permission denial, install events, visibility changes and target failures.
-- **Desktop** — Test the current read-only library, masking, help, breakpoint and session behavior today. Add editing, file management and keyboard parity when the approved Overview with compact split view ships. Keep the stacked leather wallet on mobile.
+- **Desktop** — Exercise the Overview and compact inspector with the same saved records at phone, tablet and desktop widths. Verify keyboard, file handoff and accessibility on real devices.
 - **Future features** — Profile rename and deletion are absent from the current profile picker. Add their tests with those controls. Use a previous signed release for upgrade testing in addition to the synthetic legacy Pay, EPF and Work migration and interrupted worker update.
 - **Release checks** — Exercise abrupt termination, journal recovery, large datasets, real storage pressure, old backup fixtures, screen readers and assistive technology. Browser snapshots do not replace this review.
 
@@ -61,10 +63,12 @@ Use one stable case ID per journey. Give branches suffixes such as `B01-cancel`.
 | Cases | Spec | Target behaviour |
 | --- | --- | --- |
 | V01–V03 | `access.spec.ts` | New and returning users, empty starter selection, key confirmation, password visibility, incorrect inputs, recovery, password changes and cancelled setup. |
-| V04–V06 | `sessions.spec.ts` | Manual and inactivity lock, background and foreground around timeout, refresh, tab close, process restart, stale tabs after reset or restore. Back and forward cannot reveal locked content or save stale edits. |
+| V04–V12 | `sessions.spec.ts` | Manual and inactivity lock, background and foreground around timeout, refresh, tab close, process restart, stale tabs after reset or restore. Back and forward cannot reveal locked content or save stale edits. |
 | B01–B04 | `backup.spec.ts` | Full restore, older supported backups, wrong credentials, unsupported or incomplete files, interrupted write, cancelled replacement, blocked sharing and download fallback. Validate restored content independently of the success message. |
 | P01–P03 | `offline.spec.ts` | Cold restart offline, slow scanner download, interrupted update, previous production build upgraded on the same origin, refresh recovery, one launch handoff and no blank screen. Check edits survive each transition. |
-| S01–S03 | `storage.spec.ts` | Default one-third allowance, 50% ceiling, usage floor, unavailable estimate, large files and retry. Appearance reset and offline refresh preserve data. Erasure needs both confirmations and leaves a clean start. |
+| N01–N06 | `android-bridge.spec.ts` | Simulated Android transport for cold restart, unavailable biometrics, password fallback, lockout, invalidation, calendar failure, encrypted backup retry and native Back priority. |
+| P04–P12 | `pwa.spec.ts` | Offline assets, list rotation, evicted scanner resources, service worker refusal, installed mode, expired installation prompt, nested Back, installed restart and popup isolation. |
+| S01–S04 | `storage.spec.ts` | Lock with unsaved data, recover in the same tab and retry. Default one-third allowance, 50% ceiling, usage floor, unavailable estimate, large files and retry. Appearance reset and offline refresh preserve data. Erasure needs both confirmations and leaves a clean start. |
 | I01–I03 | `profiles.spec.ts` | Create, switch, rename and delete profiles. Use matching card titles with different answers. Verify isolated results in search, recents, attachments, selections and export. Reopen after migration and repeat. |
 | C01–C05 | `cards.spec.ts` | All three creation paths from Home and All cards, template and blank related cards, combined parent view, duplicate and View card, edit, delete, cancel and undo. Verify persisted order after dragging and keyboard moves, a visible drag preview and a three-pin limit. |
 | F05–F08 | `quick-save.spec.ts` | Check suggestions, corrections, duplicate lines, privacy and reload on related cards. Verify that multiline paste opens review, a single multiline note remains available, and a failed batch scrolls to the first error. Exercise phone, tablet and desktop sizes. |

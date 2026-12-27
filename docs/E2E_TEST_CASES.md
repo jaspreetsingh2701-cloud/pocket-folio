@@ -2,6 +2,8 @@
 
 This list tracks the test titles and projects selected by `pnpm exec playwright test --list`. It describes coverage, not pass results. See the [setup and CI guide](E2E_TEST_STRATEGY.md) for browser installation, manual checks and screenshot review.
 
+See the [Phase 1 mobile checklist](PHASE_1_MOBILE.md) for native tests and the checks that require a real phone. The Android bridge spec simulates device responses in Chromium. Android CI also installs two APKs and runs the real plugin and WebView tests on an emulator.
+
 ## Commands
 
 Run from the repository root with dependencies and Playwright browsers installed. Use the production build and leave port 4173 free.
@@ -9,6 +11,7 @@ Run from the repository root with dependencies and Playwright browsers installed
 ```powershell
 pnpm build
 pnpm exec playwright test --list
+pnpm exec playwright test --project=chromium android-bridge pwa offline sessions storage backup
 pnpm exec playwright test --project=chromium desktop lists schedule quick-save details
 pnpm exec playwright test --project=firefox --project=webkit desktop lists quick-save details
 pnpm exec playwright test --project=chromium --grep "L04|L06|C05-touch" --repeat-each=3
@@ -16,7 +19,7 @@ pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 70 Chromium, 6 visual, 19 Firefox and 19 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 95 Chromium, 6 visual, 22 Firefox and 22 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -28,6 +31,20 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | V02 @critical recover with an enrolled passkey and an attachment | chromium |
 | V03 @portable password and recovery confirmation, empty wallet | chromium, firefox, webkit |
 | V03-prf unsupported device keeps password fallback | chromium |
+
+## [android-bridge.spec.ts](../e2e/android-bridge.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| N01 Android cold WebView restart ignores tab credentials and uses the bundled shell | chromium |
+| N02 Android device unlock unavailable with not_enrolled | chromium |
+| N02 Android device unlock unavailable with unsupported | chromium |
+| N02 Android device unlock unavailable with unavailable | chromium |
+| N02 Android device unlock unavailable with update_required | chromium |
+| N03 @critical biometric rejection, cancellation, lockout and invalidation retain password access | chromium |
+| N04 phone calendar failure offers alternatives and retry only sends the visible event | chromium |
+| N05 cancelled, failed and chooser handoffs keep the same encrypted backup available for retry | chromium |
+| N06 Android Back prioritizes a sheet, then its screen, and only delegates at home | chromium |
 
 ## [backup.spec.ts](../e2e/backup.spec.ts)
 
@@ -120,6 +137,20 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | --- | --- |
 | I02 I03 @portable profile names are unique and same-titled cards have isolated values | chromium, firefox, webkit |
 
+## [pwa.spec.ts](../e2e/pwa.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| P04 @critical offline launch assets, public pages and install identity stay on the same origin | chromium |
+| P05 offline list changes survive rotation, Back and reload without network | chromium |
+| P06 a previously cached scanner asset can be evicted and downloaded again | chromium |
+| P07 service worker refusal is visible and leaves the vault usable online | chromium |
+| P08 @portable installed iOS mode suppresses the second splash and install offer | chromium, firefox, webkit |
+| P09 an expired installation prompt fails gracefully and a fresh prompt works | chromium |
+| P10 @portable back through nested sheets and editors keeps the same private draft | chromium, firefox, webkit |
+| P11 @critical installed Android PWA keeps no tab key and reloads locked offline | chromium |
+| P12 a same-origin popup cannot reuse the opener’s cloned session | chromium |
+
 ## [quick-save.spec.ts](../e2e/quick-save.spec.ts)
 
 | Playwright title | Projects |
@@ -154,6 +185,12 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | V04 @critical refresh retains this session, Back and new tabs stay locked | chromium |
 | V05 auto-lock counts time in the background, returning alone does not extend it | chromium |
 | V06 immediate background lock requires fresh authentication | chromium |
+| V07 @portable a new vault defaults to five minutes without a saved preference | chromium, firefox, webkit |
+| V08 explicitly disabling auto-lock survives refresh and backgrounding | chromium |
+| V09 @critical discarded background tab needs authentication after timeout | chromium |
+| V10 refresh during the idle period does not reset the timer | chromium |
+| V11 the first touch after a suspended timeout cannot extend the session | chromium |
+| V12 invalid saved lock preference falls back to five minutes | chromium |
 
 ## [settings-and-help.spec.ts](../e2e/settings-and-help.spec.ts)
 
@@ -174,6 +211,7 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | S02 storage slider protects usage, defaults to a third and caps at half | chromium |
 | S03 V06 reset appearance preserves records, erasure requires password and RESET and closes stale tabs | chromium |
 | S02-unavailable @portable saving still works without quota estimates | chromium, firefox, webkit |
+| S04 @critical a full device still locks and unsaved edits survive password retry | chromium |
 
 ## [visual.spec.ts](../e2e/visual.spec.ts)
 

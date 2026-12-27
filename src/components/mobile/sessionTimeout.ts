@@ -1,3 +1,10 @@
+export function isInstalledWebApp() {
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    ('standalone' in navigator && navigator.standalone === true)
+  )
+}
+
 const preference = 'pocket-folio-auto-lock-minutes'
 export const lockIntervals = [5, 10, 15, 30, 0]
 

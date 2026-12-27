@@ -4,7 +4,7 @@ import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
 import { SupportLinks } from '../../support/SupportLinks'
-import { resumeActivityTime } from './sessionTimeout'
+import { isInstalledWebApp, resumeActivityTime } from './sessionTimeout'
 import {
   disableDeviceUnlock,
   hasDeviceUnlock,
@@ -58,12 +58,12 @@ export function VaultAccess({ onUnlocked }: Props) {
       .then(async (saved) => {
         if (!active) return
         setVault(saved)
-        if (saved && isAndroidApp) {
-          // Ignore and discard tab keys left by an older WebView build.
+        if (saved && (isAndroidApp || isInstalledWebApp() || window.opener)) {
+          // Installed apps and new windows must never inherit a previous tab's key.
           try {
             globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
           } catch {
-            // The native vault always starts locked.
+            // Continue to the unlock screen even if browser storage is unavailable.
           }
         } else if (saved) {
           // Restore only within this tab's browser session; sessionStorage survives refresh.

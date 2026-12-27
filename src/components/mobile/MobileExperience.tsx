@@ -22,6 +22,7 @@ import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import {
+  isInstalledWebApp,
   lockIntervals,
   readAutoLockMinutes,
   recordTabActivity,
@@ -90,7 +91,7 @@ import {
 } from './mobileDatabase'
 
 async function rememberBrowserSession(session: VaultSession, activityTime = Date.now()) {
-  if (isAndroidApp) return
+  if (isAndroidApp || isInstalledWebApp()) return
   try {
     const serializedKey = await serializeVaultSession(session)
     if (session.isUnlocked) {
@@ -254,11 +255,7 @@ export function MobileExperience() {
   const [notice, setNotice] = useState('')
   const [autoLockMinutes, setAutoLockMinutes] = useState(readAutoLockMinutes)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
-  const [isStandalone, setIsStandalone] = useState(
-    () =>
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      ('standalone' in navigator && navigator.standalone === true),
-  )
+  const [isStandalone, setIsStandalone] = useState(isInstalledWebApp)
   const lastActivityRef = useRef(0)
   useEffect(() => {
     lastActivityRef.current = Date.now()
@@ -1055,7 +1052,8 @@ export function MobileExperience() {
       timeoutId = window.setTimeout(checkAndSchedule, remaining)
     }
     const rememberActivity = () => {
-      if (!isAndroidApp) recordTabActivity(vaultSession.vaultId, lastActivityRef.current)
+      if (!isAndroidApp && !isInstalledWebApp())
+        recordTabActivity(vaultSession.vaultId, lastActivityRef.current)
     }
     const recordActivity = () => {
       if (document.visibilityState !== 'visible') return

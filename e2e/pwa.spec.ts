@@ -170,3 +170,51 @@ test('P10 @portable back through nested sheets and editors keeps the same privat
   expect(page.url()).not.toContain('Garage')
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('928')
 })
+
+test('P11 @critical installed Android PWA keeps no tab key and reloads locked offline', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const query = window.matchMedia.bind(window)
+    window.matchMedia = (media) => {
+      const result = query(media)
+      if (media === '(display-mode: standalone)')
+        Object.defineProperty(result, 'matches', { value: true })
+      return result
+    }
+  })
+  await createVault(page)
+  await settings(page, 'App')
+  await expect(page.getByText(/^Ready offline\./)).toBeVisible({ timeout: 30000 })
+  await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      Object.keys(sessionStorage).some((k) => k.startsWith('pocket-folio-session:')),
+    ),
+  ).toBe(false)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(button(page, 'Unlock vault')).toBeVisible()
+  await enterPassword(page)
+  await home(page)
+})
+
+test('P12 a same-origin popup cannot reuse the opener’s cloned session', async ({
+  wallet: page,
+}) => {
+  const opened = page.waitForEvent('popup')
+  await page.evaluate(() => {
+    window.open('/', '_blank')
+  })
+  const popup = await opened
+  try {
+    await expect(button(popup, 'Unlock vault')).toBeVisible()
+    await expect(button(popup, 'Open ID')).toHaveCount(0)
+    await popup.reload()
+    await expect(button(popup, 'Unlock vault')).toBeVisible()
+  } finally {
+    await popup.close()
+  }
+  await reopen(page)
+})
