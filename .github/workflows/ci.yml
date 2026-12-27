@@ -51,6 +51,42 @@ jobs:
       - name: Production build
         run: pnpm run build
 
+  android:
+    name: Android APK and emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm android:sync
+      - name: Prepare SDK and disposable Android 15 emulator
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          sudo chown "$USER" /dev/kvm
+          echo no | avdmanager create avd -n vault -k "system-images;android-35;google_apis;x86_64" --device pixel_6
+      - name: Compile both APKs and run local JVM tests
+        working-directory: android
+        run: bash gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run instrumented tests on a clean emulator
+        working-directory: android
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd vault -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          bash gradlew :app:connectedDebugAndroidTest
+
   browser:
     name: Pocket Vault (${{ matrix.project }})
     runs-on: ${{ matrix.os }}

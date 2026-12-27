@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
-import android.util.Base64;
 
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
@@ -17,47 +16,24 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
-import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "DeviceBackup")
 public class DeviceBackupPlugin extends Plugin {
     private static final String MIME_TYPE = "application/octet-stream";
-    private File pending;
+    private BackupStaging staging;
 
-    // A new file per handoff keeps a previous recipient's URI scoped to that backup.
-    private File createBackup() throws IOException {
-        File directory = new File(getContext().getCacheDir(), "encrypted-backups");
-        Files.createDirectories(directory.toPath());
-        File[] stale = directory.listFiles();
-        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1);
-        if (stale != null) {
-            for (File file : stale) {
-                if (file.lastModified() < cutoff) file.delete();
-            }
-        }
-        return File.createTempFile("pocket-vault-", ".pfolio", directory);
+    @Override
+    public void load() {
+        staging = new BackupStaging(getContext().getCacheDir());
     }
 
     @PluginMethod
     public void append(PluginCall call) {
-        int offset = call.getInt("offset", -1);
-        String data = call.getString("data");
         try {
-            if (offset == 0) {
-                if (pending != null) pending.delete();
-                pending = createBackup();
-            }
-            if (pending == null || pending.length() != offset || data == null) {
-                call.reject("Incomplete backup");
-                return;
-            }
-            try (FileOutputStream output = new FileOutputStream(pending, true)) {
-                output.write(Base64.decode(data, Base64.NO_WRAP));
-            }
+            staging.append(call.getInt("offset", -1), call.getString("data"));
             call.resolve();
         } catch (IOException | RuntimeException error) {
             call.reject("Could not prepare backup", error);
@@ -66,14 +42,16 @@ public class DeviceBackupPlugin extends Plugin {
 
     @PluginMethod
     public void deliver(PluginCall call) {
-        File file = pending;
-        if (file == null || file.length() != call.getInt("size", -1) || file.length() == 0) {
-            call.reject("Incomplete backup");
+        String destination = call.getString("destination");
+        File file;
+        try {
+            file = staging.take(call.getInt("size", -1), destination);
+        } catch (IllegalArgumentException error) {
+            call.reject(error.getMessage());
             return;
         }
-        pending = null;
         try {
-            if ("save".equals(call.getString("destination"))) {
+            if ("save".equals(destination)) {
                 Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType(MIME_TYPE)
