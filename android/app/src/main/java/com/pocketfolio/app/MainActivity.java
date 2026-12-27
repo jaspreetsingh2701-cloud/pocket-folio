@@ -17,13 +17,24 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (getBridge().getWebView().canGoBack()) {
-                    getBridge().getWebView().goBack();
-                } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
-                    setEnabled(true);
-                }
+                // WebView can skip same-document history entries with no user gesture.
+                // Give the active React sheet or screen first refusal before leaving the activity.
+                getBridge().getWebView().evaluateJavascript(
+                    "!window.dispatchEvent(new Event('pocket-vault-back', {cancelable: true}))",
+                    handled -> {
+                        if ("true".equals(handled) || isFinishing() || isDestroyed()) return;
+                        if (getBridge().getWebView().canGoBack()) {
+                            getBridge().getWebView().goBack();
+                            return;
+                        }
+                        setEnabled(false);
+                        try {
+                            getOnBackPressedDispatcher().onBackPressed();
+                        } finally {
+                            setEnabled(true);
+                        }
+                    }
+                );
             }
         });
     }

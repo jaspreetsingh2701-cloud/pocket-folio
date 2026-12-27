@@ -200,3 +200,23 @@ test('N05 cancelled, failed and chooser handoffs keep the same encrypted backup 
   for (const call of calls.filter((c) => c.method === 'deliver'))
     expect(call.data.size).toBe(bytes.length)
 })
+
+test('N06 Android Back prioritizes a sheet, then its screen, and only delegates at home', async ({
+  page,
+}) => {
+  await android(page, () => ({}))
+  const nativeBack = () =>
+    page.evaluate(() => !window.dispatchEvent(new Event('pocket-vault-back', { cancelable: true })))
+  await tap(page, 'Open Career')
+  await tap(page, 'More actions')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(await nativeBack()).toBe(true)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(button(page, 'Add detail')).toBeVisible()
+  expect(await nativeBack()).toBe(true)
+  await home(page)
+  expect(await nativeBack()).toBe(false)
+  await settings(page, 'Security')
+  expect(await nativeBack()).toBe(true)
+  await expect(button(page, 'Security')).toBeVisible()
+})
