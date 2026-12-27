@@ -219,6 +219,7 @@ export default function QuickList({
             )}
             <SortableItems
               items={group.items}
+              onOptions={(item) => setSheet({ type: 'options', id: item.id })}
               focusId={focusId}
               onMove={(from, to) =>
                 onChange({ ...card, fields: reorderItems(fields, group.items, from, to) })
