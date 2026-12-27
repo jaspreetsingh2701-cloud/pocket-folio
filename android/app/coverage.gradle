@@ -1,0 +1,32 @@
+// Keep both test probes and the reporting dependency out of normal APK builds.
+if (!project.hasProperty('vaultCoverage')) return
+
+configurations { jacocoReportCli }
+dependencies { jacocoReportCli 'org.jacoco:org.jacoco.cli:0.8.14:nodeps' }
+
+def output = rootProject.file('../coverage/android')
+def buildRoot = layout.buildDirectory.get().asFile
+
+tasks.register('vaultCoverageReport', JavaExec) {
+    group = 'verification'
+    description = 'Combine JVM and emulator execution data for the app Java sources.'
+    classpath = configurations.jacocoReportCli
+    mainClass = 'org.jacoco.cli.internal.Main'
+    doFirst {
+        def device = new File(buildRoot, 'device.ec')
+        def unit = fileTree(buildRoot) { include '**/testDebugUnitTest.exec' }.singleFile
+        if (!device.length() || !unit.length()) throw new GradleException('Missing device or JVM coverage')
+        def classes = fileTree(buildRoot) {
+            include 'intermediates/javac/debug/**/com/pocketfolio/app/*.class'
+        }
+        if (classes.empty) throw new GradleException('No app classes found for JaCoCo')
+        output.mkdirs()
+        args 'report', unit, device, '--sourcefiles', file('src/main/java'),
+            '--xml', new File(output, 'jacoco.xml'), '--csv', new File(output, 'jacoco.csv'),
+            '--html', new File(output, 'html')
+        classes.each { args '--classfiles', it }
+    }
+    doLast {
+        println new File(output, 'jacoco.csv').text
+    }
+}

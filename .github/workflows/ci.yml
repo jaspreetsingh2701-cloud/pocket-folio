@@ -85,7 +85,7 @@ jobs:
           echo "ANDROID_AVD_HOME=$(dirname "$registry")" >> "$GITHUB_ENV"
       - name: Compile both APKs and run local JVM tests
         working-directory: android
-        run: bash gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+        run: bash gradlew -PvaultCoverage :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Run instrumented tests on a clean emulator
         working-directory: android
         run: |
@@ -96,8 +96,16 @@ jobs:
           adb shell input keyevent 82
           adb install -t app/build/outputs/apk/debug/app-debug.apk
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am instrument -w com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          adb shell am instrument -w -e coverage true -e coverageFile /data/data/com.pocketfolio.app/files/coverage.ec com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
           grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.txt"
+          adb exec-out run-as com.pocketfolio.app cat files/coverage.ec > app/build/device.ec
+          bash gradlew -PvaultCoverage :app:vaultCoverageReport
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-coverage
+          path: coverage/android
+          if-no-files-found: error
+          retention-days: 7
 
   browser:
     name: Pocket Vault (${{ matrix.project }})
