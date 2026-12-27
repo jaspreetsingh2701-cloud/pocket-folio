@@ -19,7 +19,7 @@ export function TopBar({ active, search, onSearchChange, onOpenMenu, onNotify }:
         <label className="search-box"><Search size={16} /><input aria-label="Search your vault" placeholder="Search anything..." value={search} onChange={(event) => onSearchChange(event.target.value)} /><kbd><Command size={10} /> K</kbd></label>
         <button className="icon-button notification-button" aria-label="Notifications" onClick={() => onNotify('You are all caught up.')}><Bell size={18} /><i /></button>
         <div className="top-divider" />
-        <button className="prototype-status" onClick={() => onNotify('Pocket Folio is currently using fictional sample data. Vault storage and encryption are not implemented yet.')}><span />UI prototype<ChevronDown size={13} /></button>
+        <button className="prototype-status" onClick={() => onNotify('The desktop dashboard includes sample data. Open All information to view your saved cards.')}><span />UI prototype<ChevronDown size={13} /></button>
       </div>
     </header>
   )

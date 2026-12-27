@@ -1,53 +1,80 @@
-const CACHE_PREFIX = 'pocket-folio-shell-'
-const CACHE_NAME = `${CACHE_PREFIX}v2`
+self.importScripts('/offline-assets.js')
+
+const prefix = 'pocket-folio-shell-'
+const build = self.offlineBuild
+const cacheName = build && prefix + build.id
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(['/', '/index.html', '/manifest.webmanifest', '/pocket-folio-icon.svg']))
-      .then(() => self.skipWaiting()),
-  )
+  event.waitUntil(install())
 })
+
+async function install() {
+  if (build) {
+    const cache = await caches.open(cacheName)
+    // Install atomically. An interrupted download must leave the previous build usable.
+    await cache.addAll(build.files.map((file) => new Request('/' + file, { cache: 'reload' })))
+  }
+  await self.skipWaiting()
+}
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      ))
-      .then(() => self.clients.claim()),
-  )
+  event.waitUntil(activate())
 })
 
-self.addEventListener('fetch', (event) => {
-  const request = event.request
-  const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+async function activate() {
+  const keys = await caches.keys()
+  await Promise.all(
+    keys
+      .filter((key) => key.startsWith(prefix) && key !== cacheName)
+      .map((key) => caches.delete(key)),
+  )
+  await self.clients.claim()
+  // Retire older development workers so edits are served directly by Vite.
+  if (!build) await self.registration.unregister()
+}
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone()
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy)))
-        }
-        return response
-      }).catch(async () => (await caches.match('/index.html')) || Response.error()),
-    )
-    return
-  }
-
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached
-      return fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone()
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)))
-        }
-        return response
+const scanner = build?.scanner ?? []
+if (build) {
+  const files = new Set([...build.files, ...scanner].map((file) => '/' + file))
+  // Scanner resources can finish in the background. Never block activation or app launch on them.
+  let download
+  self.addEventListener('message', (event) => {
+    if (event.data?.type !== 'prepare-scanner') return
+    // Share concurrent checks, then recheck on the next launch after possible cache eviction.
+    download ??= cacheScanner()
+      .catch(() => false)
+      .finally(() => {
+        download = undefined
       })
-    }),
-  )
-})
+    event.waitUntil(
+      download.then((ready) =>
+        event.source?.postMessage({ type: 'scanner-status', id: build.id, ready }),
+      ),
+    )
+  })
+  self.addEventListener('fetch', (event) => {
+    const { request } = event
+    const url = new URL(request.url)
+    if (request.method !== 'GET' || url.origin !== self.location.origin) return
+    const path = url.pathname === '/' ? '/index.html' : url.pathname
+    if (!files.has(path)) return
+    event.respondWith(serve(request, path))
+  })
+}
+
+async function cacheScanner() {
+  const cache = await caches.open(cacheName)
+  const missing = []
+  for (const file of scanner) {
+    const path = '/' + file
+    if (!(await cache.match(path))) missing.push(path)
+  }
+  if (missing.length) await cache.addAll(missing)
+  return true
+}
+
+async function serve(request, path) {
+  const cache = await caches.open(cacheName)
+  const cached = await cache.match(path)
+  return cached ?? fetch(request)
+}

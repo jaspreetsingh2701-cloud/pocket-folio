@@ -45,7 +45,7 @@ export function DashboardPage({ search, onNavigate, onNotify }: DashboardPagePro
         />
         <PrivacyTipCard onExplore={() => onNotify('Privacy guide coming soon.')} />
       </div>
-      <footer className="page-footer"><span>© 2026 Pocket Folio</span><span><i /> Your data stays on this device</span><span>Made for peace of mind <span className="heart">♥</span></span></footer>
+      <footer className="page-footer"><span>© 2026 Pocket Vault</span><span><i /> Your data stays on this device</span><span>Made for peace of mind <span className="heart">♥</span></span></footer>
     </div>
   )
 }

@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -47,3 +50,216 @@ jobs:
 
       - name: Production build
         run: pnpm run build
+
+  android:
+    name: Android APK and emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm android:sync
+      - name: Prepare SDK and disposable Android 15 emulator
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          sudo chown "$USER" /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/vault-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n vault -k "system-images;android-35;google_apis;x86_64" --device pixel_6
+          # Command-line tools may store the registry in the XDG config directory.
+          registry=$(find "$ANDROID_AVD_HOME" "$HOME/.android" "$HOME/.config" -name vault.ini -print -quit 2>/dev/null | head -1)
+          test -f "$registry"
+          echo "ANDROID_AVD_HOME=$(dirname "$registry")" >> "$GITHUB_ENV"
+      - name: Compile both APKs and run local JVM tests
+        working-directory: android
+        run: bash gradlew -PvaultCoverage :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run instrumented tests on a clean emulator
+        working-directory: android
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx vault
+          "$ANDROID_HOME/emulator/emulator" -avd vault -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          adb install -t app/build/outputs/apk/debug/app-debug.apk
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w -e coverage true -e coverageFile /data/data/com.pocketfolio.app/files/coverage.ec com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.txt"
+          adb exec-out run-as com.pocketfolio.app cat files/coverage.ec > app/build/device.ec
+          bash gradlew -PvaultCoverage :app:vaultCoverageReport
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-coverage
+          path: coverage/android
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Retain compiled app classes for Sonar analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-classes
+          path: android/app/build/intermediates/javac/debug/**/classes/com/pocketfolio/app/*.class
+          if-no-files-found: error
+          retention-days: 1
+
+  web-coverage:
+    name: Vitest and Chromium coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm build
+      - run: pnpm coverage:unit
+      - run: pnpm coverage:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage
+          path: |
+            coverage/unit/lcov.info
+            coverage/unit/html
+            coverage/browser/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage:
+    name: Coverage thresholds
+    needs: [android, web-coverage]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-coverage
+          path: coverage
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-coverage
+          path: coverage/android
+      - name: Check executable lines and publish job summary
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/coverage.mjs --android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-coverage
+          path: |
+            coverage/report
+            coverage/lcov.info
+            coverage/android/jacoco.xml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check optional reporting connections
+        id: services
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [[ -n "$CODECOV_TOKEN" ]]; then
+            echo "codecov=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Codecov skipped (no token)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -n "$SONAR_TOKEN" && -n "$ORGANIZATION" && -n "$PROJECT" ]]; then
+            echo "sonar=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "SonarQube Cloud skipped (missing project settings or token)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish coverage to Codecov
+        if: steps.services.outputs.codecov == 'true'
+        uses: codecov/codecov-action@f3ae39a141e228eca6229d45c094122d5a7962ba # v7.2.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage/lcov.info,coverage/android/jacoco.xml
+          disable_search: true
+          fail_ci_if_error: true
+      - uses: actions/download-artifact@v4
+        if: steps.services.outputs.sonar == 'true'
+        with:
+          name: android-classes
+          path: coverage/classes
+      - name: Analyze web and Android sources
+        if: steps.services.outputs.sonar == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
+  browser:
+    name: Pocket Vault (${{ matrix.project }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            os: ubuntu-24.04
+            install: --with-deps --only-shell chromium
+          - project: firefox
+            os: ubuntu-24.04
+            install: --with-deps firefox
+          - project: webkit
+            os: ubuntu-24.04
+            install: --with-deps webkit
+          - project: visual
+            os: windows-2025
+            install: --only-shell chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install ${{ matrix.install }}
+      - run: pnpm build
+      - run: pnpm exec playwright test --project=${{ matrix.project }}
+      - name: Retain synthetic screenshot differences only
+        if: failure() && matrix.project == 'visual'
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-differences
+          path: |
+            test-results/**/*-diff.png
+            test-results/**/*-actual.png
+          if-no-files-found: ignore
+          retention-days: 3

@@ -22,7 +22,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    testCoverage {
+        jacocoVersion = "0.8.14"
+    }
     buildTypes {
+        debug {
+            enableUnitTestCoverage = project.hasProperty("vaultCoverage")
+            enableAndroidTestCoverage = project.hasProperty("vaultCoverage")
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -33,6 +40,7 @@ android {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.biometric:biometric:1.4.0"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
@@ -42,6 +50,7 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+apply from: 'coverage.gradle'
 
 try {
     def servicesJSON = file('google-services.json')

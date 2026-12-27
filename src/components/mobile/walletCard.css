@@ -1,0 +1,151 @@
+.mobile-shell [data-tone] {
+  --base: #175e5a;
+  --shine: #367b76;
+  --shade: #0e393b;
+  --foil: linear-gradient(#ffeac5, #fff7e3, #fff1d6);
+  --groove: #000b0ce0;
+  --glint: #fff9;
+  --caption: #fffaed;
+}
+.mobile-shell [data-tone='pink'] {
+  --base: #943f49;
+  --shine: #b25761;
+  --shade: #5a202e;
+}
+.mobile-shell [data-tone='yellow'] {
+  --base: #e6aa52;
+  --shine: #f1c16d;
+  --shade: #bc7634;
+  --caption: #3d260e;
+  --foil: linear-gradient(#42220d, #573315, #351e0d, #5b3817);
+  --groove: #5d2a0fcf;
+  --glint: #fff6cbba;
+}
+.mobile-shell [data-tone='mint'] {
+  --base: #39634e;
+  --shine: #548068;
+  --shade: #1c3b31;
+}
+.mobile-shell [data-tone='blue'] {
+  --base: #2c496d;
+  --shine: #456387;
+  --shade: #112744;
+}
+.mobile-shell [data-tone='lavender'] {
+  --base: #735376;
+  --shine: #946c98;
+  --shade: #412948;
+}
+.card-badge {
+  display: inline-grid;
+  place-items: center;
+  background: var(--base);
+  color: var(--caption);
+  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.saddle-card {
+  container-type: inline-size;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px;
+  color: var(--caption);
+  text-align: left;
+  background:
+    repeating-linear-gradient(8deg, #ffffff08 0, transparent 0.6px, transparent 2px),
+    linear-gradient(112deg, var(--base) 20%, var(--shine) 50%, var(--base) 74%, var(--shade));
+  box-shadow:
+    inset 0 1.5px 2px #fffdd58c,
+    inset 0 -2px 2px #100c1633,
+    inset 0 0 0 1px #ffffff40,
+    0 4px 10px #1d110e35;
+}
+.saddle-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 80%;
+  aspect-ratio: 1;
+  top: 0;
+  right: 0;
+  transform: translate(34%, -11%);
+  background: currentColor;
+  mask: url('./rosette.svg') center / contain no-repeat;
+  opacity: 0.095;
+}
+.saddle-card--full,
+.saddle-card--stack {
+  aspect-ratio: 85.6 / 53.98;
+}
+.saddle-card--full {
+  padding: 6.2%;
+}
+.saddle-card--stack {
+  padding: 9px 6% 0;
+  box-shadow:
+    inset 0 1.5px 2px #fffdd5a6,
+    inset 0 0 0 1px #ffffff52,
+    0 -3px 9px #0a091050;
+}
+
+.engraved {
+  background: var(--foil);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(-0.3px -1px 0 var(--groove)) drop-shadow(0.2px 0.8px 0 var(--glint));
+}
+.saddle-card strong {
+  font: 700 23px/1.25 var(--serif);
+}
+.saddle-card--full strong {
+  font-size: clamp(24px, 11.5cqw, 38px);
+}
+.card-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  margin-bottom: 4%;
+}
+.card-owner {
+  font:
+    700 17px/1.25 Consolas,
+    monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: auto;
+  max-width: 82%;
+}
+.card-caption {
+  font-size: 13px;
+  line-height: 19px;
+  margin-top: 1px;
+}
+.card-shield {
+  position: absolute;
+  right: 7%;
+  bottom: 12%;
+}
+@media (forced-colors: active), print {
+  .engraved {
+    filter: none;
+    color: currentColor;
+  }
+}
+.saddle-card--stack:has(.stack-emblem) {
+  padding-right: 18%;
+}
+.stack-emblem {
+  position: absolute;
+  right: 7%;
+  top: 17px;
+  opacity: 0.42;
+  filter: drop-shadow(0 1px 0 var(--groove));
+}

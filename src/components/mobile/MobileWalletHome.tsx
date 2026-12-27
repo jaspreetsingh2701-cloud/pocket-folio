@@ -1,48 +1,230 @@
-import { ArrowRight, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { quickSets, type FormTemplate, type Wallet, type WalletField } from './mobileData'
+import { useState } from 'react'
+import {
+  CalendarClock,
+  ChevronRight,
+  ChevronUp,
+  Layers,
+  Pin,
+  Plus,
+  Search,
+  Settings,
+} from 'lucide-react'
+import type { FormTemplate, Wallet } from './mobileData'
+import { MobileWalletLeatherPocket, WalletLining } from './MobileWalletLeatherPocket'
+import { CardLink, IconButton, WalletCard } from './WalletUI'
+import { activeCards, pinLimit } from './walletDisplay'
+
+interface HeaderProps {
+  userName: string
+  onProfile: () => void
+  onSearch: () => void
+  onSchedule: () => void
+  onSettings: () => void
+}
+
+export function WalletHomeHeader({
+  userName,
+  onProfile,
+  onSearch,
+  onSettings,
+  onSchedule,
+}: HeaderProps) {
+  return (
+    <header className="folio-header tw:flex tw:items-center tw:gap-2">
+      <div className="folio-name tw:min-w-0 tw:flex-1">
+        <p>Personal vault</p>
+        <h1>
+          <button onClick={onProfile} title="All details">
+            {userName}’s pocket
+          </button>
+        </h1>
+      </div>
+      <IconButton label="Schedule" onClick={onSchedule}>
+        <CalendarClock size={19} />
+      </IconButton>
+      <IconButton label="Search" onClick={onSearch}>
+        <Search size={19} />
+      </IconButton>
+      <IconButton label="Settings" onClick={onSettings}>
+        <Settings size={19} />
+      </IconButton>
+    </header>
+  )
+}
 
 interface Props {
-  userName: string
-  selectedFields: WalletField[]
+  compact: boolean
   cards: Wallet[]
-  savedForms: FormTemplate[]
-  onOpen: (wallet: Wallet) => void
-  onGrabSet: (name: string) => void
-  onGrabSavedForm: (form: FormTemplate) => void
-  onEditSavedForm: (form: FormTemplate) => void
-  onDeleteSavedForm: (form: FormTemplate) => void
+  selectedCount: number
+  expiryCount: number
+  onOpen: (card: Wallet) => void
+  sets: FormTemplate[]
+  onGrabSet: (id: string) => void
+  onForms: () => void
   onNewForm: () => void
   onShowAllCards: () => void
   onAddCard: () => void
-  onCopy: () => void
+  onReview: () => void
   onClear: () => void
+  onExpiry: () => void
 }
 
-export function MobileWalletHome({ userName, selectedFields, cards, savedForms, onOpen, onGrabSet, onGrabSavedForm, onEditSavedForm, onDeleteSavedForm, onNewForm, onShowAllCards, onAddCard, onCopy, onClear }: Props) {
-  const visibleCards = [...cards.filter((card) => !card.archived).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))].slice(0, 6)
-
-  return (
-    <main className="mobile-content mobile-home">
-      <section className="mobile-greeting mockup-home-greeting"><span>YOUR PERSONAL VAULT</span><h1>{userName}’s pocket</h1><p>Your details, kept close and ready when you need them.</p></section>
-      <section className={`wallet-stack cards-${visibleCards.length}`} aria-label="Your wallets">
-        {visibleCards.map((card) => {
-          return <button key={card.id} className={`wallet-card wallet-${card.tone}`} onClick={() => onOpen(card)}>
-            <span className="wallet-card-top"><strong>{card.title}</strong><span>{card.pinned ? '★ Pinned' : 'Pull out'}</span></span>
-            <span className="wallet-card-owner">{card.owner}</span><span className="wallet-card-hint">{card.fields.length + (card.subcards?.length ?? 0)} saved details · Tap to pull out</span>
+export function MobileWalletHome(props: Props) {
+  const {
+    cards,
+    compact,
+    onOpen,
+    onGrabSet,
+    onShowAllCards,
+    onNewForm,
+    onForms,
+    onClear,
+    onReview,
+    onAddCard,
+    selectedCount,
+  } = props
+  const [expanded, setExpanded] = useState(false)
+  const active = activeCards(cards)
+  const visible = active.slice(0, 5)
+  const remaining = active.length - visible.length
+  const pinned = active.filter((card) => card.pinned)
+  const emptyState = !active.length && (
+    <div className="tw:relative tw:my-auto tw:px-4 tw:py-12 tw:text-center">
+      <h2>{cards.length ? 'All cards are archived' : 'No cards in your wallet'}</h2>
+      <p>
+        {cards.length
+          ? 'Open All cards to unarchive a card.'
+          : 'Choose Add card to get started, or check the Recycle bin in Settings.'}
+      </p>
+    </div>
+  )
+  const sets = props.sets.map((set) => (
+    <button className="tw:min-w-0" key={set.id} onClick={() => onGrabSet(set.id)}>
+      <span className="tw:truncate">{set.name}</span>
+    </button>
+  ))
+  const footer = (
+    <footer className={compact ? 'compact-footer' : 'folio-footer'}>
+      {selectedCount ? (
+        <>
+          <span aria-live="polite" className="tw:mr-auto">
+            {selectedCount} selected
+          </span>
+          <button onClick={onClear}>Clear</button>
+          <button onClick={onReview}>Review</button>
+        </>
+      ) : (
+        <>
+          <button onClick={onShowAllCards}>
+            {compact ? <Layers size={17} /> : null}
+            {!compact && remaining
+              ? `+${remaining} more ${remaining === 1 ? 'card' : 'cards'}`
+              : 'All cards'}
+            {!compact && <ChevronRight size={16} />}
           </button>
-        })}
-      </section>
-      <section className="grab-panel">
-        <div className="grab-heading"><div><Sparkles size={17} /><h2>Grab a set</h2></div><p>One tap picks everything a form asks for.</p></div>
-        <div className="quick-set-grid">{quickSets.map((set) => <button key={set.name} onClick={() => onGrabSet(set.name)}>{set.name}</button>)}</div>
-        {savedForms.length > 0 && <div className="saved-sets"><div className="section-heading"><h2>Saved forms</h2></div><p>Reuse a form’s fields and saved answers.</p>{savedForms.map((form) => <div className="saved-form-row" key={form.id}><button className="saved-form-use" onClick={() => onGrabSavedForm(form)}>{form.name}<span>{form.fieldIds.length + form.customFields.length} fields</span></button><button className="saved-form-action" onClick={() => onEditSavedForm(form)} aria-label={`Edit ${form.name}`}><Pencil size={14} /></button><button className="saved-form-action" onClick={() => onDeleteSavedForm(form)} aria-label={`Delete ${form.name}`}><Trash2 size={14} /></button></div>)}</div>}
-        <button className="new-form-button" onClick={onNewForm}><Plus size={17} /> New form</button>
-        <div className="wallet-management-actions">
-          <button onClick={onAddCard}><Plus size={16} /> Add a card</button>
-          <button onClick={onShowAllCards}>View all {cards.length} cards <ArrowRight size={15} /></button>
+          <button onClick={onAddCard}>
+            <Plus size={17} />
+            Add card
+          </button>
+        </>
+      )}
+    </footer>
+  )
+  const renderRows = (items: Wallet[]) =>
+    items.length > 0 && (
+      <div className="wallet-panel">
+        {items.map((card) => (
+          <CardLink key={card.id} compact card={card} onOpen={() => onOpen(card)} />
+        ))}
+      </div>
+    )
+  if (compact)
+    return (
+      <main className="compact-home">
+        <div className="compact-scroll">
+          {pinned.length > 0 && (
+            <>
+              <div className="compact-heading">
+                <strong>
+                  <Pin size={14} />
+                  Pinned
+                </strong>
+                <button onClick={onShowAllCards}>
+                  {pinned.length} of {pinLimit}
+                </button>
+              </div>
+              {renderRows(pinned)}
+            </>
+          )}
+          <div className="compact-heading">
+            <strong>{pinned.length ? 'Other cards' : 'My cards'}</strong>
+            <small>{active.length - pinned.length} cards</small>
+          </div>
+          {emptyState}
+          {renderRows(active.filter((card) => !card.pinned))}
+          <button className="text-action tw:w-full" onClick={props.onExpiry}>
+            <CalendarClock size={17} />
+            Document expiry <small className="tw:ml-auto">{props.expiryCount} alerts</small>
+            <ChevronRight size={15} />
+          </button>
         </div>
+        <div className="compact-bank">
+          <button
+            className="tw:flex tw:items-center tw:justify-between tw:w-full tw:min-h-11"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+          >
+            <h2>Grab a set</h2>
+            <ChevronUp size={19} className={expanded ? 'tw:rotate-180' : ''} />
+          </button>
+          {expanded && (
+            <>
+              <div className="quick-sets tw:grid tw:grid-cols-2 tw:gap-2">{sets}</div>
+              <div className="tw:flex tw:justify-between">
+                <button className="text-action" onClick={onForms}>
+                  <Layers size={16} />
+                  My sets
+                </button>
+                <button className="text-action" onClick={onNewForm}>
+                  <Plus size={16} />
+                  New
+                </button>
+              </div>
+            </>
+          )}
+          {footer}
+        </div>
+      </main>
+    )
+  return (
+    <main className="folio-home">
+      <section className="folio-stack" aria-label="Your cards">
+        <WalletLining />
+        {emptyState}
+        {visible.map((card) => (
+          <div className="folio-slot" key={card.id}>
+            <button aria-label={`Open ${card.title}`} onClick={() => onOpen(card)}>
+              <WalletCard card={card} variant="stack" />
+            </button>
+          </div>
+        ))}
       </section>
-      {selectedFields.length > 0 && <div className="picked-bar"><strong>{selectedFields.length} picked</strong><button onClick={onClear}>Clear</button><button className="picked-copy" onClick={onCopy}>Copy all</button></div>}
+      <section className="folio-pocket" aria-label="My sets">
+        <MobileWalletLeatherPocket />
+        <button className="set-title" onClick={onForms}>
+          <h2>Grab a set</h2>
+          <Layers size={19} />
+        </button>
+        {sets.length > 0 && <div className="folio-sets">{sets.slice(0, 2)}</div>}
+        <div className="folio-sets">
+          {sets.slice(2)}
+          {!sets.length && <button onClick={onForms}>Pin a set</button>}
+          <button onClick={onNewForm} aria-label="New set">
+            <Plus size={14} /> New
+          </button>
+        </div>
+        {footer}
+      </section>
     </main>
   )
 }

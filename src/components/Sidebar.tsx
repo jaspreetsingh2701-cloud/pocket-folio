@@ -2,6 +2,7 @@ import {
   ChevronDown, CircleHelp, LockKeyhole, MoreHorizontal, Plus, Settings2, X,
 } from 'lucide-react'
 import { categories, primaryNavigation } from '../data/dashboard'
+import { WalletLogo } from './WalletLogo'
 
 interface SidebarProps {
   active: string
@@ -16,8 +17,8 @@ export function Sidebar({ active, isOpen, onNavigate, onNotify, onClose }: Sideb
     <>
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true"><span /><span /><span /><span /></div>
-          <span>Pocket<span className="brand-light">Folio</span></span>
+          <WalletLogo className="brand-mark" />
+          <span>Pocket <span className="brand-light">Vault</span></span>
           <button className="icon-button sidebar-close" aria-label="Close menu" onClick={onClose}><X size={18} /></button>
         </div>
 
@@ -52,7 +53,9 @@ export function Sidebar({ active, isOpen, onNavigate, onNotify, onClose }: Sideb
           <p>12.4 MB <span>of 50 MB used</span></p>
         </div>
         <button className="nav-item bottom-nav" onClick={() => onNavigate('Settings')}><Settings2 size={18} /><span>Settings</span></button>
-        <button className="nav-item bottom-nav" onClick={() => onNotify('Help centre is coming soon.')}><CircleHelp size={18} /><span>Help & support</span></button>
+        <a className="nav-item bottom-nav tw:no-underline" href="/help.html" target="_blank" rel="noopener noreferrer">
+          <CircleHelp size={18} /><span>Help & support</span>
+        </a>
         <div className="profile-row">
           <div className="profile-avatar">JS</div>
           <div className="profile-copy"><strong>Jaspreet Singh</strong><span>Personal account</span></div>

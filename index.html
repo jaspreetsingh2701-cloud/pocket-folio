@@ -2,21 +2,77 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#32136b" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fcf1e5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pocket Vault" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/pocket-folio-icon.svg" />
-    <link rel="apple-touch-icon" href="/pocket-folio-icon.svg" />
-    <meta name="description" content="Pocket Folio — your information, your device, your control." />
-    <title>Pocket Folio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" href="/pocket-vault-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/wallet.png" as="image" />
+    <meta
+      name="description"
+      content="Pocket Vault — your information, your device, your control."
+    />
+    <title>Pocket Vault</title>
+    <script>
+      // Installed apps already have a platform launch screen.
+      if (
+        matchMedia('(display-mode: standalone)').matches ||
+        navigator.standalone ||
+        window.Capacitor?.isNativePlatform?.()
+      ) {
+        document.documentElement.dataset.platformLaunch = 'true'
+      }
+      // Match the saved theme before the first paint, even when the app bundle is still loading.
+      try {
+        const theme = localStorage.getItem('pocket-folio-theme')
+        if (
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.dataset.launchTheme = 'dark'
+          document.querySelector('meta[name="theme-color"]').content = '#211816'
+        }
+        if (JSON.parse(localStorage.getItem('pocket-folio-preferences'))?.reduceMotion === true) {
+          document.documentElement.dataset.launchMotion = 'reduced'
+        }
+      } catch {
+        // Storage can be unavailable before the vault opens.
+      }
+    </script>
+    <link rel="stylesheet" href="/src/launch.css" />
   </head>
   <body>
+    <main id="launch" class="launch-status">
+      <div class="launch-brand" role="status">
+        <img src="/wallet.png" alt="" fetchpriority="high" />
+        <strong>Pocket Vault</strong>
+        <small>
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="4" y="10" width="16" height="12" rx="2" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3" />
+          </svg>
+          Encrypted on this device
+        </small>
+      </div>
+      <div class="launch-help">
+        <p>
+          Still waiting? Reconnect and reload the app files. Keep your vault and site data intact.
+        </p>
+        <a href="/refresh.html">Reload app files</a>
+      </div>
+    </main>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

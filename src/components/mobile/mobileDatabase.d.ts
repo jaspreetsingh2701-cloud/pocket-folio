@@ -1,6 +1,12 @@
-import type { FormTemplate, Wallet } from './mobileData'
+import type { FormTemplate, Wallet, ScheduleItem } from './mobileData'
+
+export interface ProfileDirectory {
+  activeId: string
+  profiles: { id: string; name: string; categories: string[]; schedule?: ScheduleItem[] }[]
+}
 
 export interface MobileAppData {
+  directory?: ProfileDirectory
   wallets: Wallet[]
   categories?: string[]
   forms: FormTemplate[]
@@ -18,7 +24,12 @@ import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycl
 
 export function saveVaultDescriptor(vault: VaultDescriptor, session: VaultSession): Promise<void>
 export function loadVaultDescriptor(): Promise<VaultDescriptor | null>
-export function saveEncryptedAppData(data: MobileAppData, session: VaultSession): Promise<void>
+export function eraseVault(session: VaultSession): Promise<void>
+export function saveEncryptedAppData(
+  data: MobileAppData,
+  session: VaultSession,
+  newVault?: VaultDescriptor,
+): Promise<void>
 export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>
 
 export function clearLegacyAppData(storage?: Storage): Promise<void>
@@ -31,4 +42,8 @@ export function parseEncryptedBackup(serialized: string): {
   vault: VaultDescriptor
   records: Array<Record<string, unknown>>
 }
-export function restoreEncryptedBackup(serialized: string, session: VaultSession): Promise<VaultDescriptor>
+export function restoreEncryptedBackup(
+  serialized: string,
+  session: VaultSession,
+  currentVaultId?: string,
+): Promise<VaultDescriptor>

@@ -1,23 +1,20 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { Capacitor } from '@capacitor/core'
+import { prepareOfflineApp } from './offlineApp'
 import App from './App'
+import { AppBoundary } from './AppBoundary'
 import './styles.css'
 
-if (
-  !Capacitor.isNativePlatform() &&
-  'serviceWorker' in navigator &&
-  (import.meta.env.PROD || window.isSecureContext)
-) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
-      console.error('Pocket Folio offline support could not be enabled.', error)
-    })
-  })
-}
+// The recovery URL bypasses older service workers that pinned the original home page.
+const refreshing = location.pathname === '/refresh.html'
+if (refreshing) history.replaceState(null, '', '/')
+
+void prepareOfflineApp(refreshing)
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <AppBoundary>
+      <App />
+    </AppBoundary>
   </React.StrictMode>,
 )

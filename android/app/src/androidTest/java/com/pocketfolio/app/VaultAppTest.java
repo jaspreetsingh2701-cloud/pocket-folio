@@ -1,0 +1,117 @@
+package com.pocketfolio.app;
+
+import static org.junit.Assert.*;
+
+import android.content.Context;
+import android.content.Intent;
+import android.provider.CalendarContract;
+import android.content.pm.ProviderInfo;
+import android.os.SystemClock;
+import androidx.core.content.FileProvider;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import java.io.File;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public class VaultAppTest {
+    private final Context context = ApplicationProvider.getApplicationContext();
+
+    @Test
+    public void installedPackageHasVaultIdentityAndLauncher() {
+        assertEquals("com.pocketfolio.app", context.getPackageName());
+        assertEquals("Pocket Vault", context.getString(R.string.app_name));
+        assertNotNull(context.getPackageManager().getLaunchIntentForPackage(context.getPackageName()));
+    }
+
+    @Test
+    public void calendarHandoffIncludesJustTheFourDraftValues() {
+        long start = 1800000000000L;
+        long end = start + 1800000L;
+        Intent draft = DeviceCalendarPlugin.calendarDraft(start, end, "Visit", "Clinic");
+        assertEquals(Intent.ACTION_INSERT, draft.getAction());
+        assertEquals(CalendarContract.Events.CONTENT_URI, draft.getData());
+        assertEquals(4, draft.getExtras().size());
+        assertEquals(start, draft.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, -1));
+        assertEquals(end, draft.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, -1));
+        assertEquals("Visit", draft.getStringExtra(CalendarContract.Events.TITLE));
+        assertEquals("Clinic", draft.getStringExtra(CalendarContract.Events.EVENT_LOCATION));
+    }
+
+    @Test
+    public void fileProviderOnlyExposesTheBackupFolder() {
+        String authority = context.getPackageName() + ".fileprovider";
+        ProviderInfo provider = context.getPackageManager().resolveContentProvider(authority, 0);
+        assertNotNull(provider);
+        assertFalse(provider.exported);
+        assertTrue(provider.grantUriPermissions);
+        File cache = context.getCacheDir();
+        File backup = new File(cache, "encrypted-backups/sample.pfolio");
+        assertEquals("content", FileProvider.getUriForFile(context, authority, backup).getScheme());
+        assertThrows(IllegalArgumentException.class, () ->
+            FileProvider.getUriForFile(context, authority, new File(cache, "unrelated.png")));
+    }
+
+    @Test
+    public void bundledAppOpensAndAndroidBackDismissesThePrivacySheet() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "document.querySelector('#vault-password') !== null");
+            waitFor(app, "document.documentElement.dataset.platformLaunch === 'true'");
+            evaluate(app, "Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Privacy').click()");
+            waitFor(app, "!!document.querySelector('dialog[open][aria-label=\"Privacy Policy\"]')");
+            app.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
+            waitFor(app, "!document.querySelector('dialog[open]') && !!document.querySelector('#vault-password')");
+        }
+    }
+
+    @Test
+    public void nativeBridgeReportsAvailabilityAndRejectsInvalidHandoffs() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "document.querySelector('#vault-password') !== null");
+            evaluate(app, """
+                (async () => {
+                  const invoke = (plugin, method, options) => Capacitor.nativePromise(plugin, method, options);
+                  const { status } = await invoke('VaultBiometrics', 'status', {});
+                  const rejected = async (plugin, method, args) => {
+                    try { await invoke(plugin, method, args); return false; }
+                    catch (error) { return error.code !== 'UNIMPLEMENTED'; }
+                  };
+                  window.bridgeChecks = !!status &&
+                    await rejected('DeviceCalendar', 'open', {startsAt:1800000000000, endsAt:1799999999999}) &&
+                    await rejected('DeviceBackup', 'append', {offset:1, data:'YQ=='}) &&
+                    await rejected('DeviceBackup', 'deliver', {size:1, destination:'save'});
+                })()
+                """);
+            waitFor(app, "window.bridgeChecks === true");
+        }
+    }
+
+    private static void waitFor(ActivityScenario<MainActivity> app, String condition) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 30000;
+        do {
+            if ("true".equals(evaluate(app, condition))) return;
+            SystemClock.sleep(150);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        String state = evaluate(app, """
+            JSON.stringify({
+              ready: document.readyState,
+              launch: document.documentElement.dataset.platformLaunch,
+              dialog: document.querySelector('dialog[open]')?.getAttribute('aria-label'),
+              back: history.state?.vaultBack,
+              platform: window.Capacitor?.getPlatform?.()
+            })
+            """);
+        fail("Timed out waiting for " + condition + " in " + state);
+    }
+
+    private static String evaluate(ActivityScenario<MainActivity> app, String script) throws Exception {
+        CompletableFuture<String> answer = new CompletableFuture<>();
+        app.onActivity(activity -> activity.getBridge().getWebView()
+            .evaluateJavascript(script, answer::complete));
+        return answer.get(10, TimeUnit.SECONDS);
+    }
+}

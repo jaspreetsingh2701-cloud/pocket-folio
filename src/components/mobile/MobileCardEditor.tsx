@@ -1,34 +1,124 @@
+import { WalletPicker } from './WalletPicker'
 import { useState } from 'react'
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { cardIcons } from './cardIcons'
+import { PageHeader, CardHeading } from './WalletUI'
+import { cardColours } from './walletDisplay'
 import type { Wallet } from './mobileData'
 
-const themes = [
-  { id: 'sky', label: 'Sky', color: 'linear-gradient(135deg,#a9f4f4,#d9dfff)' },
-  { id: 'pink', label: 'Pink', color: 'linear-gradient(135deg,#ffd1ec,#f4d7fa)' },
-  { id: 'yellow', label: 'Yellow', color: 'linear-gradient(135deg,#fff0b2,#ffe1c9)' },
-  { id: 'mint', label: 'Mint', color: 'linear-gradient(135deg,#c9ffc9,#d8f6e8)' },
-  { id: 'lavender', label: 'Lavender', color: 'linear-gradient(135deg,#e2d4ff,#c7b6f4)' },
-  { id: 'blue', label: 'Blue', color: 'linear-gradient(135deg,#bde7ff,#91ccee)' },
-]
+interface Props {
+  compact: boolean
+  draft?: Wallet
+  wallet?: Wallet
+  owner: string
+  categories: string[]
+  onSave: (title: string, tone: string, category: string, icon?: string) => void
+  onCancel: () => void
+}
 
-interface Props { wallet?: Wallet; owner: string; categories: string[]; onSave: (title: string, tone: string, category: string) => void; onCancel: () => void }
+export function MobileCardEditor({
+  compact,
+  wallet,
+  draft,
+  owner,
+  categories,
+  onSave,
+  onCancel,
+}: Props) {
+  const initial = wallet ?? draft
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [tone, setTone] = useState(initial?.tone ?? 'sky')
+  const [category, setCategory] = useState(initial?.category ?? 'Personal')
 
-export function MobileCardEditor({ wallet, owner, categories, onSave, onCancel }: Props) {
-  const [title, setTitle] = useState(wallet?.title ?? '')
-  const [tone, setTone] = useState(wallet?.tone ?? 'sky')
-  const [category, setCategory] = useState(wallet?.category ?? 'Personal')
+  const [icon, setIcon] = useState(initial?.icon)
+  const card = {
+    ...initial,
+    icon,
+    id: initial?.id ?? 'new',
+    title: title.trim() || 'Your new card',
+    owner: initial?.owner ?? owner,
+    fields: initial?.fields ?? [],
+    tone,
+  }
   return (
-    <main className="mobile-content card-editor-screen">
-      <div className="editor-heading mockup-editor-heading"><button onClick={onCancel} aria-label="Go back"><ArrowLeft size={18} /></button><div><span>CUSTOMISE YOUR CARD</span><h1>{wallet ? 'Edit Card / Customise' : 'Create a card'}</h1></div><small>1.00 sec</small></div>
-      <section className={`card-editor-preview wallet-${tone}`}><strong>{title.trim() || 'Your new card'}</strong><span>{wallet?.owner ?? owner}</span></section>
-      <label className="form-label">Card name<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Travel" /></label>
-      <label className="form-label">Category<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-      <div className="card-theme-heading">Card colour</div>
-      <div className="card-theme-grid">{themes.map((theme) => <button key={theme.id} className={tone === theme.id ? 'theme-choice selected' : 'theme-choice'} onClick={() => setTone(theme.id)} aria-label={`${theme.label} theme`} aria-pressed={tone === theme.id}>
-        <span style={{ background: theme.color }} />{tone === theme.id && <Check size={15} />}
-      </button>)}</div>
-      <p className="editor-hint">Choose a colour and name. You can add or edit the card details next.</p>
-      <button className="save-form-button card-editor-save" onClick={() => title.trim() && onSave(title.trim(), tone, category)}>{wallet ? 'Save card changes' : 'Create card'}</button>
+    <main className="mobile-content">
+      <PageHeader
+        title={wallet ? 'Edit card' : 'Create card'}
+        onBack={onCancel}
+        action={
+          <button className="text-action" onClick={onCancel}>
+            Cancel
+          </button>
+        }
+      />
+      <CardHeading card={card} compact={compact} />
+      {draft && (
+        <p className="muted tw:mt-4">{draft.fields.map((field) => field.label).join(' · ')}</p>
+      )}
+      <form
+        className="tw:grid tw:gap-4 tw:mt-6"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (title.trim()) onSave(title.trim(), tone, category, icon)
+        }}
+      >
+        <label className="form-label">
+          Card name
+          <input
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Travel"
+          />
+        </label>
+        <WalletPicker
+          label="Category"
+          value={category}
+          options={[...new Set([...categories, category])].map((name) => ({
+            value: name,
+            label: name,
+          }))}
+          onChange={setCategory}
+        />
+        <fieldset>
+          <legend>Card colour</legend>
+          <div className="tw:flex tw:justify-between tw:mt-4">
+            {Object.entries(cardColours).map(([id, name]) => (
+              <button
+                type="button"
+                key={id}
+                className="card-swatch"
+                data-tone={id}
+                aria-label={name}
+                aria-pressed={tone === id}
+                onClick={() => setTone(id)}
+              >
+                {tone === id && <Check size={20} />}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Card icon</legend>
+          <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mt-3">
+            {Object.entries(cardIcons).map(([key, Icon]) => (
+              <button
+                key={key}
+                className="wallet-icon-button"
+                type="button"
+                aria-label={key.replace(/([a-z])([A-Z])/g, '$1 $2')}
+                aria-pressed={icon === key}
+                onClick={() => setIcon(key)}
+              >
+                <Icon size={19} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <button className="primary-action tw:mt-4" disabled={!title.trim()}>
+          {wallet ? 'Save changes' : 'Create card'}
+        </button>
+      </form>
     </main>
   )
 }
