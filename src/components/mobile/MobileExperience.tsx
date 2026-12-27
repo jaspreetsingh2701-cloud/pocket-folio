@@ -20,6 +20,12 @@ import { resetVault, subscribeToReset } from './resetVault'
 import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
+import {
+  lockIntervals,
+  readAutoLockMinutes,
+  recordTabActivity,
+  saveAutoLockMinutes,
+} from './sessionTimeout'
 import { SmartForms, ReviewAnswers } from './SmartForms'
 import { DocumentExpiry } from './DocumentExpiry'
 import { isDue, eventEnd } from './schedule'
@@ -82,12 +88,14 @@ import {
   saveVaultDescriptor,
 } from './mobileDatabase'
 
-async function rememberBrowserSession(session: VaultSession) {
+async function rememberBrowserSession(session: VaultSession, activityTime = Date.now()) {
   if (isAndroidApp) return
   try {
     const serializedKey = await serializeVaultSession(session)
-    if (session.isUnlocked)
+    if (session.isUnlocked) {
+      recordTabActivity(session.vaultId, activityTime)
       globalThis.sessionStorage?.setItem(`pocket-folio-session:${session.vaultId}`, serializedKey)
+    }
   } catch {
     // Storage may be unavailable. Password unlock remains available on refresh.
   }
@@ -242,17 +250,12 @@ export function MobileExperience() {
   const [cardEditorReturnScreen, setCardEditorReturnScreen] = useState<Screen>('Home')
   const [editingField, setEditingField] = useState<WalletField | null>(null)
   const [notice, setNotice] = useState('')
-  const [autoLockMinutes, setAutoLockMinutes] = useState(() => {
-    try {
-      const value = Number(localStorage.getItem('pocket-folio-auto-lock-minutes'))
-      return [0, 5, 10, 15, 30].includes(value) ? value : 5
-    } catch {
-      return 5
-    }
-  })
+  const [autoLockMinutes, setAutoLockMinutes] = useState(readAutoLockMinutes)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [isStandalone, setIsStandalone] = useState(
-    () => window.matchMedia?.('(display-mode: standalone)').matches ?? false,
+    () =>
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      ('standalone' in navigator && navigator.standalone === true),
   )
   const lastActivityRef = useRef(0)
   useEffect(() => {
@@ -323,7 +326,12 @@ export function MobileExperience() {
   const employmentWallet = cards.find((wallet) => wallet.id === 'work')
 
   const handleVaultUnlocked = useCallback(
-    async (descriptor: VaultDescriptor, session: VaultSession, isNewVault: boolean) => {
+    async (
+      descriptor: VaultDescriptor,
+      session: VaultSession,
+      isNewVault: boolean,
+      lastActivity?: number,
+    ) => {
       setStorageReady(false)
       setVaultError('')
       try {
@@ -340,11 +348,11 @@ export function MobileExperience() {
           await saveVaultDescriptor(descriptor, session)
         }
         loadProfiles(data)
-        // Start the inactivity window when the vault is actually ready, not when the app first mounted.
-        lastActivityRef.current = Date.now()
+        // Refreshing the page must not extend the inactivity window.
+        lastActivityRef.current = lastActivity ?? Date.now()
         setVault(descriptor)
         setVaultSession(session)
-        await rememberBrowserSession(session)
+        await rememberBrowserSession(session, lastActivityRef.current)
         setStorageReady(true)
         return true
       } catch (error) {
@@ -384,26 +392,26 @@ export function MobileExperience() {
   }, [vaultData, revision, storageReady, vault, vaultSession, persistVaultData, retry])
 
   const changeAutoLockMinutes = (minutes: number) => {
-    if (![0, 5, 10, 15, 30].includes(minutes)) return
+    if (!lockIntervals.includes(minutes)) return
     setAutoLockMinutes(minutes)
-    try {
-      localStorage.setItem('pocket-folio-auto-lock-minutes', String(minutes))
-    } catch {
-      /* Preference remains active for this session. */
-    }
+    saveAutoLockMinutes(minutes)
     lastActivityRef.current = Date.now()
   }
 
   const handleInstall = async () => {
     if (installPrompt) {
-      await installPrompt.prompt()
-      await installPrompt.userChoice
       setInstallPrompt(null)
+      try {
+        await installPrompt.prompt()
+        await installPrompt.userChoice
+      } catch {
+        notify(
+          'Installation unavailable. Try Install app or Add to Home Screen in your browser menu.',
+        )
+      }
       return
     }
-    notify(
-      'To install: open Chrome menu (⋮) and choose Install app or Add to Home screen. If unavailable, check that you are using the app’s original localhost address and that its service worker is active.',
-    )
+    notify('Open your browser menu or Share and choose Install app or Add to Home Screen.')
   }
 
   useEffect(() => {
@@ -1023,14 +1031,23 @@ export function MobileExperience() {
       }
       timeoutId = window.setTimeout(checkAndSchedule, remaining)
     }
+    const rememberActivity = () => {
+      if (!isAndroidApp) recordTabActivity(vaultSession.vaultId, lastActivityRef.current)
+    }
     const recordActivity = () => {
       if (document.visibilityState !== 'visible') return
-      lastActivityRef.current = Date.now()
+      const now = Date.now()
+      // The first input after suspension can arrive before the resume event.
+      if (now - lastActivityRef.current < inactivityMs) lastActivityRef.current = now
       checkAndSchedule()
+    }
+    const handlePageHide = () => {
+      clearTimer()
+      rememberActivity()
     }
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') checkAndSchedule()
-      else clearTimer()
+      else handlePageHide()
     }
     // Android/PWA app switching can resume through page lifecycle or window focus
     // without delivering the visibility event consistently. Re-check elapsed wall time
@@ -1038,7 +1055,6 @@ export function MobileExperience() {
     const handleResume = () => {
       if (document.visibilityState === 'visible') checkAndSchedule()
     }
-    const handlePageHide = () => clearTimer()
     const activityEvents: Array<keyof WindowEventMap> = [
       'pointerdown',
       'keydown',

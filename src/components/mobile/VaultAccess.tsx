@@ -4,6 +4,7 @@ import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
 import { SupportLinks } from '../../support/SupportLinks'
+import { resumeActivityTime } from './sessionTimeout'
 import {
   disableDeviceUnlock,
   hasDeviceUnlock,
@@ -29,6 +30,7 @@ interface Props {
     vault: VaultDescriptor,
     session: VaultSession,
     isNewVault: boolean,
+    lastActivity?: number,
   ) => Promise<boolean>
 }
 
@@ -69,13 +71,16 @@ export function VaultAccess({ onUnlocked }: Props) {
             const serializedKey = globalThis.sessionStorage?.getItem(
               `pocket-folio-session:${saved.id}`,
             )
-            if (serializedKey) {
+            const lastActivity = resumeActivityTime(saved.id)
+            if (serializedKey && !lastActivity) {
+              globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
+            } else if (serializedKey) {
               const session = await restoreVaultSession(saved, serializedKey)
               if (!active) {
                 session.lock()
                 return
               }
-              if (await onUnlocked(saved, session, false)) return finishLaunch()
+              if (await onUnlocked(saved, session, false, lastActivity)) return finishLaunch()
               globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
             }
           } catch {

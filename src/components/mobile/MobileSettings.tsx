@@ -1,4 +1,5 @@
 import { useConfirmation } from './useConfirmation'
+import { lockIntervals } from './sessionTimeout'
 import { WalletSheet } from './WalletSheet'
 import { StoragePanel, type StorageProps } from './StoragePanel'
 import { WalletLogo } from '../WalletLogo'
@@ -366,7 +367,7 @@ export function MobileSettings({
               icon={<Timer size={21} />}
               value={autoLockMinutes}
               onChange={onAutoLockMinutesChange}
-              options={[5, 10, 15, 30, 0].map((value) => ({
+              options={lockIntervals.map((value) => ({
                 value,
                 label: value ? value + ' min' : 'Never',
               }))}

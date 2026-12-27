@@ -89,4 +89,12 @@ test('an interrupted scanner download leaves the wallet usable offline and can b
   await prepare()
   assert.deepEqual(statuses, [false, true])
   assert.equal(await navigate(scanner), scanner)
+
+  files.delete(scanner)
+  connected = false
+  await prepare()
+  assert.equal(statuses.at(-1), false)
+  connected = true
+  await prepare()
+  assert.equal(await navigate(scanner), scanner)
 })

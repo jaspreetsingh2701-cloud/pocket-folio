@@ -40,10 +40,12 @@ if (build) {
   let download
   self.addEventListener('message', (event) => {
     if (event.data?.type !== 'prepare-scanner') return
-    download ??= cacheScanner().catch(() => {
-      download = undefined
-      return false
-    })
+    // Share concurrent checks, then recheck on the next launch after possible cache eviction.
+    download ??= cacheScanner()
+      .catch(() => false)
+      .finally(() => {
+        download = undefined
+      })
     event.waitUntil(
       download.then((ready) =>
         event.source?.postMessage({ type: 'scanner-status', id: build.id, ready }),
