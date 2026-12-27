@@ -3,6 +3,8 @@ package com.pocketfolio.app;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.content.Intent;
+import android.provider.CalendarContract;
 import android.content.pm.ProviderInfo;
 import android.os.SystemClock;
 import androidx.core.content.FileProvider;
@@ -24,6 +26,20 @@ public class VaultAppTest {
         assertEquals("com.pocketfolio.app", context.getPackageName());
         assertEquals("Pocket Vault", context.getString(R.string.app_name));
         assertNotNull(context.getPackageManager().getLaunchIntentForPackage(context.getPackageName()));
+    }
+
+    @Test
+    public void calendarHandoffIncludesJustTheFourDraftValues() {
+        long start = 1800000000000L;
+        long end = start + 1800000L;
+        Intent draft = DeviceCalendarPlugin.calendarDraft(start, end, "Visit", "Clinic");
+        assertEquals(Intent.ACTION_INSERT, draft.getAction());
+        assertEquals(CalendarContract.Events.CONTENT_URI, draft.getData());
+        assertEquals(4, draft.getExtras().size());
+        assertEquals(start, draft.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, -1));
+        assertEquals(end, draft.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, -1));
+        assertEquals("Visit", draft.getStringExtra(CalendarContract.Events.TITLE));
+        assertEquals("Clinic", draft.getStringExtra(CalendarContract.Events.EVENT_LOCATION));
     }
 
     @Test
@@ -80,7 +96,16 @@ public class VaultAppTest {
             if ("true".equals(evaluate(app, condition))) return;
             SystemClock.sleep(150);
         } while (SystemClock.elapsedRealtime() < deadline);
-        fail("Timed out waiting for " + condition);
+        String state = evaluate(app, """
+            JSON.stringify({
+              ready: document.readyState,
+              launch: document.documentElement.dataset.platformLaunch,
+              dialog: document.querySelector('dialog[open]')?.getAttribute('aria-label'),
+              back: history.state?.vaultBack,
+              platform: window.Capacitor?.getPlatform?.()
+            })
+            """);
+        fail("Timed out waiting for " + condition + " in " + state);
     }
 
     private static String evaluate(ActivityScenario<MainActivity> app, String script) throws Exception {

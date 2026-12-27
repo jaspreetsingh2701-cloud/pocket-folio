@@ -20,16 +20,20 @@ public class DeviceCalendarPlugin extends Plugin {
         }
 
         // Let the user review and save the event without requesting calendar access.
-        Intent intent = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.longValue())
-            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end.longValue())
-            .putExtra(CalendarContract.Events.TITLE, call.getString("title"))
-            .putExtra(CalendarContract.Events.EVENT_LOCATION, call.getString("location"));
+        Intent intent = calendarDraft(start, end, call.getString("title"), call.getString("location"));
         try {
             getActivity().startActivity(intent);
             call.resolve();
         } catch (ActivityNotFoundException | SecurityException error) {
             call.reject("Calendar unavailable", error);
         }
+    }
+
+    static Intent calendarDraft(long start, long end, String title, String location) {
+        return new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+            .putExtra(CalendarContract.Events.TITLE, title)
+            .putExtra(CalendarContract.Events.EVENT_LOCATION, location);
     }
 }

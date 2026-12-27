@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, tap, button } from './fixtures'
-import { fillField, reopen, settings, password } from './flows/vault'
+import { createVault, enterPassword, fillField, reopen, settings, password } from './flows/vault'
 
 async function storage(page: Page, usage: number, quota = 30_000_000) {
   await page.evaluate(
@@ -105,4 +105,31 @@ test('S02-unavailable @portable saving still works without quota estimates', asy
   await reopen(page)
   await tap(page, 'Open Career')
   await expect(button(page, 'Company Northwind')).toBeVisible()
+})
+
+test('S04 @critical a full device still locks and unsaved edits survive password retry', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await createVault(page)
+  await tap(page, 'Open Career')
+  await storage(page, 30_000_000)
+  await fillField(page, 'Company', 'Unsaved draft company')
+  await expect(button(page, 'Retry save')).toBeVisible()
+  await page.clock.fastForward(301_000)
+  await expect(button(page, 'Unlock vault')).toBeVisible()
+  await expect(page.getByText(/Unlock to retry/)).toBeVisible()
+  await expect(page.getByText('Unsaved draft company')).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+    'Unsaved draft company',
+  )
+  await enterPassword(page, 'wrong password')
+  await expect(page.getByText(/Incorrect password/)).toBeVisible()
+  await enterPassword(page)
+  await expect(button(page, 'Retry save')).toBeVisible()
+  await storage(page, 500_000)
+  await tap(page, 'Retry save')
+  await reopen(page)
+  await tap(page, 'Open Career')
+  await expect(button(page, 'Company Unsaved draft company')).toBeVisible()
 })

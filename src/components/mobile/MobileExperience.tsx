@@ -17,6 +17,7 @@ import { ConfirmationSheet } from './ConfirmationSheet'
 import { SaveWarning } from './SaveWarning'
 import { storageIssue } from './storagePolicy'
 import { resetVault, subscribeToReset } from './resetVault'
+import { decryptJson, encryptJson, type EncryptedRecord } from '../../security/crypto'
 import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
@@ -199,6 +200,7 @@ export function MobileExperience() {
   const [retry, setRetry] = useState(0)
   const [saveError, setSaveError] = useState('')
   const [savedRevision, setSavedRevision] = useState<symbol>()
+  const unsavedDraft = useRef<EncryptedRecord | null>(null)
   useEffect(() => subscribeToReset(), [])
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
@@ -344,10 +346,15 @@ export function MobileExperience() {
           await saveEncryptedAppData(data, session, descriptor)
           await clearLegacyAppData(getLocalStorage())
         } else {
-          data = await loadEncryptedAppData(session)
+          const draft = unsavedDraft.current
+          data =
+            draft?.vaultId === descriptor.id
+              ? await decryptJson<MobileAppData>(draft, session.getDataKey())
+              : await loadEncryptedAppData(session)
           await saveVaultDescriptor(descriptor, session)
         }
         loadProfiles(data)
+        unsavedDraft.current = null
         // Refreshing the page must not extend the inactivity window.
         lastActivityRef.current = lastActivity ?? Date.now()
         setVault(descriptor)
@@ -959,7 +966,21 @@ export function MobileExperience() {
     if (!vaultSession || !vault || lockInProgressRef.current) return
     lockInProgressRef.current = true
     try {
-      await persistVaultData(vaultData, vault, vaultSession)
+      if (revision !== savedRevision) {
+        try {
+          await persistVaultData(vaultData, vault, vaultSession)
+        } catch {
+          // A full disk must not prevent locking. Keep only an encrypted, tab-local
+          // copy until the same vault is unlocked and normal autosave can retry.
+          unsavedDraft.current = await encryptJson(vaultData, vaultSession.getDataKey(), {
+            vaultId: vault.id,
+            recordId: 'unsaved-draft',
+          })
+          setVaultError(
+            'Changes could not be saved to storage. Unlock to retry before closing or reloading the app.',
+          )
+        }
+      }
       vaultSession.lock()
       try {
         globalThis.sessionStorage?.removeItem(`pocket-folio-session:${vault.id}`)
@@ -1004,6 +1025,8 @@ export function MobileExperience() {
     vaultSession,
     vault,
     vaultData,
+    revision,
+    savedRevision,
     loadProfiles,
     persistVaultData,
     resetClipboard,
