@@ -8,10 +8,13 @@ export function updateCard(
 ): Wallet[] {
   return cards.map((card) => {
     if (card.id === id) return change(card)
-    if (!card.subcards?.some((child) => child.id === id)) return card
+    const child = card.subcards?.find((item) => item.id === id)
+    if (!child) return card
+    const updated = change(child)
     return {
       ...card,
-      subcards: card.subcards.map((child) => (child.id === id ? change(child) : child)),
+      updatedAt: updated.updatedAt !== child.updatedAt ? updated.updatedAt : card.updatedAt,
+      subcards: card.subcards?.map((item) => (item.id === id ? updated : item)),
     }
   })
 }

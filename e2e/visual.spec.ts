@@ -64,3 +64,13 @@ test('U05 narrow phone list and item options', async ({ wallet: page }) => {
   await expect(page.getByRole('dialog', { name: 'Item options' })).toBeVisible()
   await expect(page).toHaveScreenshot('list-options.png')
 })
+
+test('U06 quick save and paste review', async ({ wallet: page }) => {
+  await tap(page, 'Open Vehicle')
+  await tap(page, 'Add detail')
+  await page.getByLabel('What do you want to save?').fill('+1 202 555 0142')
+  await expect(page).toHaveScreenshot('quick-save.png')
+  await tap(page, 'Paste several')
+  await page.getByLabel('Paste your details').fill('Dr Maya Chen\n+1 202 555 0142\n42 Maple Street')
+  await expect(page).toHaveScreenshot('paste-several.png')
+})

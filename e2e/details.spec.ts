@@ -1,5 +1,5 @@
 import { test, expect, tap, button, back } from './fixtures'
-import { fillField, reopen, settings } from './flows/vault'
+import { addAttachment, fillField, reopen, settings } from './flows/vault'
 import { related } from './flows/cards'
 
 test('F01 @portable adjacent dates, validation, filtering and persistence', async ({
@@ -61,10 +61,11 @@ test('F03 add a detail, reject invalid email, set renewal and find in expiry lis
 }) => {
   await tap(page, 'Open Vehicle')
   await tap(page, 'Add detail')
+  await tap(page, 'More options')
   await page.getByPlaceholder('e.g. Passport number').fill('Policy contact')
-  await tap(page, /^Field type,/)
+  await tap(page, /^Format,/)
   await page.getByRole('option', { name: 'Email', exact: true }).click()
-  const value = page.getByLabel('Value', { exact: true })
+  const value = page.getByLabel('Detail', { exact: true })
   await value.fill('invalid')
   await tap(page, 'Save detail')
   await expect(value).toHaveValue('invalid')
@@ -89,7 +90,7 @@ test('F04 overlapping jobs, employment gap and explanatory note', async ({ walle
   await expect(page.getByText(/2 days between Career/)).toBeVisible()
   await tap(page, 'Save Joining date')
   await tap(page, 'Explain this gap')
-  await page.getByLabel('Value', { exact: true }).fill('Relocation')
+  await page.getByLabel('Detail', { exact: true }).fill('Relocation')
   await tap(page, 'Save detail')
   await expect(button(page, 'Edit gap explanation')).toBeVisible()
 })
@@ -99,17 +100,22 @@ test('F02 change a label, mark it private and verify the saved metadata', async 
 }) => {
   await tap(page, 'Open Vehicle')
   await tap(page, 'Add detail')
-  await page.getByPlaceholder('e.g. Passport number').fill('Parking')
-  await page.getByLabel('Value', { exact: true }).fill('Bay 45')
-  await tap(page, 'Save detail')
+  await page.getByLabel('What do you want to save?').fill('Bay 45')
+  await tap(page, 'Other')
+  await page.getByLabel('Give it a name (optional)').fill('Parking')
+  await tap(page, 'Save to Vehicle')
+  await addAttachment(page, 'Parking')
+  await reopen(page)
+  await tap(page, 'Open Vehicle')
   await tap(page, 'Manage Parking')
-  await tap(page, 'Edit field settings')
+  await tap(page, 'Edit detail settings')
   await page.getByPlaceholder('e.g. Passport number').fill('Parking spot')
   await page.getByRole('checkbox', { name: 'Hide as a private detail' }).check()
   await tap(page, 'Save detail')
   await reopen(page)
   await tap(page, 'Open Vehicle')
   await expect(page.getByText('Bay 45', { exact: true })).toHaveCount(0)
+  await expect(button(page, 'Parking spot attachments, 1')).toBeVisible()
   await tap(page, 'Reveal Parking spot')
   await expect(page.getByText('Bay 45', { exact: true })).toBeVisible()
 })

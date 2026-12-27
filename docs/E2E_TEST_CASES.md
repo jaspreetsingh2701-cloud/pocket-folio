@@ -9,14 +9,14 @@ Run from the repository root with dependencies and Playwright browsers installed
 ```powershell
 pnpm build
 pnpm exec playwright test --list
-pnpm exec playwright test --project=chromium desktop lists schedule
-pnpm exec playwright test --project=firefox --project=webkit desktop lists
+pnpm exec playwright test --project=chromium desktop lists schedule quick-save details
+pnpm exec playwright test --project=firefox --project=webkit desktop lists quick-save details
 pnpm exec playwright test --project=chromium --grep "L04|L06|C05-touch" --repeat-each=3
-pnpm exec playwright test --project=visual --grep "U03|U04|U05"
+pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 66 Chromium, 5 visual, 17 Firefox and 17 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 70 Chromium, 6 visual, 19 Firefox and 19 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -120,6 +120,15 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | --- | --- |
 | I02 I03 @portable profile names are unique and same-titled cards have isolated values | chromium, firefox, webkit |
 
+## [quick-save.spec.ts](../e2e/quick-save.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| F05 @portable quick save suggests a phone, accepts a correction and preserves privacy across reload | chromium, firefox, webkit |
+| F06 @portable paste several reviews each line and saves the whole batch only after correction | chromium, firefox, webkit |
+| F07 desktop quick save preserves multiline text, search and other saved details | chromium |
+| F08 tablet scrolls to the first error and saves a private batch in dark mode | chromium |
+
 ## [schedule.spec.ts](../e2e/schedule.spec.ts)
 
 | Playwright title | Projects |
@@ -175,3 +184,4 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | U03 desktop overview | visual |
 | U04 tablet overview and dark compact inspector | visual |
 | U05 narrow phone list and item options | visual |
+| U06 quick save and paste review | visual |

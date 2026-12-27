@@ -6,6 +6,13 @@ Use this checklist to verify the ID, Pay, EPF, Work, and vault-recovery changes 
 
 The [regression strategy](E2E_TEST_STRATEGY.md) links to the automated Playwright specs, explains how to run them and identifies checks that still require a physical device.
 
+## Quick save and Paste several on a phone
+
+- [ ] On a blank related card, tap **Add your first detail**. Enter a phone number, correct the suggestion to Note, then open More options and go back. Check that the keyboard leaves Save reachable and the draft survives.
+- [ ] Paste multiple lines from another app using the keyboard paste action. Check that empty lines are ignored, duplicates stay separate and switching to Quick save keeps the whole note.
+- [ ] Change a suggestion to Email for an invalid line near the top. Save and check that the line comes into view. Correct it, hide the batch, save, lock and reopen. Check that existing details remain and each new entry can be revealed individually.
+- [ ] Rotate the device, test a long address in dark mode and verify that the format picker and save button stay within reach.
+
 ## Current release scope — remaining work (excluding Android build)
 
 This is the working backlog for the Web release. A checkbox means the work or validation is still pending; do not mark it complete based on code presence alone.

@@ -274,8 +274,8 @@ export function MobileWalletDetail(props: Props) {
           {!visible.length && !subcards.length && (
             <div className="tw:text-center tw:my-10">
               <FolderOpen size={30} />
-              <h2>What goes here?</h2>
-              <p className="muted tw:my-3">Start with a number, date or document.</p>
+              <h2>What do you want to save?</h2>
+              <p className="muted tw:my-3">Type a detail or paste several, one per line.</p>
               <button className="primary-action" onClick={onAddField}>
                 <Plus size={17} />
                 Add your first detail

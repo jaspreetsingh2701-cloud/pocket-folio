@@ -229,7 +229,7 @@ export function DetailRow({
               }
             >
               <Settings2 size={17} />
-              Edit field settings
+              Edit detail settings
             </button>
             <button
               onClick={() => {

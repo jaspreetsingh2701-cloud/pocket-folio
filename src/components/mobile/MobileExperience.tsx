@@ -57,6 +57,8 @@ import { useWalletPreferences, useWalletTheme } from './useWalletTheme'
 import { MobileAllCards } from './MobileAllCards'
 import { MobileCardEditor } from './MobileCardEditor'
 import { MobileEmploymentHistory } from './MobileEmploymentHistory'
+import { QuickSave } from './QuickSave'
+import type { DetailInput } from './quickDetails'
 import { MobileFieldEditor } from './MobileFieldEditor'
 import { MobileForms } from './MobileForms'
 import { MobileSearch } from './MobileSearch'
@@ -856,64 +858,26 @@ export function MobileExperience() {
     if (screen === 'WalletDetail') goHome()
     notify('Moved to recycle bin', { kind: 'undo', cardId: card.id })
   }
-  const saveField = (
-    label: string,
-    value: string,
-    type: WalletField['type'] = 'input',
-    options: string[] = [],
-    expiresOn?: string,
-    sensitive = false,
-  ) => {
-    if (!selectedWalletId) return
-    const fieldId = editingField?.id ?? makeId()
+  function saveDetails(details: DetailInput[]) {
+    if (!selectedWallet || !details.length) return
+    const updatedAt = new Date().toISOString()
+    const fields = details.map((detail) => ({
+      ...detail,
+      id: editingField?.id ?? makeId(),
+      updatedAt,
+    }))
     setCards((current) =>
-      current.map((wallet) => {
-        if (wallet.id !== selectedWalletId) return wallet
-        const field: WalletField = {
-          ...editingField,
-          id: fieldId,
-          label,
-          value,
-          type,
-          options: type === 'radio' ? options : undefined,
-          sensitive: type === 'password' || sensitive,
-          attachments: editingField?.attachments,
-          expiresOn: expiresOn || undefined,
-          updatedAt: new Date().toISOString(),
-        }
-        if (selectedSubcardId)
-          return {
-            ...wallet,
-            updatedAt: new Date().toISOString(),
-            subcards: (wallet.subcards ?? []).map((child) =>
-              child.id !== selectedSubcardId
-                ? child
-                : editingField
-                  ? {
-                      ...child,
-                      updatedAt: new Date().toISOString(),
-                      fields: child.fields.map((item) => (item.id === fieldId ? field : item)),
-                    }
-                  : {
-                      ...child,
-                      updatedAt: new Date().toISOString(),
-                      fields: [...child.fields, field],
-                    },
-            ),
-          }
-        return editingField
-          ? {
-              ...wallet,
-              updatedAt: new Date().toISOString(),
-              fields: wallet.fields.map((item) => (item.id === fieldId ? field : item)),
-            }
-          : {
-              ...wallet,
-              updatedAt: new Date().toISOString(),
-              fields: [...wallet.fields, field],
-            }
-      }),
+      updateCard(current, selectedWallet.id, (card) => ({
+        ...card,
+        updatedAt,
+        fields: editingField
+          ? card.fields.map((field) =>
+              field.id === editingField.id ? { ...field, ...fields[0] } : field,
+            )
+          : [...card.fields, ...fields],
+      })),
     )
+    setFocusId(fields[0].id)
     setEditingField(null)
     setScreen('WalletDetail')
   }
@@ -1503,17 +1467,18 @@ export function MobileExperience() {
         }}
       />
     )
-  else if (screen === 'FieldEditor')
-    content = (
-      <MobileFieldEditor
-        cards={cards}
-        siblings={selectedWallet?.fields ?? []}
-        field={editingField ?? undefined}
-        onSave={saveField}
-        onCancel={() => setScreen('WalletDetail')}
-      />
+  else if (screen === 'FieldEditor' && selectedWallet) {
+    const editorProps = {
+      cards,
+      onSave: saveDetails,
+      onCancel: () => setScreen('WalletDetail'),
+    }
+    content = editingField ? (
+      <MobileFieldEditor {...editorProps} siblings={selectedWallet.fields} field={editingField} />
+    ) : (
+      <QuickSave {...editorProps} wallet={selectedWallet} />
     )
-  else if (screen === 'AllCards')
+  } else if (screen === 'AllCards')
     content = (
       <MobileAllCards
         haptics={preferences.haptics}

@@ -1,3 +1,4 @@
+import type { DetailInput } from './quickDetails'
 import { FieldValue } from './FieldValue'
 import { validateValue } from './validateValue'
 import { validateDetail } from './timeline'
@@ -8,9 +9,9 @@ import { reusableDetails } from './cardTemplates'
 import type { Wallet, WalletField, WalletFieldType } from './mobileData'
 
 const fieldTypes = [
-  { value: 'input', label: 'Text input' },
-  { value: 'textarea', label: 'Textarea (3 lines)' },
-  { value: 'radio', label: 'Radio buttons' },
+  { value: 'input', label: 'Text' },
+  { value: 'textarea', label: 'Long text' },
+  { value: 'radio', label: 'Choose from a list' },
   { value: 'checkbox', label: 'Checkbox' },
   { value: 'date', label: 'Date' },
   { value: 'number', label: 'Number' },
@@ -24,25 +25,26 @@ interface Props {
   cards: Wallet[]
   field?: WalletField
   siblings: WalletField[]
-  onSave: (
-    label: string,
-    value: string,
-    type: WalletFieldType,
-    options: string[],
-    expiresOn: string,
-    sensitive: boolean,
-  ) => void
+  initial?: DetailInput
+  onSave: (details: DetailInput[]) => void
   onCancel: () => void
 }
 
-export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: Props) {
-  const [label, setLabel] = useState(field?.label ?? '')
-  const [value, setValue] = useState(field?.value ?? '')
-  const [type, setType] = useState<WalletFieldType>(field?.type ?? 'input')
-  const [sensitive, setSensitive] = useState(!!field?.sensitive)
+export function MobileFieldEditor({
+  cards,
+  siblings,
+  field,
+  initial = field,
+  onSave,
+  onCancel,
+}: Props) {
+  const [label, setLabel] = useState(initial?.label ?? '')
+  const [value, setValue] = useState(initial?.value ?? '')
+  const [type, setType] = useState<WalletFieldType>(initial?.type ?? 'input')
+  const [sensitive, setSensitive] = useState(!!initial?.sensitive)
   const reusable = reusableDetails(cards, label, field?.id)
-  const [optionsText, setOptionsText] = useState((field?.options ?? []).join(', '))
-  const [expiresOn, setExpiresOn] = useState(field?.expiresOn ?? '')
+  const [optionsText, setOptionsText] = useState((initial?.options ?? []).join(', '))
+  const [expiresOn, setExpiresOn] = useState(initial?.expiresOn ?? '')
   const [validationError, setValidationError] = useState('')
   const options = optionsText
     .split(',')
@@ -50,9 +52,9 @@ export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: 
     .filter(Boolean)
   return (
     <main className="mobile-content field-editor-screen">
-      <PageHeader title={field ? 'Field settings' : 'Add detail'} onBack={onCancel} />
+      <PageHeader title={field ? 'Detail settings' : 'More options'} onBack={onCancel} />
       <label className="form-label">
-        Field label
+        Name
         <input
           autoFocus
           value={label}
@@ -79,7 +81,7 @@ export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: 
         </section>
       )}
       <WalletPicker<WalletFieldType>
-        label="Field type"
+        label="Format"
         value={type}
         options={fieldTypes}
         onChange={setType}
@@ -95,6 +97,7 @@ export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: 
         </label>
       )}
       <FieldValue
+        label="Detail"
         fieldName={label}
         value={value}
         type={type}
@@ -128,7 +131,7 @@ export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: 
         className="save-form-button"
         onClick={() => {
           if (!label.trim()) {
-            setValidationError('Enter a field label.')
+            setValidationError('Give this detail a name.')
             return
           }
           const error =
@@ -145,7 +148,16 @@ export function MobileFieldEditor({ cards, siblings, field, onSave, onCancel }: 
             return
           }
           setValidationError('')
-          onSave(label.trim(), value.trim(), type, options, expiresOn, sensitive)
+          onSave([
+            {
+              label: label.trim(),
+              value: value.trim(),
+              type,
+              options: type === 'radio' ? options : undefined,
+              expiresOn: expiresOn || undefined,
+              sensitive: sensitive || type === 'password',
+            },
+          ])
         }}
       >
         Save detail
