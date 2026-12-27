@@ -72,6 +72,8 @@ jobs:
       - run: pnpm android:sync
       - name: Prepare SDK and disposable Android 15 emulator
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager "platforms;android-37" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           sudo chown "$USER" /dev/kvm
           echo no | avdmanager create avd -n vault -k "system-images;android-35;google_apis;x86_64" --device pixel_6
