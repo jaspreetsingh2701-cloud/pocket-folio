@@ -46,9 +46,9 @@ public class VaultAppTest {
             waitFor(app, "document.querySelector('#vault-password') !== null");
             waitFor(app, "document.documentElement.dataset.platformLaunch === 'true'");
             evaluate(app, "Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Privacy').click()");
-            waitFor(app, "!!document.querySelector('[role=dialog]') && !!history.state?.vaultBack");
+            waitFor(app, "!!document.querySelector('dialog[open][aria-label=\"Privacy Policy\"]') && !!history.state?.vaultBack");
             app.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
-            waitFor(app, "!document.querySelector('[role=dialog]') && !!document.querySelector('#vault-password')");
+            waitFor(app, "!document.querySelector('dialog[open]') && !!document.querySelector('#vault-password')");
         }
     }
 
