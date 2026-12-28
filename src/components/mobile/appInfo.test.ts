@@ -1,7 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { checkWebUpdate } from './appInfo'
 
-const local = { version: '1.0.0', build: 17, id: 'one', builtAt: '2026-01-01T00:00:00Z' }
+const local = {
+  version: '1.0.0',
+  build: 17,
+  id: 'one',
+  builtAt: '2026-01-01T00:00:00Z',
+  channel: 'internal',
+} as const
 
 afterEach(() => vi.unstubAllGlobals())
 

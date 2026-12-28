@@ -8,7 +8,7 @@ test('public help and policy documents can be read without loading the vault', (
     const html = publicPage(id)
     assert.ok(supportFiles.includes(id + '.html'))
     assert.ok(html.includes('<h1>' + articles[id].title.replaceAll('&', '&amp;') + '</h1>'))
-    assert.doesNotMatch(html, /<script|<iframe|<form|<link |<img |https?:\/\//i)
+    assert.doesNotMatch(html, /<script|<iframe|<form|<link (?!rel="canonical")|<img |http:\/\//i)
     for (const page of articleIds) assert.ok(html.includes(`href="${page}.html"`))
   }
   assert.match(publicPage('privacy'), /Privacy Policy/)

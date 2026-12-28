@@ -12,5 +12,6 @@ const build = env.POCKET_VAULT_BUILD ?? execFileSync('git', ['rev-list', '--coun
 
 assert.equal(release.version, JSON.parse(read('package.json')).version)
 assert.equal(release.build, Number(build))
+assert.equal(release.channel, env.POCKET_VAULT_CHANNEL ?? 'internal')
 assert.equal(release.id, offline.id)
 assert.ok(!offline.files.includes('version.json'), 'Update checks must bypass the offline cache')

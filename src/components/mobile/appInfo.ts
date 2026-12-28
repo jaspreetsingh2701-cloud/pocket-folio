@@ -10,6 +10,7 @@ interface AndroidInfo {
 }
 
 const android = registerPlugin<{ getInfo(): Promise<AndroidInfo> }>('AppInfo')
+const environments = { development: 'Development', internal: 'Internal', production: 'Production' }
 
 function formatDate(value: string | number) {
   return new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
@@ -20,9 +21,9 @@ export async function readAppInfo() {
   const native = Capacitor.getPlatform() === 'android'
   const info = native ? await android.getInfo().catch(() => null) : null
   const platform = native ? 'Android' : isInstalledWebApp() ? 'Installed PWA' : 'Web browser'
-  let environment = import.meta.env.DEV ? 'Development' : 'Release'
-  if (native) environment = 'Unknown'
-  if (info) environment = info.debug ? 'Debug' : 'Release'
+  let environment = environments[release.channel]
+  if (native && !info) environment = 'Unknown'
+  if (info?.debug) environment = 'Debug'
 
   // Only these display rows can be copied. Do not include device IDs or vault state.
   const rows = {

@@ -57,7 +57,7 @@ function Article({ id }: { id: ArticleId }) {
   const article = articles[id]
   return (
     <article className="support-article tw:grid tw:gap-4">
-      {(id === 'privacy' || id === 'terms') && <small>{revisionLabel}</small>}
+      {(id === 'privacy' || id === 'terms') && <small>{revisionLabel(id)}</small>}
       <p className="support-lead">{article.summary}</p>
       {id === 'contact' && <ContactOptions />}
       {id === 'help' ? (

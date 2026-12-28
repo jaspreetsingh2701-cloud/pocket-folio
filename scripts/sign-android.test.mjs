@@ -99,9 +99,12 @@ test(
   'release APK and AAB pass signing and checksum verification',
   { skip: env.TEST_ANDROID_RELEASE !== '1' },
   () => {
-    execFileSync(execPath, ['scripts/sign-android.mjs'], { stdio: 'inherit' })
+    const { version, build, channel } = JSON.parse(readFileSync('dist/version.json'))
+    execFileSync(execPath, ['scripts/sign-android.mjs'], {
+      stdio: 'inherit',
+      env: { ...env, POCKET_VAULT_CHANNEL: channel },
+    })
     const dir = 'android/app/build/outputs/signed'
-    const { version, build } = JSON.parse(readFileSync('dist/version.json'))
     const name = `PocketVault-${version}-${build}`
     const files = [name + '.apk', name + '.aab', 'mapping.txt']
     assert.deepEqual(readdirSync(dir).sort(), [...files, 'SHA256SUMS'].sort())

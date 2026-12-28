@@ -50,7 +50,10 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
-      - name: Production build
+      - name: Report release readiness without blocking internal builds
+        run: pnpm release:check internal
+
+      - name: Internal build
         run: pnpm run build
 
       - name: Verify release metadata and offline cache identity

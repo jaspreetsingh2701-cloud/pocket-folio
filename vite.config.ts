@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { publicSupport, supportFiles } from './scripts/publicSupport'
 import { releaseInfo } from './scripts/release'
+import { checkRelease, releaseChannel } from './scripts/readiness'
 
-let release: ReturnType<typeof releaseInfo>
+let release: ReturnType<typeof releaseInfo> & { channel: 'development' | 'internal' | 'production' }
 
 export default defineConfig({
   plugins: [
@@ -14,11 +15,28 @@ export default defineConfig({
     {
       name: 'pocket-vault-offline-assets',
       enforce: 'post',
-      config(_, { isPreview }) {
+      config(_, { command, isPreview }) {
         // Preview serves the finished bundle and must work without a Git checkout.
         if (isPreview) return
-        release = releaseInfo()
-        return { define: { 'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release) } }
+        const channel =
+          command === 'serve'
+            ? 'development'
+            : releaseChannel(process.env.POCKET_VAULT_CHANNEL ?? 'internal')
+        if (channel !== 'development') {
+          const { allowed, ready, report } = checkRelease(channel)
+          if (!allowed) throw new Error(report)
+          if (!ready) console.warn(report)
+        }
+        release = { ...releaseInfo(), channel }
+        return {
+          define: { 'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release) },
+          esbuild:
+            channel === 'production'
+              ? { drop: ['console', 'debugger'] }
+              : channel === 'internal'
+                ? { drop: ['debugger'], pure: ['console.log', 'console.debug'] }
+                : undefined,
+        }
       },
       generateBundle(_, bundle) {
         // Only the network should answer update checks, even when the app shell is cached.
