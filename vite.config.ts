@@ -4,18 +4,22 @@ import tailwindcss from '@tailwindcss/vite'
 import { publicSupport, supportFiles } from './scripts/publicSupport'
 import { releaseInfo } from './scripts/release'
 
-const release = releaseInfo()
+let release: ReturnType<typeof releaseInfo>
 
 export default defineConfig({
-  define: { 'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release) },
   plugins: [
     react(),
     tailwindcss(),
     publicSupport(),
     {
       name: 'pocket-vault-offline-assets',
-      apply: 'build',
       enforce: 'post',
+      config(_, { isPreview }) {
+        // Preview serves the finished bundle and must work without a Git checkout.
+        if (isPreview) return
+        release = releaseInfo()
+        return { define: { 'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release) } }
+      },
       generateBundle(_, bundle) {
         // Only the network should answer update checks, even when the app shell is cached.
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(release) })
