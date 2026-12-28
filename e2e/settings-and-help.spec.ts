@@ -1,5 +1,6 @@
 import { test, tap, expect, button, back, noOverflow } from './fixtures'
 import { settings, reopen } from './flows/vault'
+import manifest from '../package.json' with { type: 'json' }
 
 test('H01 @portable legal navigation before unlock preserves draft and contact links omit vault content', async ({
   page,
@@ -115,4 +116,57 @@ test('H03 install prompt cancellation and completed installation', async ({ wall
   await expect(button(page, 'Install Pocket Vault')).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
   await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
+})
+
+test('H04 app version, support copy and offline update checks', async ({
+  wallet: page,
+  context,
+}) => {
+  const release = await (await page.request.get('/version.json')).json()
+  const { version } = manifest
+  expect(release.version).toBe(version)
+  expect(release.build).toBeGreaterThan(0)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await settings(page, 'App')
+  const info = page.getByRole('region', { name: 'App information' })
+  await expect(info.locator('dd')).toHaveText([
+    version,
+    String(release.build),
+    'Web browser',
+    'Release',
+    /.+/,
+  ])
+  await noOverflow(page)
+  const copied: string[] = []
+  await page.exposeFunction('recordCopy', (value: string) => copied.push(value))
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      configurable: true,
+      value: Reflect.get(window, 'recordCopy'),
+    })
+  })
+  await tap(info, 'Copy app information')
+  await expect(info.getByText('App information copied.')).toBeVisible()
+  expect(copied).toEqual([
+    [
+      'Pocket Vault',
+      'Version: ' + version,
+      'Build: ' + release.build,
+      'Platform: Web browser',
+      'Environment: Release',
+      'Built on: ' + (await info.locator('dd').last().textContent()),
+    ].join('\n'),
+  ])
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', { value: () => Promise.reject() })
+  })
+  await tap(info, 'Copy app information')
+  await expect(info.getByText(/Clipboard unavailable/)).toBeVisible()
+  await expect(page.getByText(/^Ready offline\./)).toBeVisible({ timeout: 30000 })
+  await context.setOffline(true)
+  await tap(info, 'Check for updates')
+  await expect(info.getByText(/Could not check/)).toBeVisible()
+  await context.setOffline(false)
+  await tap(info, 'Check for updates')
+  await expect(info.getByText('Pocket Vault is up to date.')).toBeVisible()
 })
