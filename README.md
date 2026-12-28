@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml)
 <!-- coverage-badges:start -->
-![Unit line coverage](https://img.shields.io/badge/unit_lines-48.51%25-orange)
-![Vitest tests](https://img.shields.io/badge/Vitest-216_passed-brightgreen)
+![Unit line coverage](https://img.shields.io/badge/unit_lines-49.03%25-orange)
+![Vitest tests](https://img.shields.io/badge/Vitest-231_passed-brightgreen)
 <!-- coverage-badges:end -->
 
 [Coverage reports and thresholds](docs/COVERAGE.md) · Refresh the unit badges with `pnpm test:coverage`.

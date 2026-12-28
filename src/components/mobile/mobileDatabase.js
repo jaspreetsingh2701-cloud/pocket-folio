@@ -1,4 +1,5 @@
 import { checkStorageGrowth } from './storagePolicy.js'
+import { wrapDataEncryptionKeyWithPassword } from '../../security/passwordKdf.js'
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
@@ -490,7 +491,8 @@ export async function clearLegacyAppData(storage) {
 
 
 const BACKUP_FORMAT = 'pocket-folio-encrypted-backup'
-const BACKUP_VERSION = 2
+const BACKUP_VERSION = 3
+const INVENTORY_ID = 'backup:inventory'
 const MAX_BACKUP_BYTES = 250 * 1024 * 1024
 const MAX_BACKUP_RECORDS = 10000
 
@@ -511,27 +513,27 @@ async function validateBackupRecords(records, session) {
   }
   const dataKey = assertUnlockedSession(session)
   const seen = new Set()
-  const values = await Promise.all(records.map(async (record) => {
-    if (!record || record.vaultId !== session.vaultId || typeof record.recordId !== 'string'
-      || record.recordId.length > 256 || seen.has(record.recordId)) {
-      throw new Error('Backup contains an invalid or duplicate record')
-    }
-    seen.add(record.recordId)
-    if (record.binary === true) {
-      if (!record.recordId.startsWith('attachment:')) throw new Error('Backup contains an unknown binary record')
-      await decryptBytes(record, dataKey)
-      return { recordId: record.recordId, binary: true }
-    }
-    const value = await decryptJson(record, dataKey)
-    return { recordId: record.recordId, value, binary: false }
-  }))
   const wallets = []
   const forms = []
+  const actualBinaryIds = new Set()
   let directory
   let profileFound = false
   let categoriesFound = false
-  for (const { recordId, value, binary } of values) {
-    if (binary && recordId.startsWith('attachment:')) continue
+  // Avoid decrypting every attachment into memory at once on phones.
+  for (const record of records) {
+    const recordId = record?.recordId
+    if (typeof recordId !== 'string' || record.vaultId !== session.vaultId
+      || recordId.length > 256 || seen.has(recordId)) {
+      throw new Error('Backup contains an invalid or duplicate record')
+    }
+    seen.add(recordId)
+    if (record.binary === true) {
+      if (!recordId.startsWith('attachment:')) throw new Error('Backup contains an unknown binary record')
+      await decryptBytes(record, dataKey)
+      actualBinaryIds.add(recordId)
+      continue
+    }
+    const value = await decryptJson(record, dataKey)
     if (recordId.startsWith('wallet:') && assertEncryptedWallet(value)
       && recordId === `wallet:${value.id}`) wallets.push(value)
     else if (recordId.startsWith('form:') && assertEncryptedForm(value)
@@ -543,22 +545,40 @@ async function validateBackupRecords(records, session) {
   }
   if (!validDirectory(directory, wallets, forms)) throw new Error('Invalid backup profiles')
   const expectedBinaryIds = new Set()
-  for (const wallet of flattenWalletTree(wallets)) {
+  const cards = flattenWalletTree(wallets)
+  let files = 0
+  for (const wallet of cards) {
     for (const field of wallet.fields) {
       for (const attachment of field.attachments ?? []) {
+        files++
         if (typeof attachment.dataUrl !== 'string') expectedBinaryIds.add(`attachment:${wallet.id}:${field.id}:${attachment.id}`)
       }
     }
     for (const attachment of wallet.attachments ?? []) {
+      files++
       if (typeof attachment.dataUrl !== 'string') expectedBinaryIds.add(`attachment:${wallet.id}:legacy-documents:${attachment.id}`)
     }
   }
-  const actualBinaryIds = new Set(values.filter((item) => item.binary).map((item) => item.recordId))
   if (expectedBinaryIds.size !== actualBinaryIds.size
     || [...expectedBinaryIds].some((recordId) => !actualBinaryIds.has(recordId))) {
     throw new Error('Backup attachment records do not match their field metadata')
   }
   if (!profileFound) throw new Error('Backup is missing the profile record')
+  return {
+    profiles: directory?.profiles.length ?? 1,
+    cards: cards.length,
+    forms: forms.length,
+    files,
+  }
+}
+
+// Each record already authenticates its contents. Bind the exact set of record
+// revisions to this export so dropping a whole card or swapping versions fails.
+function backupInventory({ formatVersion, createdAt, vault, records }) {
+  return {
+    formatVersion, createdAt, vault,
+    entries: records.map(({ recordId, nonce, binary }) => [recordId, nonce, binary === true]),
+  }
 }
 
 export async function exportEncryptedBackup(session) {
@@ -588,6 +608,9 @@ export async function exportEncryptedBackup(session) {
     vault: descriptor,
     records,
   }
+  archive.inventory = await encryptJson(backupInventory(archive), assertUnlockedSession(session), {
+    vaultId: session.vaultId, recordId: INVENTORY_ID,
+  })
   const serialized = JSON.stringify(archive)
   if (new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
     throw new Error('Backup exceeds the supported size limit')
@@ -604,7 +627,10 @@ export function parseEncryptedBackup(serialized) {
   try { archive = JSON.parse(serialized) } catch {
     throw new Error('Backup file is not valid JSON')
   }
-  if (!archive || archive.format !== BACKUP_FORMAT || ![1, BACKUP_VERSION].includes(archive.formatVersion)) {
+  if (!archive || archive.format !== BACKUP_FORMAT || ![1, 2, BACKUP_VERSION].includes(archive.formatVersion)
+    || (archive.formatVersion === BACKUP_VERSION
+      ? archive.inventory?.recordId !== INVENTORY_ID || archive.inventory.vaultId !== archive.vault?.id
+      : 'inventory' in archive)) {
     throw new Error('Unsupported backup format or version')
   }
   assertBackupDescriptor(archive.vault)
@@ -615,26 +641,50 @@ export function parseEncryptedBackup(serialized) {
   return archive
 }
 
-/**
- * Restore only after the archive has been authenticated with a session unlocked
- * from its own descriptor. All crypto and validation completes before the
- * read-write transaction begins; descriptor and records then commit together.
- */
-export async function restoreEncryptedBackup(serialized, session, currentVaultId) {
+// The restore callback owns the parsed snapshot. A caller can review counts
+// without writing to storage or passing a different file at confirmation time.
+export async function verifyEncryptedBackup(serialized, session) {
   const archive = parseEncryptedBackup(serialized)
-  assertUnlockedSession(session)
+  const dataKey = assertUnlockedSession(session)
   if (archive.vault.id !== session.vaultId) {
     throw new Error('Unlock the vault contained in this backup before restoring it')
   }
-  await validateBackupRecords(archive.records, session)
+  const counts = await validateBackupRecords(archive.records, session)
+  if (archive.inventory) {
+    const expected = await decryptJson(archive.inventory, dataKey)
+    if (JSON.stringify(expected) !== JSON.stringify(backupInventory(archive))) {
+      throw new Error('Backup inventory does not match the archive')
+    }
+  }
+  return {
+    summary: { ...counts, hasInventory: Boolean(archive.inventory) },
+    restore: (currentVaultId, newPassword) => commitBackup(archive, session, currentVaultId, newPassword),
+  }
+}
+
+export async function restoreEncryptedBackup(serialized, session, currentVaultId) {
+  const verified = await verifyEncryptedBackup(serialized, session)
+  return verified.restore(currentVaultId)
+}
+
+async function commitBackup(archive, session, currentVaultId, newPassword) {
+  const dataKey = assertUnlockedSession(session)
+  const vault = { ...archive.vault }
+  if (newPassword !== undefined) {
+    if (newPassword.trim().length < 12) throw new Error('Choose a longer password')
+    vault.passwordEnvelope = await wrapDataEncryptionKeyWithPassword(dataKey, newPassword, {
+      vaultId: vault.id,
+    })
+  }
   const database = await openDatabase()
   try {
     const read = database.transaction(STORES.encryptedRecords, 'readonly')
     const existing = await requestResult(read.objectStore(STORES.encryptedRecords).getAll())
     await checkStorageGrowth(existing, archive.records)
     const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readwrite')
-    if (currentVaultId) await requireActiveVault(transaction, currentVaultId)
-    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: archive.vault })
+    await requireActiveVault(transaction, currentVaultId)
+    assertUnlockedSession(session)
+    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
     const recordStore = transaction.objectStore(STORES.encryptedRecords)
     recordStore.clear()
     archive.records.forEach((record) => recordStore.put(record))
@@ -642,5 +692,5 @@ export async function restoreEncryptedBackup(serialized, session, currentVaultId
   } finally {
     database.close()
   }
-  return archive.vault
+  return vault
 }

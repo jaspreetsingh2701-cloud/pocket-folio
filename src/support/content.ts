@@ -52,7 +52,7 @@ export const articles = {
       ],
       [
         'How do I move to another phone?',
-        'On the original phone, open Settings → Data → Create backup and save the .pfolio file. Transfer it privately. On the new phone, finish setup if needed, then choose Settings → Data → Restore from backup. Use the password or recovery key for that backup. Restoring replaces every profile in the destination vault. Verify the restored data before erasing the original.',
+        'Save a .pfolio file from Settings → Data → Create backup. Transfer it privately. On a new phone choose Restore a backup, or open Settings → Data → Restore from backup. Use the original password or recovery key and select Verify backup. Check the totals. Done keeps your vault unchanged. Restore this backup replaces every profile. With a recovery key, set a new password and save a new backup. Check the restored data before erasing the original.',
       ],
       [
         'What if I forget my password?',

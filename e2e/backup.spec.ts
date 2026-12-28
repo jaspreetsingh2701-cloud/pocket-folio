@@ -5,6 +5,7 @@ import {
   addAttachment,
   chooseCards,
   createVault,
+  enterPassword,
   fillField,
   home,
   password,
@@ -24,7 +25,8 @@ async function selectBackup(page: Page, buffer: Buffer) {
     .first()
     .setInputFiles({ name: 'archive.pfolio', mimeType: 'application/octet-stream', buffer })
 }
-const restore = 'Unlock and restore backup'
+const verify = 'Verify backup'
+const restore = 'Restore this backup'
 test('B01 I01 @critical restore two profiles with list, private field, related card and file in a fresh browser context', async ({
   page,
   browser,
@@ -71,6 +73,12 @@ test('B01 I01 @critical restore two profiles with list, private field, related c
     await selectBackup(other, bytes)
     await tap(other, 'Recovery key')
     await other.locator('#backup-recovery-key').fill(key)
+    await tap(other, verify)
+    await expect(other.getByText('Backup verified')).toBeVisible()
+    await other.getByLabel('New vault password', { exact: true }).fill('Recovered vault password')
+    await other.getByLabel('Confirm new password', { exact: true }).fill('invalid')
+    await expect(button(other, restore)).toBeDisabled()
+    await other.getByLabel('Confirm new password', { exact: true }).fill('Recovered vault password')
     await tap(other, restore)
     await tap(other, 'Replace vault')
     await home(other)
@@ -127,17 +135,18 @@ test('B02 B03 @critical unsupported, wrong password, cancel and damaged backup l
   }
   await selectBackup(page, backup)
   await page.locator('#backup-password').fill('bad password')
-  await tap(page, restore)
+  await tap(page, verify)
   await expect(page.getByText(/current vault was not replaced/)).toBeVisible()
   await page.locator('#backup-password').fill(password)
+  await tap(page, verify)
   await tap(page, restore)
   await tap(page, 'Cancel')
   const damaged = JSON.parse(backup.toString())
   damaged.records[0].ciphertext = damaged.records[0].ciphertext.slice(4)
   await selectBackup(page, Buffer.from(JSON.stringify(damaged)))
   await page.locator('#backup-password').fill(password)
-  await tap(page, restore)
-  await tap(page, 'Replace vault')
+  await tap(page, verify)
+  await expect(button(page, 'Replace vault')).toHaveCount(0)
   await expect(page.getByText(/current vault was not replaced/)).toBeVisible()
   await reopen(page)
   await tap(page, 'Open Career')
@@ -159,6 +168,7 @@ test('B05 @critical same-vault restore locks the second tab and preserves the im
   await settings(page, 'Data')
   await selectBackup(page, archive)
   await page.locator('#backup-password').fill(password)
+  await tap(page, verify)
   await tap(page, restore)
   await tap(page, 'Replace vault')
   await home(page)
@@ -200,4 +210,67 @@ test('B04 share cancellation, denial and same encrypted download fallback', asyn
   const saved = await download(page)
   expect(contents.length).toBe(2)
   expect(contents.every((text) => text === saved.toString())).toBe(true)
+})
+
+test('B06 @critical offline PWA verifies without replacement and restores with a new password', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  const key = await createVault(page)
+  await settings(page, 'App')
+  await expect(page.getByText(/^Ready offline\./)).toBeVisible({ timeout: 30000 })
+  await context.setOffline(true)
+  await page.reload()
+  await enterPassword(page)
+  await home(page)
+  await settings(page, 'Data')
+  await tap(page, 'Create backup')
+  const bytes = await download(page)
+  await selectBackup(page, bytes)
+  await page.locator('#backup-password').fill(password)
+  await tap(page, verify)
+  await expect(page.getByText('Backup verified')).toBeVisible()
+  await tap(page, 'Done')
+  await selectBackup(page, bytes)
+  await tap(page, 'Recovery key')
+  await page.locator('#backup-recovery-key').fill(key)
+  await tap(page, verify)
+  const next = 'Offline recovery passphrase'
+  await page.getByLabel('New vault password', { exact: true }).fill(next)
+  await page.getByLabel('Confirm new password', { exact: true }).fill(next)
+  await tap(page, restore)
+  await tap(page, 'Replace vault')
+  await home(page)
+  await expect(page.locator('[data-save-state]')).toHaveAttribute('data-save-state', 'saved')
+  await page.reload()
+  await enterPassword(page, next)
+  await home(page)
+})
+
+test('B07 @critical recover on first launch without creating a temporary vault', async ({
+  wallet: page,
+  browser,
+}) => {
+  await settings(page, 'Data')
+  await tap(page, 'Create backup')
+  const backup = await download(page)
+  const fresh = await browser.newPage({ viewport: { width: 320, height: 640 } })
+  try {
+    await fresh.goto('/')
+    await tap(fresh, 'Restore a backup')
+    await selectBackup(fresh, backup)
+    await fresh.locator('#backup-password').fill(password)
+    await tap(fresh, verify)
+    await expect(fresh.getByText('Backup verified')).toBeVisible()
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    )
+    await tap(fresh, restore)
+    await home(fresh)
+    await reopen(fresh)
+    await tap(fresh, 'Open Career')
+  } finally {
+    await fresh.close()
+  }
 })

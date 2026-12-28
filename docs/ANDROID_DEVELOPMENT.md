@@ -40,7 +40,7 @@ The Android APK uses [Android biometric authentication](https://developer.androi
 ## Test encrypted backups
 
 1. In a disposable vault, open **Settings → Data → Create backup**. Choose **Save to device**. Cancel the Android file picker and confirm that you can retry with the same backup.
-2. Save the file and use **Restore from backup** to verify that the app can read it. Cancel before replacing any vault you need to keep.
+2. Open **Restore from backup**, select the saved file and choose **Verify backup**. Check the totals and select **Done** to keep the current vault unchanged. On a fresh installation, start with **Restore a backup**.
 3. Create another backup with an attachment larger than 256 KB. Choose **Share with another app**. Check the Android chooser and cancel once. Opening the chooser alone does not update the backup reminder.
 4. Send the test file to a destination you control. Verify that the received file restores in a disposable vault and that the attachment opens. Keep the recovery key separate.
 
