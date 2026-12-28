@@ -18,6 +18,7 @@ The full web run builds production assets for offline checks, runs Vitest with V
 | Unit and React tests | `pnpm test` |
 | Focused regression | `pnpm exec vitest run security passkeys vaultResume backupIntegrity encryptedBackup deviceUnlock` |
 | Unit and component coverage | `pnpm coverage:unit` |
+| Run Vitest and refresh README badges | `pnpm test:coverage` |
 | Refresh browser hits after a production build | `pnpm coverage:browser` |
 | Combine the latest web measurements | `pnpm coverage:report` |
 | Include the native report | `node scripts/coverage.mjs --android` |
@@ -42,6 +43,8 @@ The baseline uses the original 92 tests and the original Chromium journeys befor
 The initial JaCoCo run on commit `332e1b9` reported 80 covered and 193 missed class lines across the app's Java classes. The threshold uses unique lines by source file, avoiding double counting nested classes. The web security and backup rows overlap with logic and React. Each line counts only once in the overall result.
 
 ## Reading the results
+
+The README shows the latest committed Vitest snapshot and the live status of CI on main. Run `pnpm test:coverage` and commit README changes alongside tests. This command reads the V8 JSON summary and the count of passing tests from the same successful run. GitHub reports stale badges as a warning and publishes unit metrics separately from the combined line gates. The detailed test JSON stays local to the runner.
 
 - `coverage/unit/html/index.html` and `coverage/unit/lcov.info` report Vitest alone, including functions and branches. A unit percentage and a combined percentage measure different test sets.
 - `coverage/lcov.info` contains the union of V8 line hits and Istanbul hits on the same executable source lines from Chromium. The collector carries line numbers across reloads. It does not collect DOM snapshots, credentials, field contents or screenshots.
