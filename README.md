@@ -1,5 +1,13 @@
 # Pocket Vault
 
+[![CI](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml)
+<!-- coverage-badges:start -->
+![Unit line coverage](https://img.shields.io/badge/unit_lines-48.32%25-orange)
+![Vitest tests](https://img.shields.io/badge/Vitest-180_passed-brightgreen)
+<!-- coverage-badges:end -->
+
+[Coverage reports and thresholds](docs/COVERAGE.md) · Refresh the unit badges with `pnpm test:coverage`.
+
 **Your information. Your device. Your control.**
 
 A privacy-first vault for storing and reusing personal and professional information.

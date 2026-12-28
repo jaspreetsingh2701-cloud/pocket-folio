@@ -11,7 +11,7 @@ export default defineConfig({
       include: ['src/**/*.{js,ts,tsx}'],
       exclude: ['**/*.test.*', '**/*.d.ts'],
       reportsDirectory: 'coverage/unit',
-      reporter: ['text-summary', 'json', ['html', { subdir: 'html' }], 'lcovonly'],
+      reporter: ['text-summary', 'json', 'json-summary', ['html', { subdir: 'html' }], 'lcovonly'],
     },
   },
 })

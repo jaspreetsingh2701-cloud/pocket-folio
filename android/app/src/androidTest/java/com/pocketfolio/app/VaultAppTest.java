@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.CalendarContract;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.ProviderInfo;
 import android.os.SystemClock;
 import androidx.core.content.FileProvider;
@@ -26,6 +27,13 @@ public class VaultAppTest {
         assertEquals("com.pocketfolio.app", context.getPackageName());
         assertEquals("Pocket Vault", context.getString(R.string.app_name));
         assertNotNull(context.getPackageManager().getLaunchIntentForPackage(context.getPackageName()));
+    }
+
+    @Test
+    public void installedVaultOptsOutOfAutomaticBackupAndCleartextTraffic() {
+        int flags = context.getApplicationInfo().flags;
+        assertEquals(0, flags & ApplicationInfo.FLAG_ALLOW_BACKUP);
+        assertEquals(0, flags & ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC);
     }
 
     @Test

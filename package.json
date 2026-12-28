@@ -16,13 +16,14 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "coverage:unit": "vitest run --coverage",
+    "coverage:unit": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/unit/tests.json",
     "coverage:browser": "vite build --config vite.coverage.config.ts && playwright test --config playwright.coverage.config.ts",
     "coverage:report": "node scripts/coverage.mjs",
     "coverage": "pnpm build && pnpm coverage:unit && pnpm coverage:browser && pnpm coverage:report",
     "android:sync": "pnpm build && cap sync android",
     "android:open": "cap open android",
-    "android:run": "cap run android"
+    "android:run": "cap run android",
+    "test:coverage": "pnpm coverage:unit && node scripts/coverage-badges.mjs --write"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

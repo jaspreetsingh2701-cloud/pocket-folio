@@ -16,7 +16,7 @@ import { ConfirmationContext, useConfirmationHost } from './useConfirmation'
 import { ConfirmationSheet } from './ConfirmationSheet'
 import { SaveWarning } from './SaveWarning'
 import { storageIssue } from './storagePolicy'
-import { resetVault, subscribeToReset } from './resetVault'
+import { loadRestoredData, resetVault, subscribeToReset } from './resetVault'
 import { decryptJson, encryptJson, type EncryptedRecord } from '../../security/crypto'
 import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
@@ -361,7 +361,7 @@ export function MobileExperience() {
         return true
       } catch (error) {
         session.lock()
-        console.error('Pocket Vault could not unlock encrypted local data.', error)
+        console.error('Pocket Vault could not unlock encrypted local data.')
         setVaultError(
           storageIssue(error) ??
             'The vault could not be opened. Your existing data has not been removed.',
@@ -386,7 +386,7 @@ export function MobileExperience() {
       })
       .catch((error: unknown) => {
         if (!current) return
-        console.error('Pocket Vault could not persist encrypted data.', error)
+        console.error('Pocket Vault could not persist encrypted data.')
         setSaveError(storageIssue(error) ?? 'Unable to save securely')
         setNotice('')
       })
@@ -1010,8 +1010,8 @@ export function MobileExperience() {
       setProfilePage(null)
       setScreen('Home')
       setNotice('')
-    } catch (error) {
-      console.error('Pocket Vault could not save before locking the vault.', error)
+    } catch {
+      console.error('Pocket Vault could not save before locking the vault.')
       setVaultError(
         'The vault could not be locked because the latest changes could not be saved. It remains open.',
       )
@@ -1101,7 +1101,9 @@ export function MobileExperience() {
   }, [vaultSession, storageReady, lockVault, autoLockMinutes])
 
   const restoreBackupIntoApp = async (descriptor: VaultDescriptor, session: VaultSession) => {
-    const data = await loadEncryptedAppData(session)
+    const data = await loadRestoredData(vaultSession, session, () => lockInProgressRef.current)
+    if (!data) return
+    unsavedDraft.current = null
     loadProfiles(data)
     resetProfileScreen()
     setVault(descriptor)

@@ -38,7 +38,7 @@ export async function disableDeviceUnlock(id: string) {
 
 // Restore has already committed. Drop the local envelope even if Android can't delete its key.
 export async function revokeRestoredDeviceAccess(id: string) {
-  if (!hasDeviceUnlock(id)) return true
+  // A temporarily unavailable passkey provider can still have a stored registration.
   try {
     await disableDeviceUnlock(id)
     return true

@@ -61,7 +61,7 @@ test('B01 I01 @critical restore two profiles with list, private field, related c
     const other = await destination.newPage()
     await createVault(other, 'Destination')
     await settings(other, 'Data')
-    // Leave a second tab on the old vault to check stale writes after replacement.
+    // A committed replacement must retire the old session in every open tab.
     const stale = await destination.newPage()
     await stale.goto('/')
     await stale.locator('#vault-password').fill(password)
@@ -74,8 +74,12 @@ test('B01 I01 @critical restore two profiles with list, private field, related c
     await tap(other, restore)
     await tap(other, 'Replace vault')
     await home(other)
-    await fillField(stale, 'Company', 'Stale edit')
-    await expect(stale.getByRole('alert')).toContainText('Changes are unsaved')
+    await expect(button(stale, 'Unlock vault')).toBeVisible()
+    await expect(stale.getByText('Company', { exact: true })).toHaveCount(0)
+    const sessionCount = () =>
+      Object.keys(sessionStorage).filter((name) => name.startsWith('pocket-folio-session:')).length
+    expect(await stale.evaluate(sessionCount)).toBe(0)
+    expect(await other.evaluate(sessionCount)).toBe(1)
     await stale.close()
     await reopen(other)
     await tap(other, 'Search')
@@ -139,6 +143,31 @@ test('B02 B03 @critical unsupported, wrong password, cancel and damaged backup l
   await tap(page, 'Open Career')
   await expect(button(page, 'Company Saved after export')).toBeVisible()
 })
+test('B05 @critical same-vault restore locks the second tab and preserves the importing tab', async ({
+  wallet: page,
+  context,
+}) => {
+  await settings(page, 'Data')
+  await tap(page, 'Create backup')
+  const archive = await download(page)
+  await reopen(page)
+  const second = await context.newPage()
+  await second.goto('/')
+  await second.locator('#vault-password').fill(password)
+  await tap(second, 'Unlock vault')
+  await home(second)
+  await settings(page, 'Data')
+  await selectBackup(page, archive)
+  await page.locator('#backup-password').fill(password)
+  await tap(page, restore)
+  await tap(page, 'Replace vault')
+  await home(page)
+  await expect(button(second, 'Unlock vault')).toBeVisible()
+  await second.reload()
+  await expect(button(second, 'Unlock vault')).toBeVisible()
+  await reopen(page)
+})
+
 test('B04 share cancellation, denial and same encrypted download fallback', async ({
   wallet: page,
 }) => {

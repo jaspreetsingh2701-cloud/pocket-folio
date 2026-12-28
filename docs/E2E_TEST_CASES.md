@@ -19,7 +19,7 @@ pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 95 Chromium, 6 visual, 22 Firefox and 22 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 96 Chromium, 6 visual, 22 Firefox and 22 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -53,6 +53,7 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | B01 I01 @critical restore two profiles with list, private field, related card and file in a fresh browser context | chromium |
 | B02 B03 @critical unsupported, wrong password, cancel and damaged backup leave the active vault intact | chromium |
 | B04 share cancellation, denial and same encrypted download fallback | chromium |
+| B05 @critical same-vault restore locks the second tab and preserves the importing tab | chromium |
 
 ## [cards.spec.ts](../e2e/cards.spec.ts)
 

@@ -5,10 +5,11 @@ import userEvent from '@testing-library/user-event'
 import type { VaultSession } from '../../security/vaultLifecycle'
 import { DeviceUnlockSettings } from './DeviceUnlockSettings'
 import { MobileBackup } from './MobileBackup'
-import { resetVault } from './resetVault'
+import { loadRestoredData, resetVault, subscribeToReset } from './resetVault'
 
 const api = vi.hoisted(() => ({
   loadVaultDescriptor: vi.fn(),
+  loadEncryptedAppData: vi.fn(),
   parseEncryptedBackup: vi.fn(),
   restoreEncryptedBackup: vi.fn(),
   exportEncryptedBackup: vi.fn(),
@@ -33,12 +34,14 @@ const imported = { lock: vi.fn() }
 const descriptor = { id: 'incoming' }
 beforeEach(() => {
   vi.resetAllMocks()
+  sessionStorage.clear()
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
   HTMLDialogElement.prototype.close = function () {
     this.open = false
   }
+  api.hasDeviceUnlock.mockReturnValue(false)
   api.deviceUnlockAvailability.mockResolvedValue('')
   api.loadVaultDescriptor.mockResolvedValue({ id: 'local' })
   api.parseEncryptedBackup.mockReturnValue({ vault: descriptor, formatVersion: 1, records: [{}] })
@@ -115,11 +118,13 @@ test('oversize and invalid archives never offer restore', async () => {
   expect(screen.queryByText('Unlock and restore backup')).toBeNull()
 })
 test('cancelling replacement locks the temporary session without revoking current access', async () => {
+  sessionStorage.setItem('pocket-folio-session:local', 'current')
   api.confirm.mockResolvedValue(false)
   await restore()
   expect(imported.lock).toHaveBeenCalledOnce()
   expect(api.restoreEncryptedBackup).not.toHaveBeenCalled()
   expect(api.revokeRestoredDeviceAccess).not.toHaveBeenCalled()
+  expect(sessionStorage.getItem('pocket-folio-session:local')).toBe('current')
 })
 test('invalid password never reaches destructive confirmation', async () => {
   api.unlockVault.mockRejectedValue(Error())
@@ -128,7 +133,11 @@ test('invalid password never reaches destructive confirmation', async () => {
   expect(screen.getByRole('alert').textContent).toContain('not replaced')
 })
 test('recovery trims the key and revokes both local and imported access only after replacement', async () => {
+  sessionStorage.setItem('pocket-folio-session:local', 'current')
+  sessionStorage.setItem('pocket-folio-activity:local', '123')
+  sessionStorage.setItem('other', 'preserved')
   await restore(true)
+  expect(Object.keys(sessionStorage)).toEqual(['other'])
   expect(api.unlockVaultWithRecoveryKey).toHaveBeenCalledWith(descriptor, 'key')
   expect(api.restoreEncryptedBackup).toHaveBeenCalledWith('archive', imported, 'local')
   expect(api.revokeRestoredDeviceAccess.mock.calls.map(([id]) => id)).toEqual(['local', 'incoming'])
@@ -153,6 +162,53 @@ test.each([false, true])(
     expect(api.revokeRestoredDeviceAccess).toHaveBeenCalledTimes(committed ? 2 : 0)
   },
 )
+test.each(['success', 'locked', 'failed'])('restored session handoff when %s', async (state) => {
+  const reload = vi.fn()
+  vi.stubGlobal('window', { location: { reload } })
+  const previous = { isUnlocked: true, lock: vi.fn() } as unknown as VaultSession
+  const incoming = { lock: vi.fn() } as unknown as VaultSession
+  const data = { wallets: [] }
+  api.loadEncryptedAppData.mockResolvedValue(data)
+  if (state === 'failed') api.loadEncryptedAppData.mockRejectedValue(Error('read failed'))
+  const result = loadRestoredData(previous, incoming, () => state === 'locked')
+  if (state === 'failed') await expect(result).rejects.toThrow('read failed')
+  else expect(await result).toBe(state === 'success' ? data : undefined)
+  expect(previous.lock).toHaveBeenCalledOnce()
+  expect(reload).toHaveBeenCalledTimes(state === 'success' ? 0 : 1)
+  expect(incoming.lock).toHaveBeenCalledTimes(state === 'success' ? 0 : 1)
+})
+
+test('a restore notification locks other tabs without erasing preferences', () => {
+  const reload = vi.fn()
+  const close = vi.fn()
+  const listener = { onmessage: vi.fn(), close }
+  vi.stubGlobal(
+    'BroadcastChannel',
+    class {
+      constructor() {
+        return listener
+      }
+    },
+  )
+  vi.stubGlobal('window', { BroadcastChannel, location: { reload }, localStorage, sessionStorage })
+  sessionStorage.setItem('pocket-folio-session:old', 'active')
+  localStorage.setItem('pocket-folio-theme', 'dark')
+  const unsubscribe = subscribeToReset()
+  try {
+    listener.onmessage({ data: 'unrelated' })
+    expect(reload).not.toHaveBeenCalled()
+    listener.onmessage({ data: 'restored' })
+    expect(reload).toHaveBeenCalledOnce()
+    expect(sessionStorage.getItem('pocket-folio-session:old')).toBeNull()
+    expect(localStorage.getItem('pocket-folio-theme')).toBe('dark')
+    listener.onmessage({ data: 'reset' })
+    expect(localStorage.getItem('pocket-folio-theme')).toBeNull()
+  } finally {
+    unsubscribe?.()
+  }
+  expect(close).toHaveBeenCalledOnce()
+})
+
 test('reset rechecks identity and credentials, waits for pending writes and removes only app preferences', async () => {
   const reload = vi.fn()
   const storage = { 'pocket-folio-theme': 'dark', other: 'keep', removeItem: vi.fn() }

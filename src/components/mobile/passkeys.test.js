@@ -62,6 +62,16 @@ async function open() {
   const material = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
   return restoreVaultSession(vault, material)
 }
+test('restore clears a saved passkey even if its provider is temporarily unavailable', async () => {
+  const current = await open()
+  await enableDeviceUnlock(current)
+  current.lock()
+  expect(stored.size).toBe(1)
+  window.PublicKeyCredential = undefined
+  expect(await revokeRestoredDeviceAccess(vaultId)).toBe(true)
+  expect(stored.size).toBe(0)
+})
+
 test('passkey enrollment requires verification and reopens the same sealed session', async () => {
   const current = await open()
   const serialized = await serializeVaultSession(current)

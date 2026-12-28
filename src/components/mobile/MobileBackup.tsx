@@ -1,4 +1,5 @@
 import { useConfirmation } from './useConfirmation'
+import { invalidateReplacedSessions } from './resetVault'
 import { revokeRestoredDeviceAccess } from './deviceUnlock'
 import { PasswordInput } from './PasswordInput'
 import { storageIssue } from './storagePolicy'
@@ -123,6 +124,7 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
         session.vaultId,
       )
       restoreCommitted = true
+      invalidateReplacedSessions()
       // Failed imports must leave the current vault's device unlock untouched.
       const accessReset = await Promise.allSettled(
         Array.from(new Set([session.vaultId, restoredVault.id]), revokeRestoredDeviceAccess),

@@ -42,6 +42,10 @@ Show the recovery key once in a human-storable format with typo detection. Requi
 Recovery unwraps the DEK locally. The user can set a new master password, creating a new password wrapper for the same DEK. Losing both password and recovery key means permanent loss of access.
 
 ## Encrypted backup
+
+Android disables system backup and explicitly excludes cloud backup and device transfer on Android 12 and newer. Keep a separate encrypted export before clearing app data, uninstalling or switching phones. The device-bound biometric key does not travel with the archive.
+
+After a restore commits, the importing tab clears old session entries and asks other active tabs via BroadcastChannel to reload locked. Preferences survive a restore. Cancellation or a failed validation leaves the existing session intact. Cross-tab notification requires browser support and an active listener. Keep only one tab open during a restore to avoid concurrent edits.
 The portable backup contains encrypted vault data, attachments, wrapped-key envelopes, and version/KDF metadata. It must not contain plaintext secrets or keys.
 
 Reject malformed, unsupported, tampered, or unauthenticated files before changing local data. Restore transactionally and require confirmation before replacing an existing vault. Treat backup files as sensitive.
