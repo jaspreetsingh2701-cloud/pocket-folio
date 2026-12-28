@@ -43,7 +43,7 @@ export async function prepareOfflineApp(refreshing: boolean) {
       if (previous) await previous.update()
       return
     }
-    const buildId = import.meta.env.VITE_APP_BUILD
+    const buildId = import.meta.env.VITE_APP_RELEASE.id
     navigator.serviceWorker.addEventListener('message', ({ data }) => {
       if (data?.type === 'scanner-status' && data.id === buildId)
         updateStatus(data.ready ? 'ready' : 'wallet-only')

@@ -123,6 +123,7 @@ test('P08 @portable installed iOS mode suppresses the second splash and install 
   await createVault(page)
   await expect(page.locator('html')).toHaveAttribute('data-platform-launch', 'true')
   await settings(page, 'App')
+  await expect(page.getByText('Installed PWA')).toBeVisible()
   await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
 })
 

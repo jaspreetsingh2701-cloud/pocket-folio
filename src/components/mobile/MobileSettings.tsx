@@ -13,7 +13,7 @@ import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycl
 import { MobileBackup } from './MobileBackup'
 import { PageHeader } from './WalletUI'
 import { DeviceUnlockSettings } from './DeviceUnlockSettings'
-import { version } from '../../../package.json'
+import { AppInformation } from './AppInformation'
 import {
   leathers,
   type Leather,
@@ -504,7 +504,7 @@ export function MobileSettings({
           <div className="tw:text-center tw:mb-5">
             <WalletLogo className="tw:mx-auto tw:block tw:w-20" />
             <h2>Pocket Vault</h2>
-            <p>Version {version} · On this device</p>
+            <AppInformation />
             <div className="wallet-panel tw:mb-4">
               <p role="status" className="tw:pt-3">
                 {offlineMessages[offlineStatus]}

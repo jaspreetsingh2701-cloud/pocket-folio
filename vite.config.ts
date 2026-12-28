@@ -2,11 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { publicSupport, supportFiles } from './scripts/publicSupport'
+import { releaseInfo } from './scripts/release'
 
-const buildId = Date.now().toString(36)
+const release = releaseInfo()
 
 export default defineConfig({
-  define: { 'import.meta.env.VITE_APP_BUILD': JSON.stringify(buildId) },
+  define: { 'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release) },
   plugins: [
     react(),
     tailwindcss(),
@@ -16,6 +17,8 @@ export default defineConfig({
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
+        // Only the network should answer update checks, even when the app shell is cached.
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(release) })
         // Keep a network-only way into an installation with a stale cached home page.
         const index = bundle['index.html']
         if (index?.type === 'asset') {
@@ -31,7 +34,7 @@ export default defineConfig({
         )
         const manifest = {
           scanner,
-          id: buildId,
+          id: release.id,
           files: [
             'index.html',
             ...supportFiles,

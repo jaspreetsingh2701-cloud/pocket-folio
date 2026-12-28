@@ -88,7 +88,10 @@ public class VaultAppTest {
                     try { await invoke(plugin, method, args); return false; }
                     catch (error) { return error.code !== 'UNIMPLEMENTED'; }
                   };
-                  window.bridgeChecks = !!status &&
+                  const info = await invoke('AppInfo', 'getInfo', {});
+                  const bundled = await (await fetch('/version.json')).json();
+                  window.bridgeChecks = !!status && info.debug && info.updatedAt > 0 &&
+                    info.version === bundled.version && info.build === bundled.build &&
                     await rejected('DeviceCalendar', 'open', {startsAt:1800000000000, endsAt:1799999999999}) &&
                     await rejected('DeviceBackup', 'append', {offset:1, data:'YQ=='}) &&
                     await rejected('DeviceBackup', 'deliver', {size:1, destination:'save'});

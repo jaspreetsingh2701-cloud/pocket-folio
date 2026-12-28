@@ -26,6 +26,7 @@ async function android(page: Page, handle: (call: Call) => Reply) {
       VaultBiometrics: ['status', 'enroll', 'unlock', 'remove'],
       DeviceCalendar: ['open'],
       DeviceBackup: ['append', 'deliver'],
+      AppInfo: ['getInfo'],
     }
     Object.assign(window, {
       androidBridge: {},
@@ -53,8 +54,16 @@ async function android(page: Page, handle: (call: Call) => Reply) {
 test('N01 Android cold WebView restart ignores tab credentials and uses the bundled shell', async ({
   page,
 }) => {
-  await android(page, () => ({}))
+  await android(page, ({ plugin }) =>
+    plugin === 'AppInfo'
+      ? { version: '1.2.3', build: 42, debug: true, updatedAt: 1800000000000, playStore: false }
+      : {},
+  )
   await settings(page, 'App')
+  const info = page.getByRole('region', { name: 'App information' })
+  await expect(info.locator('dd')).toHaveText(['1.2.3', '42', 'Android', 'Debug', 'Jan 15, 2027'])
+  await expect(info.getByText(/Install over this copy/)).toBeVisible()
+  await expect(button(page, 'Check for updates')).toHaveCount(0)
   await expect(page.getByText('App files are installed on this device.')).toBeVisible()
   await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
   expect(
@@ -219,4 +228,30 @@ test('N06 Android Back prioritizes a sheet, then its screen, and only delegates 
   await settings(page, 'Security')
   expect(await nativeBack()).toBe(true)
   await expect(button(page, 'Security')).toBeVisible()
+})
+
+test('N07 Play installs link to the store and a missing Android bridge falls back to bundled details', async ({
+  page,
+}) => {
+  let unavailable = false
+  await android(page, ({ plugin }) => {
+    if (plugin !== 'AppInfo') return {}
+    if (unavailable) return { code: 'UNIMPLEMENTED' }
+    return { version: '1.2.3', build: 42, debug: false, updatedAt: 1800000000000, playStore: true }
+  })
+  await settings(page, 'App')
+  const info = page.getByRole('region', { name: 'App information' })
+  await expect(info.getByText('Release')).toBeVisible()
+  await expect(info.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://play.google.com/store/apps/details?id=com.pocketfolio.app',
+  )
+  unavailable = true
+  await page.reload()
+  await enterPassword(page)
+  await home(page)
+  await settings(page, 'App')
+  await expect(info.getByText('Unknown')).toBeVisible()
+  await expect(info.getByText('Built on')).toBeVisible()
+  await expect(info.getByRole('link')).toHaveCount(0)
 })
