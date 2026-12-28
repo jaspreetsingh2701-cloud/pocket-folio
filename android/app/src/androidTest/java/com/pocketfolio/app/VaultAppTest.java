@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -71,6 +72,20 @@ public class VaultAppTest {
             waitFor(app, "document.documentElement.dataset.platformLaunch === 'true'");
             evaluate(app, "Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Privacy').click()");
             waitFor(app, "!!document.querySelector('dialog[open][aria-label=\"Privacy Policy\"]')");
+            if ("tablet".equals(InstrumentationRegistry.getArguments().getString("layout"))) {
+                waitFor(app, "window.innerWidth >= 760");
+            }
+            evaluate(app, """
+                (async () => {
+                  const html = await (await fetch('/privacy.html')).text();
+                  const page = new DOMParser().parseFromString(html, 'text/html');
+                  const revision = document.querySelector('dialog[open] .support-article small');
+                  window.policyMatches = !!revision?.textContent &&
+                    revision.textContent === page.querySelector('main small')?.textContent &&
+                    document.documentElement.scrollWidth <= window.innerWidth + 1;
+                })()
+                """);
+            waitFor(app, "window.policyMatches === true");
             app.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
             waitFor(app, "!document.querySelector('dialog[open]') && !!document.querySelector('#vault-password')");
         }
@@ -91,6 +106,7 @@ public class VaultAppTest {
                   const info = await invoke('AppInfo', 'getInfo', {});
                   const bundled = await (await fetch('/version.json')).json();
                   window.bridgeChecks = !!status && info.debug && info.updatedAt > 0 &&
+                    ['internal', 'production'].includes(bundled.channel) &&
                     info.version === bundled.version && info.build === bundled.build &&
                     await rejected('DeviceCalendar', 'open', {startsAt:1800000000000, endsAt:1799999999999}) &&
                     await rejected('DeviceBackup', 'append', {offset:1, data:'YQ=='}) &&
