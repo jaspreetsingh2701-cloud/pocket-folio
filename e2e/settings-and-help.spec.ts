@@ -125,6 +125,7 @@ test('H04 app version, support copy and offline update checks', async ({
   const release = await (await page.request.get('/version.json')).json()
   const { version } = manifest
   expect(release.version).toBe(version)
+  expect(release.channel).toBe('internal')
   expect(release.build).toBeGreaterThan(0)
   await page.setViewportSize({ width: 320, height: 640 })
   await settings(page, 'App')
@@ -133,7 +134,7 @@ test('H04 app version, support copy and offline update checks', async ({
     version,
     String(release.build),
     'Web browser',
-    'Release',
+    'Internal',
     /.+/,
   ])
   await noOverflow(page)
@@ -153,7 +154,7 @@ test('H04 app version, support copy and offline update checks', async ({
       'Version: ' + version,
       'Build: ' + release.build,
       'Platform: Web browser',
-      'Environment: Release',
+      'Environment: Internal',
       'Built on: ' + (await info.locator('dd').last().textContent()),
     ].join('\n'),
   ])

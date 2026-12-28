@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml)
 <!-- coverage-badges:start -->
-![Unit line coverage](https://img.shields.io/badge/unit_lines-48.47%25-orange)
-![Vitest tests](https://img.shields.io/badge/Vitest-196_passed-brightgreen)
+![Unit line coverage](https://img.shields.io/badge/unit_lines-48.51%25-orange)
+![Vitest tests](https://img.shields.io/badge/Vitest-216_passed-brightgreen)
 <!-- coverage-badges:end -->
 
 [Coverage reports and thresholds](docs/COVERAGE.md) · Refresh the unit badges with `pnpm test:coverage`.
@@ -45,6 +45,8 @@ Set `version` in `package.json` once per release (major.minor.patch). Run `pnpm 
 Publish from full-history `main` builds. The default Android version code is the commit count, which can repeat across branches. For shallow checkouts or a second publication from the same commit, set `$env:POCKET_VAULT_BUILD = '501'` in PowerShell (example only). Always use a higher code than the last published build, including after an override.
 
 In **Settings → App**, web and PWA users can check the server without reloading. Android shows the installed package details, a Google Play link for Play installs or in-place upgrade guidance for direct APKs. Copy app information includes only the displayed release details.
+
+Run `pnpm release:check` before a public release. Builds default to internal testing. See [production configuration](docs/HELP_AND_LEGAL.md#configure-a-release) and [Android signing](docs/ANDROID_RELEASE.md) for channel selection and approval steps.
 
 ## Run and test
 

@@ -1,11 +1,23 @@
-// The app and the public HTML pages use the same publisher details.
-export const publisher = 'The Pocket Vault team'
-export const supportEmail = 'support@pocketvault.example'
-export const emailPending = supportEmail.endsWith('.example')
-export const revision = '21 December 2026'
-const reviewPending = true
-export const revisionLabel =
-  (reviewPending || emailPending ? 'Draft · ' : '') + 'Updated ' + revision
+import { approved, product, publicUrl, validMailbox } from '../../config/publication'
+
+export const { publisher, supportEmail } = product
+export const emailPending = !validMailbox(supportEmail)
+export const publicLinks = {
+  help: publicUrl(product.website),
+  privacy: publicUrl(product.privacyUrl),
+  terms: publicUrl(product.termsUrl),
+}
+
+export function revisionLabel(page: 'privacy' | 'terms') {
+  const approval = page === 'privacy' ? product.privacyApprovedRevision : product.termsApprovedRevision
+  const reviewed = approved(product.revision, approval)
+  const date = new Date(product.revision)
+  const revision = Number.isFinite(date.getTime())
+    ? date.toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+    : 'Revision pending'
+  return (reviewed && !emailPending ? '' : 'Draft · ') + 'Updated ' + revision
+}
+
 export const contactNote = emailPending
   ? 'Support email is not active yet. Choose a topic to open a draft without a recipient.'
   : 'Choose a topic to open your email app. You can review the message before sending it.'
@@ -20,7 +32,7 @@ export const topics = [
 
 export function emailLink(topic: string) {
   const recipient = emailPending ? '' : supportEmail
-  return `mailto:${recipient}?subject=${encodeURIComponent('Pocket Vault — ' + topic)}`
+  return `mailto:${recipient}?subject=${encodeURIComponent(product.appName + ' — ' + topic)}`
 }
 
 interface Article {

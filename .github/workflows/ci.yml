@@ -50,7 +50,10 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
-      - name: Production build
+      - name: Report release readiness without blocking internal builds
+        run: pnpm release:check internal
+
+      - name: Internal build
         run: pnpm run build
 
       - name: Verify release metadata and offline cache identity
@@ -106,6 +109,11 @@ jobs:
           adb shell am instrument -w -e coverage true -e coverageFile /data/data/com.pocketfolio.app/files/coverage.ec com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
           grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/instrumentation.txt"
           adb exec-out run-as com.pocketfolio.app cat files/coverage.ec > app/build/device.ec
+          # Repeat the release metadata, native bridge and policy checks at tablet width.
+          adb shell wm size 1920x1200
+          adb shell wm density 220
+          adb shell am instrument -w -e layout tablet -e class com.pocketfolio.app.VaultAppTest com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/tablet.txt"
+          grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/tablet.txt"
           bash gradlew -PvaultCoverage :app:vaultCoverageReport
       - uses: actions/upload-artifact@v4
         with:

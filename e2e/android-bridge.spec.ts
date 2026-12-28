@@ -241,7 +241,7 @@ test('N07 Play installs link to the store and a missing Android bridge falls bac
   })
   await settings(page, 'App')
   const info = page.getByRole('region', { name: 'App information' })
-  await expect(info.getByText('Release')).toBeVisible()
+  await expect(info.getByText('Internal')).toBeVisible()
   await expect(info.getByRole('link')).toHaveAttribute(
     'href',
     'https://play.google.com/store/apps/details?id=com.pocketfolio.app',

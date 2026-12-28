@@ -1,9 +1,11 @@
 import type { Plugin } from 'vite'
+import { product } from '../config/publication'
 import {
   articleIds,
   articles,
   contactNote,
   emailLink,
+  publicLinks,
   revisionLabel,
   supportEmail,
   topics,
@@ -24,7 +26,9 @@ export function publicPage(id: ArticleId) {
   const article = articles[id]
   const title = escapeHtml(article.title)
   const updated =
-    id === 'privacy' || id === 'terms' ? `<small>${escapeHtml(revisionLabel)}</small>` : ''
+    id === 'privacy' || id === 'terms' ? `<small>${escapeHtml(revisionLabel(id))}</small>` : ''
+  const canonical = id === 'privacy' || id === 'terms' ? publicLinks[id] : undefined
+  const name = escapeHtml(product.appName)
   const links = articleIds
     .map((page) => {
       const current = page === id ? ' aria-current="page"' : ''
@@ -53,7 +57,8 @@ export function publicPage(id: ArticleId) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>${title} · Pocket Vault</title>
+<title>${title} · ${name}</title>
+${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ''}
 <style>
   :root {color-scheme:light dark;--paper:#fcf3e9;--ink:#332319;--accent:#804329;--line:#ddc4ad}
   @media(prefers-color-scheme:dark){:root{--paper:#191b1b;--ink:#faf9f6;--accent:#efbd83;--line:#494544}}
@@ -75,7 +80,7 @@ export function publicPage(id: ArticleId) {
 </style>
 </head>
 <body>
-<header>Pocket Vault</header>
+<header>${publicLinks.help ? `<a href="${escapeHtml(publicLinks.help)}">${name}</a>` : name}</header>
 <nav aria-label="Help and legal information">${links}</nav>
 <main><h1>${title}</h1>${updated}<p class="lead">${escapeHtml(article.summary)}</p>
 ${contact}

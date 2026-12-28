@@ -32,6 +32,8 @@ Record the certificate SHA-256 fingerprint independently. For this PKCS12 exampl
 
 ## GitHub release workflow
 
+Select **internal** for test builds or **production** for reviewed releases. The [readiness check](HELP_AND_LEGAL.md#configure-a-release) runs before building and before the signing step. Configure separate environments and keys for each channel. Internal signing uses `android-internal` and production uses `android-release`. The following instructions use production as the example. Substitute the internal environment and its own credentials for testing. Never share the production key with the internal environment.
+
 1. Configure the [GitHub environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `android-release` to allow only `main`. Require reviewer approval where available. If environment protections are unavailable, sign locally.
 2. Set the environment variable `ANDROID_CERT_SHA256` to the expected certificate fingerprint. Add environment secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD`. Use the environment scope only. To transfer the keystore using an authenticated GitHub CLI without printing it, run `[Convert]::ToBase64String([IO.File]::ReadAllBytes($key)) | gh secret set ANDROID_KEYSTORE_BASE64 --env android-release`.
 3. After the main CI checks pass, open **Actions → Android release → Run workflow** on `main`. Leave the build input blank for automatic numbering. Review the commit and version before approving. The build job signs a test copy with a disposable key. A separate runner signs the original unsigned files with the configured key. PRs only run the disposable test.
@@ -42,6 +44,8 @@ Record the certificate SHA-256 fingerprint independently. For this PKCS12 exampl
 After the unsigned build, load credentials only in a trusted signing session. Use the same fingerprint and alias as above. Run the signer directly so package installation and Gradle never receive the passwords.
 
 ```powershell
+# Match the channel used for the unsigned build above. Signing defaults to production.
+$env:POCKET_VAULT_CHANNEL = 'internal'
 $env:ANDROID_KEYSTORE_PATH = $key
 $env:ANDROID_KEY_ALIAS = 'upload'
 $env:ANDROID_CERT_SHA256 = Read-Host 'Expected certificate SHA-256'

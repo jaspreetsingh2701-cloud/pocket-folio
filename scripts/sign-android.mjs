@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { env, platform } from 'node:process'
+import { assertSigningChannel } from './readiness.ts'
 
 // Keep tool output, aliases and key paths out of errors. Passwords travel via the
 // child environment only, never as command-line arguments.
@@ -118,11 +119,12 @@ function signApk(input, output, key, version, build) {
 }
 
 function signRelease() {
-  const key = signingKey()
   const outputs = resolve('android/app/build/outputs')
   const input = join(outputs, 'unsigned')
   const metadata = readFileSync(join(input, 'version.json'))
-  const { version, build } = JSON.parse(metadata)
+  const { version, build, channel } = JSON.parse(metadata)
+  assertSigningChannel(channel)
+  const key = signingKey()
   if (!/^\d+\.\d+\.\d+$/.test(version) || !Number.isSafeInteger(build) || build < 1) {
     throw new Error('Invalid release version or build')
   }
