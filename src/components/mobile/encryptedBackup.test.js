@@ -35,7 +35,7 @@ test('backup parser accepts the new binary-attachment backup version', () => {
 test('backup parser rejects malformed JSON and unsupported formats', () => {
   assert.throws(() => parseEncryptedBackup('{'), /valid JSON/)
   assert.throws(
-    () => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 3 })),
+    () => parseEncryptedBackup(JSON.stringify({ ...validArchive, formatVersion: 4 })),
     /Unsupported backup/,
   )
 })

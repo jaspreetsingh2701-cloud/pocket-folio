@@ -34,7 +34,7 @@ Use established cryptographic libraries; never implement custom primitives or re
 - `exportEncryptedBackup()` creates a versioned JSON archive containing the vault descriptor and encrypted record envelopes; it validates the unlocked vault and record authentication before export. The archive contains ciphertext and wrapped-key metadata, not plaintext records or key material.
 - `parseEncryptedBackup()` rejects malformed, unsupported, oversized, or structurally invalid archives. `restoreEncryptedBackup()` requires a session unlocked from the archive's own vault descriptor, authenticates every record before opening a write transaction, then replaces the active descriptor and encrypted records in one IndexedDB transaction.
 - Manual and inactivity lock clear the active session and return to the password gate. Fresh installs default to five minutes. A user can select Never. If storage prevents saving at lock, the app keeps an encrypted draft in memory to retry after unlocking the same vault. Closing or reloading loses the unsaved draft.
-- The mobile profile now exposes encrypted backup download and file-based restore. Restore parses the selected archive, unlocks its own vault descriptor with the backup's master password, requires explicit confirmation before replacing the active vault, authenticates all records, and commits the descriptor plus records in one IndexedDB transaction. Backup tests exercise attachments, multiple profiles and password or recovery-key unlock. Verify cross-device restoration on disposable data before release. Do not store real sensitive information or describe this build as a secure vault.
+- Verify the selected archive with its own password or recovery key before offering replacement. An existing vault requires confirmation. The descriptor and records commit in one IndexedDB transaction. Verify cross-device restoration on disposable data before release. Do not store real sensitive information or describe this build as a secure vault.
 
 ## Recovery
 Show the recovery key once in a human-storable format with typo detection. Require confirmation that it was saved offline.
@@ -47,6 +47,12 @@ Android disables system backup and explicitly excludes cloud backup and device t
 
 After a restore commits, the importing tab clears old session entries and asks other active tabs via BroadcastChannel to reload locked. Preferences survive a restore. Cancellation or a failed validation leaves the existing session intact. Cross-tab notification requires browser support and an active listener. Keep only one tab open during a restore to avoid concurrent edits.
 The portable backup contains encrypted vault data, attachments, wrapped-key envelopes, and version/KDF metadata. It must not contain plaintext secrets or keys.
+
+Version 3 adds a separately authenticated inventory of the export time, descriptor, version and ordered record IDs, nonces and binary flags. Individual encrypted records still authenticate their contents. Verification checks the whole archive before offering restore and shows counts without exposing field values. It does not establish freshness. An older valid file can still be selected.
+
+Versions 1 and 2 lack this inventory. The app warns that missing records may be undetectable, including if an inventory was stripped and the version changed. Check totals against the source. Update the destination app before importing a version 3 file.
+
+Recovery with the backup recovery key requires a new password for the restored vault. The original file keeps its original credentials. Save a new backup after recovery.
 
 Reject malformed, unsupported, tampered, or unauthenticated files before changing local data. Restore transactionally and require confirmation before replacing an existing vault. Treat backup files as sensitive.
 

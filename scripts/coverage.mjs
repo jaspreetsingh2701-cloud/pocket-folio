@@ -100,7 +100,7 @@ const groups = {
       basename(file),
     ),
   backup: (file) =>
-    /^(BackupActions|MobileBackup|backupDelivery|backupReminder|mobileDatabase)\./.test(
+    /^(BackupActions|BackupRecovery|MobileBackup|backupDelivery|backupReminder|mobileDatabase)\./.test(
       basename(file),
     ),
   logic: (file) => /\.(ts|js)$/.test(file) && file.startsWith('src/'),

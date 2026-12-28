@@ -561,16 +561,21 @@ body:has(.mobile-experience) {
   align-items: center;
   min-width: 62px;
 }
-.mobile-backup-restore button,
+.mobile-backup-restore button:not(.primary-action, .vault-password-toggle),
 .mobile-backup-methods {
   padding: 10px;
   font-weight: 600;
   color: var(--accent);
 }
+.mobile-backup-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+}
 .mobile-backup-methods [aria-pressed='true'] {
   border-bottom: 2px solid;
 }
-.mobile-backup input {
+.mobile-backup input:not([type='file']) {
   margin-block: 8px;
 }
 .settings-screen .mobile-backup {

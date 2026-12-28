@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { VaultSession } from '../../security/vaultLifecycle'
 import { DeviceUnlockSettings } from './DeviceUnlockSettings'
@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   loadVaultDescriptor: vi.fn(),
   loadEncryptedAppData: vi.fn(),
   parseEncryptedBackup: vi.fn(),
+  verifyEncryptedBackup: vi.fn(),
   restoreEncryptedBackup: vi.fn(),
   exportEncryptedBackup: vi.fn(),
   eraseVault: vi.fn(),
@@ -47,6 +48,10 @@ beforeEach(() => {
   api.parseEncryptedBackup.mockReturnValue({ vault: descriptor, formatVersion: 1, records: [{}] })
   api.unlockVault.mockResolvedValue(imported)
   api.unlockVaultWithRecoveryKey.mockResolvedValue(imported)
+  api.verifyEncryptedBackup.mockResolvedValue({
+    summary: { profiles: 1, cards: 2, forms: 0, files: 1, hasInventory: true },
+    restore: api.restoreEncryptedBackup,
+  })
   api.restoreEncryptedBackup.mockResolvedValue(descriptor)
   api.revokeRestoredDeviceAccess.mockResolvedValue(true)
   api.confirm.mockResolvedValue(true)
@@ -95,16 +100,70 @@ function showBackup() {
       },
     })
 }
-async function restore(recovery = false) {
+async function verify(recovery = false) {
   showBackup()()
   await screen.findByText('test.pfolio')
   if (recovery) fireEvent.click(screen.getByText('Recovery key'))
   fireEvent.change(screen.getByLabelText(recovery ? 'Backup recovery key' : 'Backup password'), {
     target: { value: recovery ? '  key  ' : 'password' },
   })
-  fireEvent.click(screen.getByText('Unlock and restore backup'))
+  fireEvent.click(screen.getByText('Verify backup'))
+  await waitFor(() => expect(screen.queryByText('Checking…')).toBeNull())
+}
+
+async function restore(recovery = false) {
+  await verify(recovery)
+  if (!screen.queryByText('Restore this backup')) return
+  if (recovery) {
+    for (const label of ['New vault password', 'Confirm new password'])
+      fireEvent.change(screen.getByLabelText(label), { target: { value: 'A new password' } })
+  }
+  fireEvent.click(screen.getByText('Restore this backup'))
   await waitFor(() => expect(screen.queryByText('Restoring…')).toBeNull())
 }
+
+test('verification alone leaves active sessions and device unlock intact', async () => {
+  await verify()
+  expect(screen.getByRole('status').textContent).toContain('Backup verified')
+  fireEvent.click(screen.getByText('Done'))
+  expect(imported.lock).toHaveBeenCalledOnce()
+  expect(api.confirm).not.toHaveBeenCalled()
+  expect(api.restoreEncryptedBackup).not.toHaveBeenCalled()
+  expect(api.revokeRestoredDeviceAccess).not.toHaveBeenCalled()
+})
+
+test('failed verification discards the key before offering replacement', async () => {
+  api.verifyEncryptedBackup.mockRejectedValueOnce(Error())
+  await verify()
+  expect(imported.lock).toHaveBeenCalledOnce()
+  expect(screen.queryByText('Restore this backup')).toBeNull()
+  expect(api.confirm).not.toHaveBeenCalled()
+})
+
+test('an older backup shows limited checks and closes when leaving Settings', async () => {
+  api.verifyEncryptedBackup.mockResolvedValueOnce({ summary: { hasInventory: false } })
+  await verify()
+  expect(screen.getByRole('status').textContent).toContain('Missing records')
+  cleanup()
+  expect(imported.lock).toHaveBeenCalledOnce()
+})
+test('an idle preview expires and releases the temporary session', async () => {
+  const timers = vi.spyOn(window, 'setTimeout')
+  try {
+    await verify()
+    const expire = timers.mock.calls.find(([, delay]) => delay === 120_000)?.[0]
+    if (typeof expire !== 'function') throw Error('No preview expiry timer')
+    act(() => {
+      expire()
+    })
+    expect(imported.lock).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Restore this backup')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('expired')
+  } finally {
+    timers.mockRestore()
+  }
+})
+
 test('oversize and invalid archives never offer restore', async () => {
   const select = showBackup()
   select(250 * 1024 * 1024 + 1)
@@ -115,7 +174,7 @@ test('oversize and invalid archives never offer restore', async () => {
   })
   select()
   expect((await screen.findByRole('alert')).textContent).toContain('not a supported')
-  expect(screen.queryByText('Unlock and restore backup')).toBeNull()
+  expect(screen.queryByText('Verify backup')).toBeNull()
 })
 test('cancelling replacement locks the temporary session without revoking current access', async () => {
   sessionStorage.setItem('pocket-folio-session:local', 'current')
@@ -139,8 +198,12 @@ test('recovery trims the key and revokes both local and imported access only aft
   await restore(true)
   expect(Object.keys(sessionStorage)).toEqual(['other'])
   expect(api.unlockVaultWithRecoveryKey).toHaveBeenCalledWith(descriptor, 'key')
-  expect(api.restoreEncryptedBackup).toHaveBeenCalledWith('archive', imported, 'local')
-  expect(api.revokeRestoredDeviceAccess.mock.calls.map(([id]) => id)).toEqual(['local', 'incoming'])
+  expect(api.restoreEncryptedBackup).toHaveBeenCalledWith('local', 'A new password')
+  expect(api.verifyEncryptedBackup).toHaveBeenCalledWith('archive', imported)
+  expect(api.revokeRestoredDeviceAccess.mock.calls.map(([id]) => id).sort()).toEqual([
+    'incoming',
+    'local',
+  ])
   expect(api.onRestored).toHaveBeenCalledWith(descriptor, imported)
   expect(screen.getByRole('status').textContent).toContain('successfully')
 })

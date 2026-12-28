@@ -37,11 +37,19 @@ export function clearLegacyAppData(storage?: Storage): Promise<void>
 export function exportEncryptedBackup(session: VaultSession): Promise<string>
 export function parseEncryptedBackup(serialized: string): {
   format: 'pocket-folio-encrypted-backup'
-  formatVersion: 1 | 2
+  formatVersion: 1 | 2 | 3
   createdAt: string
   vault: VaultDescriptor
   records: Array<Record<string, unknown>>
 }
+export interface VerifiedBackup {
+  summary: { profiles: number; cards: number; forms: number; files: number; hasInventory: boolean }
+  restore(currentVaultId?: string, newPassword?: string): Promise<VaultDescriptor>
+}
+export function verifyEncryptedBackup(
+  serialized: string,
+  session: VaultSession,
+): Promise<VerifiedBackup>
 export function restoreEncryptedBackup(
   serialized: string,
   session: VaultSession,

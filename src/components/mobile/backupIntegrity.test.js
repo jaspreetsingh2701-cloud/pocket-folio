@@ -1,18 +1,24 @@
 import { beforeAll, afterAll, test, expect, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { createVaultSetup, confirmVaultRecoveryKey } from '../../security/vaultLifecycle.js'
+import {
+  createVaultSetup,
+  confirmVaultRecoveryKey,
+  unlockVault,
+  unlockVaultWithRecoveryKey,
+} from '../../security/vaultLifecycle.js'
 import { encryptJson } from '../../security/crypto.js'
 import {
   exportEncryptedBackup,
   parseEncryptedBackup,
   restoreEncryptedBackup,
+  verifyEncryptedBackup,
   loadEncryptedAppData,
   saveEncryptedAppData,
   saveAppData,
   loadAppData,
 } from './mobileDatabase.js'
 
-let session, archive, vault
+let session, archive, vault, recoveryKey
 const sample = {
   id: 'sample',
   name: 'test.png',
@@ -31,6 +37,7 @@ beforeAll(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   const setup = await createVaultSetup('Example passphrase for tests')
   const unlocked = await confirmVaultRecoveryKey(setup, setup.recoveryKey)
+  recoveryKey = setup.recoveryKey
   session = unlocked.session
   vault = unlocked.vault
   await saveEncryptedAppData({ wallets: [card], forms: [], profileName: 'Source' }, session, vault)
@@ -96,6 +103,72 @@ test('a different session cannot restore a backup for this vault', async () => {
       getDataKey: () => session.getDataKey(),
     }),
   ).rejects.toThrow(/Unlock the vault/)
+})
+
+test('checking a backup is read-only and first setup cannot overwrite another tab', async () => {
+  const verified = await verifyEncryptedBackup(JSON.stringify(archive), session)
+  expect(verified.summary).toEqual({
+    profiles: 1,
+    cards: 1,
+    files: 1,
+    forms: 0,
+    hasInventory: true,
+  })
+  await expect(verified.restore()).rejects.toThrow(/changed/)
+  expect((await loadEncryptedAppData(session)).profileName).toBe('Keep me')
+})
+
+test.each([
+  ['missing inventory', { inventory: undefined }],
+  ['downgrade', { formatVersion: 2 }],
+  ['wrong inventory', { inventory: { recordId: 'other' } }],
+  ['altered date', { createdAt: '2000-01-01' }],
+])('rejects %s', async (_, change) => {
+  await expect(
+    verifyEncryptedBackup(JSON.stringify({ ...archive, ...change }), session),
+  ).rejects.toThrow()
+})
+
+test('rejects a valid encrypted record from another revision of the same vault', async () => {
+  const current = parseEncryptedBackup(await exportEncryptedBackup(session))
+  const name = current.records.find((r) => r.recordId === 'profile:name')
+  const records = archive.records.map((r) => (r.recordId === name.recordId ? name : r))
+  await expect(
+    verifyEncryptedBackup(JSON.stringify({ ...archive, records }), session),
+  ).rejects.toThrow(/inventory/)
+})
+
+test('rejects removal of a complete card and all its files', async () => {
+  const records = archive.records.filter((r) => !r.binary && !r.recordId.startsWith('wallet:'))
+  await expect(
+    verifyEncryptedBackup(JSON.stringify({ ...archive, records }), session),
+  ).rejects.toThrow(/inventory/)
+})
+
+test.each([1, 2])('version %i only verifies the records present', async (formatVersion) => {
+  const legacy = JSON.stringify({ ...archive, formatVersion, inventory: undefined })
+  expect((await verifyEncryptedBackup(legacy, session)).summary.hasInventory).toBe(false)
+})
+
+test('a discarded verification session cannot write', async () => {
+  const other = await unlockVaultWithRecoveryKey(vault, recoveryKey)
+  const checked = await verifyEncryptedBackup(JSON.stringify(archive), other)
+  other.lock()
+  await expect(checked.restore(vault.id)).rejects.toThrow(/unlocked/)
+})
+
+test('recovery sets a new password without changing the original backup', async () => {
+  const incoming = await unlockVaultWithRecoveryKey(vault, recoveryKey)
+  const verified = await verifyEncryptedBackup(JSON.stringify(archive), incoming)
+  await expect(verified.restore(vault.id, 'short')).rejects.toThrow(/longer/)
+  const restored = await verified.restore(vault.id, 'New test passphrase')
+  incoming.lock()
+  await expect(unlockVault(restored, 'Example passphrase for tests')).rejects.toThrow()
+  const reopened = await unlockVault(restored, 'New test passphrase')
+  expect((await loadEncryptedAppData(reopened)).profileName).toBe('Source')
+  reopened.lock()
+  const original = await unlockVault(archive.vault, 'Example passphrase for tests')
+  original.lock()
 })
 
 test('legacy card-level attachments restore to the Documents detail', async () => {

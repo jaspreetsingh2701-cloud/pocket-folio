@@ -1,5 +1,6 @@
 import { isAndroidApp } from './androidBiometrics'
 import { PasswordInput } from './PasswordInput'
+import { BackupRecovery } from './BackupRecovery'
 import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
@@ -34,7 +35,8 @@ interface Props {
   ) => Promise<boolean>
 }
 
-type Stage = 'loading' | 'unavailable' | 'create' | 'confirm-recovery' | 'unlock' | 'recover'
+type Stage =
+  'loading' | 'unavailable' | 'create' | 'confirm-recovery' | 'unlock' | 'recover' | 'backup'
 
 export function VaultAccess({ onUnlocked }: Props) {
   const [stage, setStage] = useState<Stage>('loading')
@@ -146,7 +148,10 @@ export function VaultAccess({ onUnlocked }: Props) {
     setNewPassword('')
     setStage('unlock')
   }
-  useBackAction(stage === 'recover' ? backToUnlock : undefined)
+  const backToSetup = () => {
+    if (!busy) setStage('create')
+  }
+  useBackAction(stage === 'backup' ? backToSetup : stage === 'recover' ? backToUnlock : undefined)
   const deviceUnlockEnabled = stage === 'unlock' && vault && hasDeviceUnlock(vault.id)
   const heading =
     stage === 'create'
@@ -179,6 +184,25 @@ export function VaultAccess({ onUnlocked }: Props) {
     )
 
   if (stage === 'loading') return null
+
+  if (stage === 'backup')
+    return (
+      <main className="vault-access">
+        <section className="vault-access-panel mobile-backup">
+          <h1>Recover your vault</h1>
+          <BackupRecovery
+            busy={busy}
+            setBusy={setBusy}
+            onRestored={async (descriptor, session) => {
+              if (!(await onUnlocked(descriptor, session, false))) setStage('unavailable')
+            }}
+          />
+          <button className="vault-text-button" disabled={busy} onClick={backToSetup}>
+            Back to setup
+          </button>
+        </section>
+      </main>
+    )
 
   return (
     <main className="vault-access" data-stage={stage}>
@@ -324,6 +348,19 @@ export function VaultAccess({ onUnlocked }: Props) {
                       : 'Unlock vault'}
               </button>
             </form>
+            {stage === 'create' && (
+              <button
+                className="vault-text-button"
+                disabled={busy}
+                onClick={() => {
+                  setPassword('')
+                  setError('')
+                  setStage('backup')
+                }}
+              >
+                Restore a backup
+              </button>
+            )}
             {stage === 'unlock' && (
               <button
                 className="vault-text-button"

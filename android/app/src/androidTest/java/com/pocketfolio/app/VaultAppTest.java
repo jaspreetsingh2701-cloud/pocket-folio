@@ -92,6 +92,45 @@ public class VaultAppTest {
     }
 
     @Test
+    public void freshInstallVerifiesBackupWithoutCreatingAVault() throws Exception {
+        // Synthetic single-card export from the web app, packaged only in the test APK.
+        String archive;
+        try (var input = InstrumentationRegistry.getInstrumentation().getContext()
+                .getAssets().open("backup-v3.json")) {
+            archive = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "!!document.querySelector('#vault-password')");
+            evaluate(app, """
+                window.tapButton = text => Array.from(document.querySelectorAll('button'))
+                    .find(b => b.textContent.trim() === text).click();
+                tapButton('Restore a backup');
+                """);
+            waitFor(app, "!!document.querySelector('input[type=file]')");
+            evaluate(app, """
+                const transfer = new DataTransfer();
+                transfer.items.add(new File([JSON.stringify(%s)], 'test.pfolio'));
+                const picker = document.querySelector('input[type=file]');
+                picker.files = transfer.files;
+                picker.dispatchEvent(new Event('change', {bubbles: true}));
+                """.formatted(archive));
+            waitFor(app, "!!document.querySelector('#backup-password')");
+            evaluate(app, """
+                const password = document.querySelector('#backup-password');
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+                    .set.call(password, 'Android sample only');
+                password.dispatchEvent(new Event('input', {bubbles: true}));
+                """);
+            evaluate(app, "tapButton('Verify backup')");
+            waitFor(app, "document.body.innerText.includes('Backup verified')");
+            waitFor(app, "document.body.innerText.includes('Cards 1')");
+            evaluate(app, "tapButton('Done')");
+            evaluate(app, "tapButton('Back to setup')");
+            waitFor(app, "document.body.innerText.includes('Create your vault')");
+        }
+    }
+
+    @Test
     public void nativeBridgeReportsAvailabilityAndRejectsInvalidHandoffs() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "document.querySelector('#vault-password') !== null");
