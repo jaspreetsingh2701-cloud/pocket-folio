@@ -21,6 +21,9 @@
     "coverage:report": "node scripts/coverage.mjs",
     "coverage": "pnpm build && pnpm coverage:unit && pnpm coverage:browser && pnpm coverage:report",
     "android:sync": "pnpm build && cap sync android",
+    "android:release": "pnpm android:sync && node scripts/check-release.mjs && node scripts/build-android.mjs",
+    "android:sign": "node scripts/sign-android.mjs",
+    "android:test-signing": "node --test scripts/sign-android.test.mjs",
     "android:open": "cap open android",
     "android:run": "cap run android",
     "test:coverage": "pnpm coverage:unit && node scripts/coverage-badges.mjs --write"

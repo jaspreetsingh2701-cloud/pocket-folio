@@ -9,3 +9,14 @@ blob-report/
 .env.*
 !.env.example
 .DS_Store
+
+# Android signing material and local release configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+key.properties
+keystore.properties
+signing.properties

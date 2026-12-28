@@ -2,6 +2,8 @@
 
 The native Pocket Vault APK includes the web app and Android integrations. The installed Chrome PWA has its own [installation and update guide](LOCAL_PWA_USB_DEVELOPMENT.md). Use a test vault in each. They have separate storage.
 
+For signed APK and Play bundle builds, follow [Android release signing](ANDROID_RELEASE.md).
+
 ## Set up and install
 
 Install [Android Studio](https://developer.android.com/studio) and use its SDK Manager to install Android SDK Platform 37.0, Build-Tools 37.0.0 and Platform-Tools. This checkout uses JDK 21 and Node 24. See the [Phase 1 phone checklist](PHASE_1_MOBILE.md) for the paired PWA and APK checks. Connect one unlocked phone over USB, enable USB debugging and accept the computer authorization prompt. Use the SDK location shown in Android Studio if it differs from the default below.
