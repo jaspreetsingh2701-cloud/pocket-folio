@@ -79,7 +79,7 @@ test.each([
   ['corrupt attachment', (rows) => rows.map((r) => (r.binary ? { ...r, ciphertext: 'AQ' } : r))],
 ])('rejects %s without replacing active data', async (_, mutate) => {
   const data = JSON.stringify({ ...archive, records: mutate(archive.records) })
-  await expect(restoreEncryptedBackup(data, session, vault.id)).rejects.toThrow()
+  await expect(restoreEncryptedBackup(data, session, session)).rejects.toThrow()
   const active = await loadEncryptedAppData(session)
   expect(active.profileName).toBe('Keep me')
   expect(active.wallets[0].fields[0].attachments[0].dataUrl).toBe(sample.dataUrl)
@@ -91,7 +91,7 @@ test('rejects authenticated but unsupported record types before writing', async 
     recordId: 'unknown:record',
   })
   const data = JSON.stringify({ ...archive, records: [...archive.records, unsupported] })
-  await expect(restoreEncryptedBackup(data, session, vault.id)).rejects.toThrow(/mismatched/)
+  await expect(restoreEncryptedBackup(data, session, session)).rejects.toThrow(/mismatched/)
   expect((await loadEncryptedAppData(session)).profileName).toBe('Keep me')
 })
 
@@ -154,14 +154,14 @@ test('a discarded verification session cannot write', async () => {
   const other = await unlockVaultWithRecoveryKey(vault, recoveryKey)
   const checked = await verifyEncryptedBackup(JSON.stringify(archive), other)
   other.lock()
-  await expect(checked.restore(vault.id)).rejects.toThrow(/unlocked/)
+  await expect(checked.restore(session)).rejects.toThrow(/unlocked/)
 })
 
 test('recovery sets a new password without changing the original backup', async () => {
   const incoming = await unlockVaultWithRecoveryKey(vault, recoveryKey)
   const verified = await verifyEncryptedBackup(JSON.stringify(archive), incoming)
-  await expect(verified.restore(vault.id, 'short')).rejects.toThrow(/longer/)
-  const restored = await verified.restore(vault.id, 'New test passphrase')
+  await expect(verified.restore(session, 'short')).rejects.toThrow(/longer/)
+  const restored = await verified.restore(session, 'New test passphrase')
   incoming.lock()
   await expect(unlockVault(restored, 'Example passphrase for tests')).rejects.toThrow()
   const reopened = await unlockVault(restored, 'New test passphrase')
@@ -172,10 +172,11 @@ test('recovery sets a new password without changing the original backup', async 
 })
 
 test('legacy card-level attachments restore to the Documents detail', async () => {
+  await loadEncryptedAppData(session)
   const legacy = { ...card, fields: [], attachments: [sample] }
   await saveEncryptedAppData({ wallets: [legacy], forms: [], profileName: 'Legacy' }, session)
   const backup = await exportEncryptedBackup(session)
-  await restoreEncryptedBackup(backup, session, vault.id)
+  await restoreEncryptedBackup(backup, session, session)
   const [restored] = (await loadEncryptedAppData(session)).wallets
   expect(restored.fields[0]).toMatchObject({ label: 'Documents', attachments: [sample] })
   expect(restored.attachments).toBeUndefined()

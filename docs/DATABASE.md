@@ -1,5 +1,13 @@
 # Database Design
 
+## Concurrent editing in IndexedDB
+
+Database version 3 adds a local revision to the active vault row. Existing version 2 records remain in place. Close older tabs before updating. Older builds cannot reopen the upgraded database for writing.
+
+The app reads the revision and encrypted records together. Saves, password changes, replacements and erasure compare the loaded revision in their write transaction. A successful write generates a new revision. Broadcast messages prompt other tabs to check storage and carry no record contents. The transaction check still applies when messages are unavailable.
+
+When a save conflicts, **Save encrypted copy** creates a separate backup from that tab’s contents, including its attachments. It does not merge the copies. An unsaved draft survives a lock in the same tab only. Download a copy before closing the tab or reloading. Explicitly resetting the app clears local data.
+
 ## Principles
 - Use relational tables for structure and relationships.
 - Keep custom field definitions separate from values.

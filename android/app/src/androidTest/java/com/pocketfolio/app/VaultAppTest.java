@@ -92,6 +92,22 @@ public class VaultAppTest {
     }
 
     @Test
+    public void webViewRejectsOlderClientsThatCouldOverwriteTheVault() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "!!document.querySelector('#vault-password')");
+            evaluate(app, """
+                const legacy = indexedDB.open('pocket-folio', 2);
+                legacy.onerror = event => {
+                    event.preventDefault();
+                    window.legacyWriterBlocked = legacy.error.name === 'VersionError';
+                };
+                legacy.onsuccess = () => legacy.result.close();
+                """);
+            waitFor(app, "window.legacyWriterBlocked === true");
+        }
+    }
+
+    @Test
     public void freshInstallVerifiesBackupWithoutCreatingAVault() throws Exception {
         // Synthetic single-card export from the web app, packaged only in the test APK.
         String archive;

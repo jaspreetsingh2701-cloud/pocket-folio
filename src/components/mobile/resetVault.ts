@@ -55,15 +55,24 @@ function clearPreferences() {
     }
   }
 }
-export function subscribeToReset() {
+// Only a hint. Writers always check the active revision inside IndexedDB.
+export function notifyVaultChange() {
+  channel?.postMessage('changed')
+}
+
+export function subscribeToReset(
+  onChange?: () => void,
+  onInvalidate?: (event: 'restored' | 'reset') => boolean,
+) {
   if (!('BroadcastChannel' in window)) return
   const listener = new BroadcastChannel(channelName)
   channel = listener
   listener.onmessage = ({ data }) => {
+    if (data === 'changed') return onChange?.()
     if (data === 'restored') clearTabSessions()
     else if (data === 'reset') clearPreferences()
     else return
-    window.location.reload()
+    if (!onInvalidate?.(data)) window.location.reload()
   }
   return () => {
     listener.close()
@@ -80,8 +89,9 @@ export async function resetVault(session: VaultSession, password: string, pendin
   verification.lock()
   // An explicit erase can still proceed if the last save ran out of space.
   await pending.catch(() => undefined)
-  if (hasDeviceUnlock(session.vaultId)) await disableDeviceUnlock(session.vaultId)
   await eraseVault(session)
+  if (hasDeviceUnlock(session.vaultId))
+    await Promise.allSettled([disableDeviceUnlock(session.vaultId)])
   clearPreferences()
   channel?.postMessage('reset')
   window.location.reload()

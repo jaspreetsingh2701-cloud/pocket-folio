@@ -30,7 +30,19 @@ export function saveEncryptedAppData(
   session: VaultSession,
   newVault?: VaultDescriptor,
 ): Promise<void>
-export function loadEncryptedAppData(session: VaultSession): Promise<MobileAppData>
+export class VaultConflictError extends Error {}
+export function vaultRevision(session: VaultSession): string | null | undefined
+export function isVaultCurrent(session: VaultSession): Promise<boolean>
+export function loadEncryptedAppData(
+  session: VaultSession,
+  expectedDescriptor?: VaultDescriptor,
+  draftRevision?: string | null,
+): Promise<MobileAppData>
+export function exportDraftBackup(
+  data: MobileAppData,
+  descriptor: VaultDescriptor,
+  session: VaultSession,
+): Promise<string>
 
 export function clearLegacyAppData(storage?: Storage): Promise<void>
 
@@ -44,7 +56,7 @@ export function parseEncryptedBackup(serialized: string): {
 }
 export interface VerifiedBackup {
   summary: { profiles: number; cards: number; forms: number; files: number; hasInventory: boolean }
-  restore(currentVaultId?: string, newPassword?: string): Promise<VaultDescriptor>
+  restore(destination?: VaultSession, newPassword?: string): Promise<VaultDescriptor>
 }
 export function verifyEncryptedBackup(
   serialized: string,
@@ -53,5 +65,5 @@ export function verifyEncryptedBackup(
 export function restoreEncryptedBackup(
   serialized: string,
   session: VaultSession,
-  currentVaultId?: string,
+  destination?: VaultSession,
 ): Promise<VaultDescriptor>

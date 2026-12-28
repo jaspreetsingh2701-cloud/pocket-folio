@@ -152,6 +152,15 @@ Run each row in both apps. Mark **P** for pass, **F** for fail, **B** for blocke
 | A10 | APK only. Test a strong fingerprint and eligible face unlock where available. Try cancellation and Use vault password. On a spare device only, test an enrollment change. If the key is invalidated, require the password and enroll again. | N/A | [ ] |
 | A11 | Enable clipboard clearing if offered. Copy a test answer, keep the app active and allow access. Check expiry. Repeat but copy unrelated text before expiry. It must be preserved. Deny access and verify feedback. | [ ] | [ ] |
 
+### Concurrent edits in the PWA
+
+Use two Chrome tabs on the same origin with synthetic data. The APK stores a separate vault.
+
+- [ ] Unlock both tabs. Save Company in Career in the first tab. Check the second tab shows **Vault updated · Review**. Choose **Load latest** and verify Company.
+- [ ] Repeat with a new Company, but enter Employee ID in the older tab before reloading. Confirm that saving pauses. Choose **Save encrypted copy** and check Downloads.
+- [ ] Choose **Review my edits**, lock and unlock. The conflict must still be visible. Only after saving the copy, choose **Load latest → Discard and reload**. Confirm the newer Company remains.
+- [ ] On a separate disposable installation, verify and restore the copy to check Employee ID. Restoring a copy replaces the whole destination vault.
+
 ### Everyday use and phone layout
 
 | ID | Action and expected result | PWA | APK |
