@@ -31,10 +31,12 @@ if (updated !== readme) {
 }
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const rows = Object.entries(total).map(
-    ([metric, result]) =>
-      '| ' + metric + ' | ' + result.covered + ' / ' + result.total + ' | ' + result.pct + '% |',
-  )
+  const rows = Object.entries(total)
+    .filter(([, result]) => result.total > 0)
+    .map(
+      ([metric, result]) =>
+        '| ' + metric + ' | ' + result.covered + ' / ' + result.total + ' | ' + result.pct + '% |',
+    )
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
     [
