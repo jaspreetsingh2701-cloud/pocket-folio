@@ -54,7 +54,7 @@ export function signingKey() {
   if (new X509Certificate(certificate).subject.includes('CN=Android Debug')) {
     throw new Error('The Android debug key cannot sign a release')
   }
-  return { store, alias, options, expected }
+  return { store, alias, options, certificate }
 }
 
 export function signBundle(input, output, key) {
@@ -68,6 +68,17 @@ export function signBundle(input, output, key) {
     key.alias,
   ])
   run('jarsigner', ['-verify', '-strict', ...key.options, output, key.alias])
+}
+
+export function verifyApkSigner(report, key) {
+  // Build Tools can label signers by number or SDK range. Compare the DER bytes.
+  const certificates = report.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g)
+  if (
+    certificates?.length !== 1 ||
+    !new X509Certificate(certificates[0]).raw.equals(key.certificate)
+  ) {
+    throw new Error('Unexpected APK signer')
+  }
 }
 
 function signApk(input, output, key, version, build) {
@@ -102,10 +113,8 @@ function signApk(input, output, key, version, build) {
     output,
     input,
   ])
-  const result = run('java', [...signer, 'verify', '--print-certs', output]).toString()
-  if (!result.includes('Signer #1 certificate SHA-256 digest: ' + key.expected)) {
-    throw new Error('Unexpected APK signer')
-  }
+  const report = run('java', [...signer, 'verify', '--print-certs-pem', output])
+  verifyApkSigner(report.toString(), key)
 }
 
 function signRelease() {

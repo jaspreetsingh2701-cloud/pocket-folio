@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { hash, randomBytes } from 'node:crypto'
+import { hash, randomBytes, X509Certificate } from 'node:crypto'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { env, execPath } from 'node:process'
 import { after, before, test } from 'node:test'
-import { signingKey, signBundle } from './sign-android.mjs'
+import { signingKey, signBundle, verifyApkSigner } from './sign-android.mjs'
 
 const temp = mkdtempSync(join(tmpdir(), 'vault-signing-test-'))
 const store = join(temp, 'test only.p12')
@@ -76,6 +76,18 @@ test('a rejected password stays out of errors', () => {
   } finally {
     env.ANDROID_STORE_PASSWORD = password
   }
+})
+
+test('APK verification requires exactly one matching certificate regardless of signer label', () => {
+  const key = signingKey()
+  const pem = new X509Certificate(key.certificate).toString()
+  verifyApkSigner('Signer (minSdkVersion=28)\r\n' + pem, key)
+  assert.throws(() => verifyApkSigner('', key), /Unexpected APK signer/)
+  assert.throws(() => verifyApkSigner(pem + '\n' + pem, key), /Unexpected APK signer/)
+  assert.throws(
+    () => verifyApkSigner(pem, { certificate: randomBytes(32) }),
+    /Unexpected APK signer/,
+  )
 })
 
 test('a bundle signed with a disposable key passes strict JDK verification', () => {
