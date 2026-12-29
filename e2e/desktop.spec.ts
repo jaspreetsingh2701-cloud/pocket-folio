@@ -114,3 +114,139 @@ test('W05 attachment on desktop is available in Files, Documents and search', as
   await expect(button(page, 'Open Career')).toBeVisible()
   await expect(button(page, preview)).toBeVisible()
 })
+
+test('W06 @portable secondary pages keep desktop navigation and use the available width', async ({
+  wallet: page,
+}) => {
+  const navigation = page.getByRole('navigation', { name: 'Workspace' })
+  const main = page.getByRole('main')
+  for (const width of [760, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 940 })
+    async function checkPage(title: string) {
+      await expect(main.getByRole('heading', { name: title, exact: true }).first()).toBeVisible()
+      await expect(navigation).toBeVisible()
+      const rail = await navigation.boundingBox()
+      const content = await main.boundingBox()
+      expect(content!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width)
+      expect(content!.width).toBeGreaterThan((width - rail!.width) * 0.85)
+      await noOverflow(page)
+    }
+    await tap(navigation, 'Schedule')
+    await checkPage('Schedule')
+    await tap(page, 'Add event')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const box = await dialog.boundingBox()
+    expect(Math.abs(box!.y + box!.height / 2 - 470)).toBeLessThan(3)
+    await page.keyboard.press('Escape')
+    await tap(navigation, 'All details')
+    await checkPage('All details')
+    await tap(page, 'Profiles')
+    await checkPage('Profiles')
+    await tap(navigation, 'Recovery')
+    await checkPage('Settings')
+    await expect(page.getByRole('region', { name: 'Security', exact: true })).toBeVisible()
+    await tap(navigation, 'Settings')
+    await checkPage('Settings')
+    const sections = page.getByRole('navigation', { name: 'Settings sections' })
+    for (const name of [
+      'Personalization',
+      'Categories',
+      'Security',
+      'Lock',
+      'Data',
+      'Storage',
+      'App',
+      'Plans & upgrade',
+    ]) {
+      await tap(sections, name)
+      const detail = page.getByRole('region', { name, exact: true })
+      await expect(detail).toBeVisible()
+      const menu = await sections.boundingBox()
+      const panel = await detail.boundingBox()
+      expect(panel!.x).toBeGreaterThan(menu!.x + menu!.width)
+      expect(panel!.width).toBeGreaterThan((await main.boundingBox())!.width * 0.6)
+      await noOverflow(page)
+    }
+    await tap(navigation, 'All cards')
+    await tap(page, 'Manage cards')
+    await checkPage('All cards')
+    await tap(page, 'Add card')
+    await tap(page, 'Use a template')
+    await checkPage('Card templates')
+    await tap(navigation, 'Overview')
+    await tap(page, 'All sets')
+    await checkPage('My sets')
+    await tap(navigation, 'Overview')
+  }
+})
+
+test('W07 plans survive resizing and open the public site without vault context', async ({
+  wallet: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await tap(page, 'Settings')
+  await tap(page, 'Plans & upgrade')
+  const link = page.getByRole('link', { name: 'View plans on pocketvault.com' })
+  for (const width of [320, 760, 1280, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(link).toBeVisible()
+    await expect(page.getByText('Current plan', { exact: true })).toBeVisible()
+    await expect(page.getByText('Coming soon', { exact: true })).toBeVisible()
+    await noOverflow(page)
+  }
+  const url = 'https://pocketvault.com/'
+  await expect(link).toHaveAttribute('href', url)
+  await page
+    .context()
+    .route('https://pocketvault.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'Plan placeholder' }),
+    )
+  const popup = page.waitForEvent('popup')
+  await link.click()
+  const site = await popup
+  await expect(site).toHaveURL(url)
+  expect(await site.evaluate(() => [window.opener === null, document.referrer])).toEqual([true, ''])
+  await site.close()
+  await expect(link).toBeVisible()
+})
+
+test('W08 workspace keeps data tools, set creation and lock in context', async ({
+  wallet: page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 860 })
+  const nav = page.getByRole('navigation', { name: 'Workspace' })
+  const main = page.getByRole('main')
+  await tap(nav, 'Recovery')
+  await tap(main, 'Data')
+  await expect(button(nav, 'Settings')).toHaveAttribute('aria-current', 'page')
+  for (const name of ['Recycle bin', 'Scan a document']) {
+    await tap(main, name)
+    await expect(main.getByRole('heading', { name, exact: true })).toBeVisible()
+    await expect(nav).toBeVisible()
+    await noOverflow(page)
+    await tap(main, 'Go back')
+    await expect(page.getByRole('region', { name: 'Data', exact: true })).toBeVisible()
+  }
+  await tap(main, 'Document expiry')
+  await expect(main.getByRole('heading', { name: 'Document expiry' })).toBeVisible()
+  await tap(nav, 'Overview')
+  await tap(page, 'All sets')
+  await tap(page, 'Create a set')
+  await expect(page.getByLabel('Set name')).toBeVisible()
+  const groups = page.locator('.form-group')
+  expect((await groups.nth(1).boundingBox())!.x).toBeGreaterThan(
+    (await groups.first().boundingBox())!.x,
+  )
+  await noOverflow(page)
+  await tap(nav, 'Lock vault')
+  await expect(button(page, 'Unlock vault')).toBeVisible()
+  await expect(nav).toHaveCount(0)
+  const intro = await page.getByRole('complementary').boundingBox()
+  const form = await main.boundingBox()
+  expect(form!.x).toBeGreaterThan(intro!.x + intro!.width)
+  await expect(
+    page.getByText('Encrypted on this device', { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1)
+  await noOverflow(page)
+})

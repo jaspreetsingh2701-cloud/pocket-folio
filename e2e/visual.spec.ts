@@ -74,3 +74,16 @@ test('U06 quick save and paste review', async ({ wallet: page }) => {
   await page.getByLabel('Paste your details').fill('Dr Maya Chen\n+1 202 555 0142\n42 Maple Street')
   await expect(page).toHaveScreenshot('paste-several.png')
 })
+
+test('U07 desktop plans and tablet schedule', async ({ wallet: page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await settings(page, 'Plans & upgrade')
+  await expect(page.getByText('Coming soon')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(page).toHaveScreenshot('desktop-plans.png')
+  await page.setViewportSize({ width: 760, height: 980 })
+  await tap(page, 'Schedule')
+  await expect(page.getByText('Nothing scheduled')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(page).toHaveScreenshot('tablet-schedule.png')
+})

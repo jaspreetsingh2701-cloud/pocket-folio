@@ -99,7 +99,7 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
           {picked.length + customQuestions.length} selected
         </span>
       </div>
-      <div className="tw:grid tw:gap-4">
+      <div className="set-fields tw:grid tw:gap-4">
         {groups.map((group) => (
           <section className="wallet-panel form-group" key={group.id}>
             <h3 className="tw:flex tw:items-center tw:gap-3">

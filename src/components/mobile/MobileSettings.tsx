@@ -1,3 +1,4 @@
+import { Plans } from './Plans'
 import { useConfirmation } from './useConfirmation'
 import { lockIntervals } from './sessionTimeout'
 import { WalletSheet } from './WalletSheet'
@@ -22,6 +23,7 @@ import {
 } from './useWalletTheme'
 import {
   Users,
+  Cloud,
   Database,
   FileDown,
   Palette,
@@ -44,7 +46,10 @@ import {
 import type { Wallet } from './mobileData'
 
 interface Props {
-  initialPage?: Page
+  workspace: boolean
+  selected: SettingsPage | null
+  onSelect: (page: SettingsPage | null) => void
+  recovery: boolean
   onBack: () => void
   preferences: WalletPreferences
   updatePreferences: (patch: Partial<WalletPreferences>) => void
@@ -83,6 +88,7 @@ const offlineMessages = {
   updated: 'Update downloaded. Close and reopen Pocket Vault to use it.',
 }
 const pages = {
+  'Plans & upgrade': Cloud,
   Personalization: Palette,
   Categories: Tags,
   Security: ShieldCheck,
@@ -91,9 +97,12 @@ const pages = {
   Storage: HardDrive,
   App: Smartphone,
 }
-type Page = keyof typeof pages
+export type SettingsPage = keyof typeof pages
 export function MobileSettings({
-  initialPage,
+  workspace,
+  selected,
+  onSelect,
+  recovery,
   onBack,
   preferences,
   updatePreferences,
@@ -147,15 +156,19 @@ export function MobileSettings({
   }
 
   const [exporting, setExporting] = useState(false)
-  const [page, setPage] = useState<Page | null>(initialPage ?? null)
-  const changePage = (next: Page | null) => {
-    setPage(next)
+  const page = selected ?? (workspace ? 'Personalization' : null)
+  const changePage = (next: SettingsPage | null) => {
+    onSelect(next)
     window.scrollTo(0, 0)
   }
-  const menu = (name: Page) => {
+  const menu = (name: SettingsPage) => {
     const Icon = pages[name]
     return (
-      <button className="data-row tw:w-full" onClick={() => changePage(name)}>
+      <button
+        className="data-row tw:w-full"
+        aria-current={page === name ? 'page' : undefined}
+        onClick={() => changePage(name)}
+      >
         <Icon size={18} />
         {name}
         <ChevronRight className="tw:ml-auto" size={16} />
@@ -197,52 +210,60 @@ export function MobileSettings({
       />
     )
   }
-  if (!page)
-    return (
-      <main className="mobile-content settings-screen settings-menu">
-        <PageHeader title="Settings" onBack={onBack} />
-        <section>
-          <h2>Your vault</h2>
-          <div className="wallet-panel">
-            <button className="data-row tw:w-full" onClick={onProfiles}>
-              <Users size={18} /> Profiles{' '}
-              <small className="tw:ml-auto tw:truncate">{profileName}</small>
-              <ChevronRight size={16} />
-            </button>
-            {menu('Personalization')}
-            {menu('Categories')}
-            <button className="data-row tw:w-full" onClick={onExpiry}>
-              <CalendarClock size={18} />
-              Document expiry<small className="tw:ml-auto">{expiryCount} alerts</small>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </section>
-        <section>
-          <h2>Privacy & access</h2>
-          <div className="wallet-panel">
-            {menu('Security')}
-            {menu('Lock')}
-          </div>
-        </section>
-        <section>
-          <h2>On this device</h2>
-          <div className="wallet-panel">
-            {menu('Data')}
-            {menu('Storage')}
-            {menu('App')}
-            <SupportLinks />
-          </div>
-        </section>
+  const navigation = (
+    <>
+      <section>
+        <h2>Your vault</h2>
+        <div className="wallet-panel">
+          <button className="data-row tw:w-full" onClick={onProfiles}>
+            <Users size={18} /> Profiles{' '}
+            <small className="tw:ml-auto tw:truncate">{profileName}</small>
+            <ChevronRight size={16} />
+          </button>
+          {menu('Personalization')}
+          {menu('Categories')}
+          {menu('Plans & upgrade')}
+          <button className="data-row tw:w-full" onClick={onExpiry}>
+            <CalendarClock size={18} />
+            Document expiry<small className="tw:ml-auto">{expiryCount} alerts</small>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </section>
+      <section>
+        <h2>Privacy & access</h2>
+        <div className="wallet-panel">
+          {menu('Security')}
+          {menu('Lock')}
+        </div>
+      </section>
+      <section>
+        <h2>On this device</h2>
+        <div className="wallet-panel">
+          {menu('Data')}
+          {menu('Storage')}
+          {menu('App')}
+          <SupportLinks />
+        </div>
+      </section>
+      {!workspace && (
         <button className="primary-action" onClick={onLock}>
           <Lock size={18} />
           Lock vault
         </button>
+      )}
+    </>
+  )
+  if (!page)
+    return (
+      <main className="mobile-content settings-screen settings-menu">
+        <PageHeader title="Settings" onBack={onBack} />
+        {navigation}
       </main>
     )
-  return (
-    <main className="mobile-content settings-screen">
-      <PageHeader title={page} onBack={() => changePage(null)} />
+  const details = (
+    <>
+      {page === 'Plans & upgrade' && <Plans />}
       {page === 'Personalization' && (
         <div className="personalization">
           <section>
@@ -269,7 +290,11 @@ export function MobileSettings({
                 </button>
               ))}
             </div>
-            <p>Applies to all cards across Pocket Vault.</p>
+            <p>
+              {workspace
+                ? 'Choose how cards appear on phones. The workspace uses a split view.'
+                : 'Applies to all cards across Pocket Vault.'}
+            </p>
           </section>
           <section>
             <h2>Appearance</h2>
@@ -334,7 +359,7 @@ export function MobileSettings({
         <>
           <div className="wallet-panel">
             <DeviceUnlockSettings session={session} />
-            <details open={initialPage === 'Security' || undefined}>
+            <details open={recovery || undefined}>
               <summary className="data-row">
                 <KeyRound size={21} /> Change password
                 <ChevronRight className="tw:ml-auto" size={18} />
@@ -535,6 +560,27 @@ export function MobileSettings({
       )}
       {exporting && (
         <ExportDetails cards={cards} title="Selected details" onClose={() => setExporting(false)} />
+      )}
+    </>
+  )
+  return (
+    <main className="mobile-content settings-screen">
+      <PageHeader
+        title={workspace ? 'Settings' : page}
+        onBack={workspace ? onBack : () => changePage(null)}
+      />
+      {workspace ? (
+        <div className="settings-split">
+          <nav className="settings-menu" aria-label="Settings sections">
+            {navigation}
+          </nav>
+          <section aria-label={page} className="settings-detail">
+            <h2>{page}</h2>
+            {details}
+          </section>
+        </div>
+      ) : (
+        details
       )}
     </main>
   )

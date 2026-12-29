@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Workspace } from '../desktop/Workspace'
+import { Workspace, WorkspaceIntro } from '../desktop/Workspace'
+import type { SettingsPage } from './MobileSettings'
 import { useWideLayout } from '../desktop/useWideLayout'
 import { isAndroidApp } from './androidBiometrics'
 import { ConfirmationContext, useConfirmationHost } from './useConfirmation'
@@ -254,9 +255,17 @@ export function MobileExperience() {
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [selectedSubcardId, setSelectedSubcardId] = useState<string | null>(null)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
-  const [profilePage, setProfilePage] = useState<
+  const [profilePage, setProfileRoute] = useState<
     'profile' | 'overview' | 'settings' | 'recovery' | null
   >(null)
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null)
+  const setProfilePage = useCallback(
+    (next: typeof profilePage, section: SettingsPage | null = null) => {
+      setSettingsPage(next === 'recovery' ? 'Security' : section)
+      setProfileRoute(next)
+    },
+    [],
+  )
   const inSettings = profilePage === 'settings' || profilePage === 'recovery'
   const [searchReturnScreen, setSearchReturnScreen] = useState<Screen>('Home')
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
@@ -553,6 +562,7 @@ export function MobileExperience() {
   }
 
   const goHome = () => {
+    setReviewing(false)
     setScreen('Home')
     setFocusId(undefined)
     setSelectedWalletId(null)
@@ -1202,7 +1212,8 @@ export function MobileExperience() {
   if (!vaultSession || !vault || !storageReady) {
     return (
       <div className="mobile-experience vault-locked" {...appearance}>
-        <div className="mobile-shell">
+        <div className={wide ? 'mobile-shell desk-entry' : 'mobile-shell'}>
+          {wide && <WorkspaceIntro />}
           <VaultAccess onUnlocked={handleVaultUnlocked} />
           {vaultError && (
             <p className="vault-access-error" role="alert">
@@ -1294,7 +1305,10 @@ export function MobileExperience() {
   else if (inSettings)
     content = (
       <MobileSettings
-        initialPage={profilePage === 'recovery' ? 'Security' : undefined}
+        workspace={wide}
+        selected={settingsPage}
+        onSelect={(next) => setProfilePage('settings', next)}
+        recovery={profilePage === 'recovery'}
         profileName={profileName}
         onProfiles={() => {
           setProfilePage(null)
@@ -1630,7 +1644,9 @@ export function MobileExperience() {
         initial={selectedWallet}
         onBack={() => {
           setScreen(scanOrigin)
-          if (settingsOrigin && scanOrigin === 'Home') setProfilePage('settings')
+          if (settingsOrigin && scanOrigin === 'Home') {
+            setProfilePage('settings', wide ? 'Data' : null)
+          }
         }}
         onSave={async (target, field, file) => {
           await saveAnswer(target, field, file)
@@ -1649,7 +1665,7 @@ export function MobileExperience() {
         now={today}
         onBack={() => {
           setScreen('Home')
-          setProfilePage('settings')
+          setProfilePage('settings', wide ? 'Data' : null)
         }}
         onRestore={restoreCard}
       />
@@ -1677,11 +1693,8 @@ export function MobileExperience() {
         onClear={clearPickedFields}
       />
     )
-  const showWorkspace =
-    wide &&
-    Boolean(
-      walletHome || (!reviewing && !profilePage && screen === 'WalletDetail' && selectedWallet),
-    )
+  const showWorkspace = wide && Boolean(profileName)
+  const workspacePage = reviewing ? 'Review' : (profilePage ?? screen)
   const alerts = (
     <>
       {walletHome && dueCount > 0 && (
@@ -1717,8 +1730,9 @@ export function MobileExperience() {
       }}
     >
       <div
-        className={`mobile-shell${showWorkspace ? ' desk' : profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
+        className={`mobile-shell${wide ? (profileName ? ' desk' : ' desk-entry') : profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
       >
+        {wide && !profileName && <WorkspaceIntro />}
         {walletHome && !wide && (
           <WalletHomeHeader
             userName={profileName}
@@ -1742,7 +1756,8 @@ export function MobileExperience() {
                 <Workspace
                   name={profileName}
                   cards={activeCards(cards)}
-                  selected={walletHome ? null : parentWallet}
+                  page={workspacePage}
+                  selected={workspacePage === 'WalletDetail' ? parentWallet : null}
                   recent={recent}
                   sets={homeSets(savedForms)}
                   upcoming={active.schedule}
@@ -1751,16 +1766,30 @@ export function MobileExperience() {
                   picked={pickedFields.length}
                   onReview={reviewSelection}
                   onSet={openForms}
-                  onOpen={openWallet}
+                  onOpen={(card, section) => {
+                    setReviewing(false)
+                    openWallet(card, section)
+                    setDetailOrigin('Home')
+                    setFromProfile(false)
+                  }}
                   onHome={goHome}
                   onAdd={() => setCardAction({ type: 'add' })}
-                  onManage={() => setScreen('AllCards')}
-                  onSchedule={() => openSchedule(false)}
+                  onManage={() => {
+                    goHome()
+                    setScreen('AllCards')
+                  }}
+                  onSchedule={() => {
+                    goHome()
+                    openSchedule(false)
+                  }}
                   onProfile={() => {
                     goHome()
                     openProfile('profile')
                   }}
-                  onProfiles={() => setScreen('Profiles')}
+                  onProfiles={() => {
+                    goHome()
+                    setScreen('Profiles')
+                  }}
                   onSettings={() => {
                     goHome()
                     openProfile('settings')

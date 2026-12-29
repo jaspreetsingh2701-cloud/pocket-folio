@@ -1,0 +1,53 @@
+.plan-options {
+  display: grid;
+  gap: 16px;
+}
+.plan-options article {
+  padding: clamp(14px, 3vw, 24px);
+  background: var(--paper);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.plan-options article > div {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.plan-options h3 {
+  font: 700 18px/1.3 var(--serif);
+}
+.plan-options article > div > svg {
+  color: var(--accent);
+}
+.plan-options span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 5px 9px;
+  border-radius: 30px;
+  margin-left: auto;
+}
+.plan-options .cloud-plan {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: linear-gradient(
+    130deg,
+    var(--paper),
+    color-mix(in srgb, var(--accent) 7%, var(--paper))
+  );
+}
+.settings-screen .plan-options article p:last-child {
+  padding: 0;
+}
+.plan-options .primary-action {
+  font-size: 14px;
+  text-align: center;
+  text-decoration: none;
+  padding-inline: 8px;
+}
+.plan-options small {
+  display: block;
+  margin-top: 12px;
+}

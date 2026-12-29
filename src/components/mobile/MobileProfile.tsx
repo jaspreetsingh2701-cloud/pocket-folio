@@ -107,36 +107,38 @@ export function MobileProfile({
           </IconButton>
         }
       />
-      <label className="search-box-wallet tw:flex tw:items-center tw:gap-2">
-        <Search size={18} />
-        <input
-          aria-label="Filter details"
-          type="search"
-          placeholder="Find a card or detail"
-          value={query}
-          onChange={(e) => {
+      <div className="profile-search">
+        <label className="search-box-wallet tw:flex tw:items-center tw:gap-2">
+          <Search size={18} />
+          <input
+            aria-label="Filter details"
+            type="search"
+            placeholder="Find a card or detail"
+            value={query}
+            onChange={(e) => {
+              update({
+                query: e.target.value,
+                favourites,
+                open: e.target.value || favourites ? shown.map((card) => card.id) : [],
+              })
+            }}
+          />
+        </label>
+        <button
+          className="text-action tw:mt-2"
+          aria-pressed={favourites}
+          onClick={() => {
             update({
-              query: e.target.value,
-              favourites,
-              open: e.target.value || favourites ? shown.map((card) => card.id) : [],
+              query,
+              favourites: !favourites,
+              open: favourites ? [] : starred.map((card) => card.id),
             })
           }}
-        />
-      </label>
-      <button
-        className="text-action tw:mt-2"
-        aria-pressed={favourites}
-        onClick={() => {
-          update({
-            query,
-            favourites: !favourites,
-            open: favourites ? [] : starred.map((card) => card.id),
-          })
-        }}
-      >
-        <Star size={16} fill={favourites ? 'currentColor' : 'none'} />
-        {favourites ? 'Show all details' : 'Favourites'}
-      </button>
+        >
+          <Star size={16} fill={favourites ? 'currentColor' : 'none'} />
+          {favourites ? 'Show all details' : 'Favourites'}
+        </button>
+      </div>
       <div className="detail-filters tw:flex tw:items-center tw:justify-between tw:gap-1 tw:my-3">
         <button
           className="soft-button"
