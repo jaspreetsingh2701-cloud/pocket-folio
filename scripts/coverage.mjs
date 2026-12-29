@@ -96,7 +96,7 @@ const groups = {
   core: (file) => file.startsWith('src/security/'),
   security: (file) =>
     file.startsWith('src/security/') ||
-    /^(androidBiometrics|deviceUnlock|sessionTimeout|DeviceUnlockSettings|VaultAccess|PasswordInput|resetVault)\./.test(
+    /^(androidBiometrics|deviceUnlock|sessionTimeout|DeviceUnlockSettings|VaultAccess|PasswordInput|resetVault|sensitiveClipboard|useAnswerCopy)\./.test(
       basename(file),
     ),
   backup: (file) =>

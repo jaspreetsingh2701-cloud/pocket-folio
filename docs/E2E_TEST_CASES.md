@@ -12,6 +12,8 @@ Run from the repository root with dependencies and Playwright browsers installed
 pnpm build
 pnpm exec playwright test --list
 pnpm exec playwright test --project=chromium android-bridge pwa offline sessions storage backup
+pnpm exec playwright test --project=chromium clipboard search-and-copy --grep "Q0"
+pnpm exec vitest run sensitiveClipboard vaultResume
 pnpm exec playwright test --project=chromium desktop lists schedule quick-save details
 pnpm exec playwright test --project=firefox --project=webkit desktop lists quick-save details
 pnpm exec playwright test --project=chromium --grep "L04|L06|C05-touch" --repeat-each=3
@@ -19,7 +21,7 @@ pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06|U07|U08"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 111 Chromium, 8 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 116 Chromium, 8 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -46,6 +48,7 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | N05 cancelled, failed and chooser handoffs keep the same encrypted backup available for retry | chromium |
 | N06 Android Back prioritizes a sheet, then its screen, and only delegates at home | chromium |
 | N07 Play installs link to the store and a missing Android bridge falls back to bundled details | chromium |
+| N08 Android clears a sensitive copy by token without sending the answer again | chromium |
 
 ## [backup.spec.ts](../e2e/backup.spec.ts)
 
@@ -76,6 +79,15 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | C04 limit three pins, cancel replacement, replace one and persist | chromium |
 | C05 drag overlay, reorder and keyboard moves survive reload | chromium |
 | C05-touch dragging by touch changes the saved order in All cards | chromium |
+
+## [clipboard.spec.ts](../e2e/clipboard.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| Q05 @critical offline PWA clears the current answer on lock | chromium |
+| Q06 @critical a recovery copy expires even when answer clearing is off | chromium |
+| Q07 clipboard delay defaults to 30 seconds and preserves Off across reload | chromium |
+| Q08 denied cleanup warns on the lock screen without exposing the answer | chromium |
 
 ## [concurrency.spec.ts](../e2e/concurrency.spec.ts)
 

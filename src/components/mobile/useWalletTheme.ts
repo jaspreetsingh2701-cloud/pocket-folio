@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { clipboardIntervals, defaultClipboardSeconds } from './sensitiveClipboard'
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 const themeKey = 'pocket-folio-theme'
@@ -68,7 +69,7 @@ const defaults: WalletPreferences = {
   shield: true,
   lockOnExit: false,
   expiryDays: 30,
-  clipboardSeconds: 0,
+  clipboardSeconds: defaultClipboardSeconds,
   backupDays: 30,
 }
 const settingsKey = 'pocket-folio-preferences'
@@ -79,6 +80,8 @@ function readPreferences(): WalletPreferences {
     for (const key of Object.keys(defaults) as (keyof WalletPreferences)[]) {
       if (typeof saved[key] === typeof defaults[key]) Object.assign(prefs, { [key]: saved[key] })
     }
+    if (!clipboardIntervals.includes(prefs.clipboardSeconds))
+      prefs.clipboardSeconds = defaultClipboardSeconds
     if (!Object.hasOwn(leathers, prefs.leather)) prefs.leather = defaults.leather
     if (prefs.layout !== 'compact') prefs.layout = 'cards'
     return prefs

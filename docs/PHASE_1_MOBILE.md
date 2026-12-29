@@ -151,7 +151,8 @@ Run each row in both apps. Mark **P** for pass, **F** for fail, **B** for blocke
 | A08 | Settings → Security → Device unlock. Wrong vault password cannot start setup. Use the correct password, cancel the prompt, then retry. Lock, authenticate, restart, disable the feature, lock again and confirm password access still works. | [ ] | [ ] |
 | A09 | Chrome PWA only. With a compatible passkey provider, complete setup and unlock. Cancel once. If PRF is unavailable, verify useful guidance and working password fallback. Record unsupported hardware separately from a successful passkey run. | [ ] | N/A |
 | A10 | APK only. Test a strong fingerprint and eligible face unlock where available. Try cancellation and Use vault password. On a spare device only, test an enrollment change. If the key is invalidated, require the password and enroll again. | N/A | [ ] |
-| A11 | Enable clipboard clearing if offered. Copy a test answer, keep the app active and allow access. Check expiry. Repeat but copy unrelated text before expiry. It must be preserved. Deny access and verify feedback. | [ ] | [ ] |
+| A11 | In Settings → Security → Clear clipboard, check the 30-second default on a fresh install. Choose 15 seconds, copy a test answer, keep the app active and allow access. Check expiry. Repeat with a manual lock, and with a different copy before expiry. Only the original answer should clear. Deny access and verify feedback. | [ ] | [ ] |
+| A12 | Copy a disposable recovery key using the button. Verify the warning and check clearing after 30 seconds even with answer clearing Off. Repeat a timed answer copy with the app in the background, then return after expiry. Check for a masked clipboard preview on supported Android keyboards when using the APK. Keep clipboard history out of screenshots. | [ ] | [ ] |
 
 ### Concurrent edits in the PWA
 

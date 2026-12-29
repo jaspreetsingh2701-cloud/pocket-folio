@@ -1,5 +1,23 @@
+import type { Page } from '@playwright/test'
 import { test, expect, tap, button, back } from './fixtures'
 import { fillField, reopen, lock, enterPassword } from './flows/vault'
+
+async function captureCopies(page: Page) {
+  const writes: string[] = []
+  await page.exposeFunction('recordCopy', (text: string) => {
+    writes.push(text)
+  })
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        readText: async () => 'Unrelated copy',
+        writeText: Reflect.get(window, 'recordCopy'),
+      },
+    })
+  })
+  return writes
+}
+
 test('Q01 @portable search, no results and return to the previous query', async ({
   wallet: page,
 }) => {
@@ -17,14 +35,7 @@ test('Q01 @portable search, no results and return to the previous query', async 
   await expect(button(page, 'Open Finance')).toBeVisible()
 })
 test('Q02 selection, copy indicator and denied clipboard access', async ({ wallet: page }) => {
-  const writes: string[] = []
-  await page.exposeFunction('recordCopy', (text: string) => writes.push(text))
-  await page.evaluate(() =>
-    Object.defineProperty(navigator.clipboard, 'writeText', {
-      configurable: true,
-      value: Reflect.get(window, 'recordCopy'),
-    }),
-  )
+  const writes = await captureCopies(page)
   await tap(page, 'Open Career')
   await fillField(page, 'Company', 'Demo Office')
   await fillField(page, 'Joining date', '2025-03-12')
@@ -52,13 +63,7 @@ test('Q02 selection, copy indicator and denied clipboard access', async ({ walle
 test('Q03 private values require confirmation, are masked again and selection clears on lock', async ({
   wallet: page,
 }) => {
-  const writes: string[] = []
-  await page.exposeFunction('recordCopy', (text: string) => writes.push(text))
-  await page.evaluate(() =>
-    Object.defineProperty(navigator.clipboard, 'writeText', {
-      value: Reflect.get(window, 'recordCopy'),
-    }),
-  )
+  const writes = await captureCopies(page)
   await tap(page, 'Open Career')
   await fillField(page, 'Employee ID', 'Sample48723')
   await tap(page, 'Reveal Employee ID')

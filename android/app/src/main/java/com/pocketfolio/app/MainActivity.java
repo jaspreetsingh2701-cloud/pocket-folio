@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppInfoPlugin.class);
         registerPlugin(DeviceCalendarPlugin.class);
+        registerPlugin(SensitiveClipboardPlugin.class);
         registerPlugin(DeviceBackupPlugin.class);
         registerPlugin(VaultBiometricsPlugin.class);
         super.onCreate(savedInstanceState);
