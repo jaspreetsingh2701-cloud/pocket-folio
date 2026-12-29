@@ -15,6 +15,9 @@ export default mergeConfig(app, {
         const file = normalizePath(relative(process.cwd(), id))
         if (!/^src\/.*\.[jt]sx?$/.test(file)) return
         const counters = createInstrumenter({
+          // Avoid dynamic code generation under the production script policy.
+          coverageGlobalScope: 'globalThis',
+          coverageGlobalScopeFunc: false,
           esModules: true,
           compact: false,
           produceSourceMap: true,

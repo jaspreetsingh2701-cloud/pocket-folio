@@ -36,7 +36,7 @@ export function CalendarOptions({ item, onClose }: { item: ScheduleItem; onClose
           </button>
         )}
         {(['google', 'outlook'] as const).map((provider) => (
-          <a key={provider} href={calendarUrl(item, provider)} target="_blank" rel="noreferrer">
+          <a key={provider} href={calendarUrl(item, provider)} target="_blank" rel="noopener noreferrer">
             <CalendarDays size={18} />
             {provider === 'google' ? 'Google Calendar' : 'Outlook Calendar'}
             <ExternalLink className="tw:ml-auto" size={16} />

@@ -605,6 +605,10 @@ body:has(.wallet-sheet[open]) {
 .mobile-shell input[type='checkbox'][role='switch']:checked:after {
   display: none;
 }
+.vault-suspended body {
+  display: none !important;
+}
+
 .vault-covered .mobile-shell,
 .vault-covered .app-shell {
   visibility: hidden;

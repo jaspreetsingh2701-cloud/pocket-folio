@@ -5,7 +5,7 @@ import { useBackAction } from './useBackAction'
 import { finishLaunch } from '../../launch'
 import { WalletLogo } from '../WalletLogo'
 import { SupportLinks } from '../../support/SupportLinks'
-import { isInstalledWebApp, resumeActivityTime } from './sessionTimeout'
+import { clearTabSessions } from './sessionTimeout'
 import {
   disableDeviceUnlock,
   hasDeviceUnlock,
@@ -19,7 +19,6 @@ import {
   confirmVaultRecoveryKey,
   unlockVault,
   recoverVaultWithNewPassword,
-  restoreVaultSession,
   type PendingVaultSetup,
   type VaultDescriptor,
   type VaultSession,
@@ -31,7 +30,6 @@ interface Props {
     vault: VaultDescriptor,
     session: VaultSession,
     isNewVault: boolean,
-    lastActivity?: number,
     previousDescriptor?: VaultDescriptor,
   ) => Promise<boolean>
 }
@@ -57,44 +55,12 @@ export function VaultAccess({ onUnlocked }: Props) {
       setSlowOpen(true)
       finishLaunch()
     }, 12000)
+    clearTabSessions()
     loadVaultDescriptor()
-      .then(async (saved) => {
+      .then((saved) => {
         if (!active) return
         setVault(saved)
-        if (saved && (isAndroidApp || isInstalledWebApp() || window.opener)) {
-          // Installed apps and new windows must never inherit a previous tab's key.
-          try {
-            globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
-          } catch {
-            // Continue to the unlock screen even if browser storage is unavailable.
-          }
-        } else if (saved) {
-          // Restore only within this tab's browser session; sessionStorage survives refresh.
-          try {
-            const serializedKey = globalThis.sessionStorage?.getItem(
-              `pocket-folio-session:${saved.id}`,
-            )
-            const lastActivity = resumeActivityTime(saved.id)
-            if (serializedKey && !lastActivity) {
-              globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
-            } else if (serializedKey) {
-              const session = await restoreVaultSession(saved, serializedKey)
-              if (!active) {
-                session.lock()
-                return
-              }
-              if (await onUnlocked(saved, session, false, lastActivity)) return finishLaunch()
-              globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
-            }
-          } catch {
-            try {
-              globalThis.sessionStorage?.removeItem(`pocket-folio-session:${saved.id}`)
-            } catch {
-              /* Storage may be unavailable. */
-            }
-          }
-        }
-        if (active) setStage(saved ? 'unlock' : 'create')
+        setStage(saved ? 'unlock' : 'create')
       })
       .catch(() => {
         if (active) setStage('unavailable')
@@ -107,7 +73,7 @@ export function VaultAccess({ onUnlocked }: Props) {
       window.clearTimeout(timer)
       active = false
     }
-  }, [onUnlocked])
+  }, [])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -127,7 +93,7 @@ export function VaultAccess({ onUnlocked }: Props) {
         await onUnlocked(vault, session, false)
       } else if (stage === 'recover' && vault) {
         const result = await recoverVaultWithNewPassword(vault, recoveryKey.trim(), newPassword)
-        const recovered = await onUnlocked(result.vault, result.session, false, undefined, vault)
+        const recovered = await onUnlocked(result.vault, result.session, false, vault)
         if (recovered && hasDeviceUnlock(vault.id)) await disableDeviceUnlock(vault.id)
       }
     } catch {

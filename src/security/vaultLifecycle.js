@@ -154,11 +154,7 @@ export async function recoverVaultWithNewPassword(vault, recoveryKey, newPasswor
 export const vaultDescriptorVersion = VAULT_VERSION
 
 
-/**
- * Session-only key handoff. sessionStorage survives a page refresh in the same
- * tab, but is cleared when that tab's browsing session ends. Never store the
- * master password or recovery key.
- */
+/** Transient input to device-unlock encryption. Never persist the serialized key itself. */
 export async function serializeVaultSession(session) {
   if (!session?.isUnlocked || typeof session.getDataKey !== 'function') {
     throw new Error('An unlocked vault session is required')

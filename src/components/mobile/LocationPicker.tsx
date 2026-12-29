@@ -53,7 +53,7 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
         <a
           className="soft-button tw:no-underline"
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           href={search.trim() ? mapsUrl(search) : 'https://www.google.com/maps/'}
         >
           Open Google Maps <ExternalLink size={16} />

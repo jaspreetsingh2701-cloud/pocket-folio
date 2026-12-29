@@ -92,6 +92,30 @@ public class VaultAppTest {
     }
 
     @Test
+    public void bundledPagesApplyPolicyAndDropLegacySessionOnReload() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "!!document.querySelector('#vault-password')");
+            waitFor(app, """
+                document.querySelector('meta[http-equiv="Content-Security-Policy"]')
+                    ?.content.includes("script-src 'self' 'wasm-unsafe-eval'") &&
+                document.querySelector('meta[name="referrer"]')?.content === 'no-referrer'
+                """);
+            evaluate(app, """
+                sessionStorage.setItem('pocket-folio-session:legacy', 'test-only');
+                sessionStorage.setItem('pocket-folio-activity:legacy', '123');
+                window.beforeReload = true;
+                """);
+            app.onActivity(activity -> activity.getBridge().getWebView().reload());
+            waitFor(app, """
+                !window.beforeReload && !!document.querySelector('#vault-password') &&
+                sessionStorage.getItem('pocket-folio-session:legacy') === null &&
+                sessionStorage.getItem('pocket-folio-activity:legacy') === null &&
+                window.Capacitor?.isNativePlatform?.()
+                """);
+        }
+    }
+
+    @Test
     public void webViewRejectsOlderClientsThatCouldOverwriteTheVault() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "!!document.querySelector('#vault-password')");

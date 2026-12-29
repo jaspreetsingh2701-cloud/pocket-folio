@@ -32,9 +32,11 @@ export async function createVault(page: Page, name = 'Jaspreet', omit: string[] 
 export async function home(page: Page) {
   await expect(button(page, 'Settings')).toBeVisible()
 }
-export async function reopen(page: Page) {
+export async function reopen(page: Page, currentPassword = password) {
   await expect(page.locator('[data-save-state]')).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
+  await expect(button(page, 'Unlock vault')).toBeVisible()
+  await enterPassword(page, currentPassword)
   await home(page)
 }
 export async function settings(page: Page, section: string) {

@@ -14,6 +14,7 @@ test('P04 @critical offline launch assets, public pages and install identity sta
     const urls = [
       '/',
       '/index.html',
+      '/launch.js',
       '/privacy.html',
       '/contact.html',
       '/help.html',
@@ -47,6 +48,7 @@ test('P04 @critical offline launch assets, public pages and install identity sta
     complete: true,
   })
   await page.goto('/?source=home')
+  await enterPassword(page)
   await home(page)
   await lock(page)
   await enterPassword(page)
@@ -90,6 +92,7 @@ test('P06 a previously cached scanner asset can be evicted and downloaded again'
     return request.url
   })
   await page.reload()
+  await enterPassword(page)
   await settings(page, 'App')
   await expect(page.getByText(/^Ready offline\./)).toBeVisible({ timeout: 30000 })
   expect(await page.evaluate(async (url) => !!(await caches.match(url)), asset)).toBe(true)

@@ -8,7 +8,7 @@ async function visibility(page: Page, state: 'visible' | 'hidden') {
     document.dispatchEvent(new Event('visibilitychange'))
   }, state)
 }
-test('V04 @critical refresh retains this session, Back and new tabs stay locked', async ({
+test('V04 @critical refresh, Back and new tabs require authentication', async ({
   wallet: page,
   context,
 }) => {
@@ -97,13 +97,23 @@ test('V09 @critical discarded background tab needs authentication after timeout'
   await home(page)
 })
 
-test('V10 refresh during the idle period does not reset the timer', async ({ page }) => {
-  await page.clock.install()
-  await createVault(page)
-  await page.clock.fastForward(4 * 60_000)
-  await reopen(page)
-  await page.clock.fastForward(61_000)
+test('V10 refresh removes legacy credentials and never resumes a browser tab', async ({
+  wallet: page,
+}) => {
+  await expect(page.locator('[data-save-state]')).toHaveAttribute('data-save-state', 'saved')
+  const stored = () =>
+    Object.keys(sessionStorage).filter((key) => /^pocket-folio-(session|activity):/.test(key))
+  expect(await page.evaluate(stored)).toEqual([])
+  await page.evaluate(() => {
+    sessionStorage.setItem('pocket-folio-session:old', 'obsolete')
+    sessionStorage.setItem('pocket-folio-activity:old', String(Date.now()))
+  })
+  await page.reload()
   await expect(button(page, 'Unlock vault')).toBeVisible()
+  expect(await page.evaluate(stored)).toEqual([])
+  await enterPassword(page)
+  await home(page)
+  expect(await page.evaluate(stored)).toEqual([])
 })
 
 test('V11 the first touch after a suspended timeout cannot extend the session', async ({

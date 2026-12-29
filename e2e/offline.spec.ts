@@ -109,6 +109,7 @@ test('P02 interrupted scanner download does not block the wallet and can resume'
     await expect(page.getByText(/Reconnect and reopen to finish/)).toBeVisible({ timeout: 30000 })
     server.state.scannerAvailable = true
     await page.reload()
+    await enterPassword(page)
     await settings(page, 'App')
     await ready(page)
   } finally {
@@ -127,6 +128,7 @@ test('P03 failed service worker install preserves the active shell and refresh p
     await fillField(page, 'Company', 'Before update')
     await expect(page.locator('[data-save-state]')).toHaveAttribute('data-save-state', 'saved')
     await page.reload()
+    await enterPassword(page)
     await settings(page, 'App')
     await ready(page)
     server.state.incompleteUpdate = true
@@ -150,10 +152,12 @@ test('P03 failed service worker install preserves the active shell and refresh p
     expect(result).toBe('redundant')
     await context.setOffline(true)
     await page.reload()
+    await enterPassword(page)
     await home(page)
     await context.setOffline(false)
     server.state.incompleteUpdate = false
     await page.goto(server.url + '/refresh.html')
+    await enterPassword(page)
     await tap(page, 'Open Career')
     await expect(button(page, 'Company Before update')).toBeVisible()
   } finally {

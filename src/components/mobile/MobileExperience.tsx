@@ -26,14 +26,12 @@ import {
   resetVault,
 } from './resetVault'
 import { decryptJson, encryptJson, type EncryptedRecord } from '../../security/crypto'
-import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { VaultAccess } from './VaultAccess'
 import {
   isInstalledWebApp,
   lockIntervals,
   readAutoLockMinutes,
-  recordTabActivity,
   saveAutoLockMinutes,
 } from './sessionTimeout'
 import { SmartForms, ReviewAnswers } from './SmartForms'
@@ -97,19 +95,6 @@ import {
   VaultConflictError,
   vaultRevision,
 } from './mobileDatabase'
-
-async function rememberBrowserSession(session: VaultSession, activityTime = Date.now()) {
-  if (isAndroidApp || isInstalledWebApp()) return
-  try {
-    const serializedKey = await serializeVaultSession(session)
-    if (session.isUnlocked) {
-      recordTabActivity(session.vaultId, activityTime)
-      globalThis.sessionStorage?.setItem(`pocket-folio-session:${session.vaultId}`, serializedKey)
-    }
-  } catch {
-    // Storage may be unavailable. Password unlock remains available on refresh.
-  }
-}
 
 const QuickList = lazy(() => import('./QuickList'))
 const MobileSettings = lazy(() =>
@@ -346,7 +331,6 @@ export function MobileExperience() {
       descriptor: VaultDescriptor,
       session: VaultSession,
       isNewVault: boolean,
-      lastActivity?: number,
       previousDescriptor?: VaultDescriptor,
     ) => {
       setStorageReady(false)
@@ -373,11 +357,9 @@ export function MobileExperience() {
         }
         loadProfiles(data)
         unsavedDraft.current = null
-        // Refreshing the page must not extend the inactivity window.
-        lastActivityRef.current = lastActivity ?? Date.now()
+        lastActivityRef.current = Date.now()
         setVault(descriptor)
         setVaultSession(session)
-        await rememberBrowserSession(session, lastActivityRef.current)
         setStorageReady(true)
         return true
       } catch (error) {
@@ -1020,11 +1002,6 @@ export function MobileExperience() {
         }
       }
       vaultSession.lock()
-      try {
-        globalThis.sessionStorage?.removeItem(`pocket-folio-session:${vault.id}`)
-      } catch {
-        /* Storage may be unavailable. */
-      }
       setVaultSession(null)
       setConflict(false)
       setSaveError('')
@@ -1098,10 +1075,6 @@ export function MobileExperience() {
       }
       timeoutId = window.setTimeout(checkAndSchedule, remaining)
     }
-    const rememberActivity = () => {
-      if (!isAndroidApp && !isInstalledWebApp())
-        recordTabActivity(vaultSession.vaultId, lastActivityRef.current)
-    }
     const recordActivity = () => {
       if (document.visibilityState !== 'visible') return
       const now = Date.now()
@@ -1109,13 +1082,9 @@ export function MobileExperience() {
       if (now - lastActivityRef.current < inactivityMs) lastActivityRef.current = now
       checkAndSchedule()
     }
-    const handlePageHide = () => {
-      clearTimer()
-      rememberActivity()
-    }
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') checkAndSchedule()
-      else handlePageHide()
+      else clearTimer()
     }
     // Android/PWA app switching can resume through page lifecycle or window focus
     // without delivering the visibility event consistently. Re-check elapsed wall time
@@ -1135,7 +1104,7 @@ export function MobileExperience() {
     document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('pageshow', handleResume)
     window.addEventListener('focus', handleResume)
-    window.addEventListener('pagehide', handlePageHide)
+    window.addEventListener('pagehide', clearTimer)
     checkAndSchedule()
     return () => {
       clearTimer()
@@ -1143,7 +1112,7 @@ export function MobileExperience() {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('pageshow', handleResume)
       window.removeEventListener('focus', handleResume)
-      window.removeEventListener('pagehide', handlePageHide)
+      window.removeEventListener('pagehide', clearTimer)
     }
   }, [vaultSession, storageReady, lockVault, autoLockMinutes])
 
@@ -1158,7 +1127,7 @@ export function MobileExperience() {
     resetProfileScreen()
     setVault(descriptor)
     setVaultSession(session)
-    await rememberBrowserSession(session)
+    lastActivityRef.current = Date.now()
     setStorageReady(true)
   }
 
@@ -1193,13 +1162,24 @@ export function MobileExperience() {
   const walletHome = profileName && !reviewing && !profilePage && screen === 'Home'
 
   useEffect(() => {
+    // Keep the cached document concealed until React renders the locked screen,
+    // including while a pending edit is being saved or encrypted.
+    if (!vaultSession) document.documentElement.classList.remove('vault-suspended')
     function changeVisibility() {
       const hidden = document.visibilityState === 'hidden'
       document.documentElement.classList.toggle('vault-covered', hidden && preferences.shield)
       if (hidden && preferences.lockOnExit && vaultSession) void lockVault()
     }
+    // Back/forward cache can revive the same JS heap without a fresh vault load.
+    function onPageHide(event: PageTransitionEvent) {
+      if (!event.persisted || !vaultSession) return
+      document.documentElement.classList.add('vault-suspended')
+      void lockVault()
+    }
+    window.addEventListener('pagehide', onPageHide)
     document.addEventListener('visibilitychange', changeVisibility)
     return () => {
+      window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', changeVisibility)
       document.documentElement.classList.remove('vault-covered')
     }

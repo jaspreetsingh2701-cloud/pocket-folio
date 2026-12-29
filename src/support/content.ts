@@ -148,7 +148,7 @@ export const articles = {
       ],
       [
         'Storage and unlocking',
-        'Pocket Vault encrypts saved vault records and attachments on your device. While unlocked, the app uses readable data in memory. The web app can keep an unlock key in browser session storage so a tab can survive a refresh. Locking removes that session key. Local settings, backup dates, storage preferences, app files and some unlock metadata are stored separately from encrypted records.',
+        'Pocket Vault encrypts saved vault records and attachments on your device. While unlocked, the app uses readable data in memory. The web app keeps your active unlock key in memory. Reloading the page or opening another tab requires unlocking again, even with automatic locking turned off. Local settings, backup dates, storage preferences, app files and some unlock metadata are stored separately from encrypted records.',
       ],
       [
         'Device features',

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { browserHeaders, deploymentHeaders, policyMeta } from './scripts/browserPolicy'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { publicSupport, supportFiles } from './scripts/publicSupport'
@@ -8,10 +9,21 @@ import { checkRelease, releaseChannel } from './scripts/readiness'
 let release: ReturnType<typeof releaseInfo> & { channel: 'development' | 'internal' | 'production' }
 
 export default defineConfig({
+  preview: { headers: browserHeaders },
   plugins: [
     react(),
     tailwindcss(),
     publicSupport(),
+    {
+      name: 'pocket-vault-browser-policy',
+      apply: 'build',
+      transformIndexHtml(html) {
+        return html.replace('<head>', '<head>\n    ' + policyMeta)
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: '_headers', source: deploymentHeaders })
+      },
+    },
     {
       name: 'pocket-vault-offline-assets',
       enforce: 'post',
@@ -59,6 +71,7 @@ export default defineConfig({
           id: release.id,
           files: [
             'index.html',
+            'launch.js',
             ...supportFiles,
             'manifest.webmanifest',
             'wallet.png',

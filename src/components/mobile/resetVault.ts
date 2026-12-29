@@ -1,20 +1,10 @@
+import { clearTabSessions } from './sessionTimeout'
 import { disableDeviceUnlock, hasDeviceUnlock } from './deviceUnlock'
 import { unlockVault, type VaultSession } from '../../security/vaultLifecycle'
 import { eraseVault, loadEncryptedAppData, loadVaultDescriptor } from './mobileDatabase'
 
 const channelName = 'pocket-folio-reset'
 let channel: BroadcastChannel | undefined
-
-function clearTabSessions() {
-  try {
-    for (const key of Object.keys(sessionStorage)) {
-      if (key.startsWith('pocket-folio-session:') || key.startsWith('pocket-folio-activity:'))
-        sessionStorage.removeItem(key)
-    }
-  } catch {
-    // An unavailable session store must not block a committed restore.
-  }
-}
 
 // Use the listening channel so the tab performing the restore does not reload itself.
 export function invalidateReplacedSessions() {

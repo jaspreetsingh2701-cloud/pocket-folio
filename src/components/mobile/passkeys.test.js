@@ -12,8 +12,6 @@ import {
 import {
   readAutoLockMinutes,
   saveAutoLockMinutes,
-  recordTabActivity,
-  resumeActivityTime,
 } from './sessionTimeout'
 import { recordBackup, readLastBackup, readBackupSize } from './backupReminder'
 
@@ -147,13 +145,11 @@ test.each([
 ])('native failure %s has specific guidance', (code, copy) => {
   expect(biometricError({ code })).toContain(copy)
 })
-test('blocked browser storage requires authentication on resume and tolerates optional metadata failures', () => {
+test('blocked browser storage tolerates optional metadata failures', () => {
   vi.stubGlobal('localStorage', undefined)
   vi.stubGlobal('sessionStorage', undefined)
-  recordTabActivity(vaultId, Date.now())
   saveAutoLockMinutes(10)
   expect(readAutoLockMinutes()).toBe(5)
-  expect(resumeActivityTime(vaultId)).toBeUndefined()
   expect(hasDeviceUnlock(vaultId)).toBe(false)
   recordBackup(vaultId, '2026-01-01', 124)
   expect(readLastBackup(vaultId)).toBeNull()

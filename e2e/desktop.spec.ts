@@ -266,20 +266,25 @@ test('W08 workspace keeps data tools, set creation and lock in context', async (
 test('W09 workspace buttons follow mobile theme and leather changes', async ({ wallet: page }) => {
   const main = page.getByRole('main')
   const home = button(main, 'View Home')
-  const color = () => home.evaluate((element) => getComputedStyle(element).backgroundColor)
+  // Compare settled theme colors, never a frame of the button's color transition.
+  const settledColor = () =>
+    home.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished))
+      return getComputedStyle(element).backgroundColor
+    })
   await tap(page, 'Settings')
   await tap(page, 'Personalization')
-  const cognac = await color()
+  const cognac = await settledColor()
   await page.setViewportSize({ width: 1280, height: 900 })
   const sections = page.getByRole('navigation', { name: 'Settings sections' })
   await expect(sections).toBeVisible()
   await expect(home).toHaveCSS('background-color', cognac)
   await tap(main, 'Olive')
   await expect(home).not.toHaveCSS('background-color', cognac)
-  const olive = await color()
+  const olive = await settledColor()
   await tap(main, 'dark')
   await expect(home).not.toHaveCSS('background-color', olive)
-  const darkOlive = await color()
+  const darkOlive = await settledColor()
   await tap(sections, 'Profiles')
   await expect(button(main, 'Add profile')).toHaveCSS('background-color', darkOlive)
   await tap(page.getByRole('navigation', { name: 'Workspace' }), 'Overview')

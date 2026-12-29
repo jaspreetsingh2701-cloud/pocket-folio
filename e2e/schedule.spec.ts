@@ -39,6 +39,7 @@ test('A02 A03 linked event, overlap, Maps validation, calendar drafts and alarm 
   await tap(page, 'Change location')
   const picker = page.getByRole('dialog', { name: 'Choose location' })
   await expect(picker.getByRole('link')).toHaveAttribute('href', /query=Clinic$/)
+  await expect(picker.getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer')
   const address = picker.getByPlaceholder('Paste Maps link or type address')
   await address.fill('https://example.org/untrusted')
   await expect(button(page, 'Use this location')).toBeDisabled()
@@ -48,8 +49,11 @@ test('A02 A03 linked event, overlap, Maps validation, calendar drafts and alarm 
   await tap(page, 'Save event')
   await expect(page.locator('article a').first()).toHaveAttribute('href', url)
   await tap(page, 'Add to calendar')
-  for (const name of ['Google Calendar', 'Outlook Calendar'])
-    await expect(page.getByRole('link', { name })).toHaveAttribute('href', /Testabc/)
+  for (const name of ['Google Calendar', 'Outlook Calendar']) {
+    const link = page.getByRole('link', { name })
+    await expect(link).toHaveAttribute('href', /Testabc/)
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  }
   const download = page.waitForEvent('download')
   await tap(page, 'Download .ics')
   const calendar = await readFile(await (await download).path(), 'utf8')

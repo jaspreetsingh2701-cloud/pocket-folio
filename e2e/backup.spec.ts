@@ -87,14 +87,14 @@ test('B01 I01 @critical restore two profiles with list, private field, related c
     const sessionCount = () =>
       Object.keys(sessionStorage).filter((name) => name.startsWith('pocket-folio-session:')).length
     expect(await stale.evaluate(sessionCount)).toBe(0)
-    expect(await other.evaluate(sessionCount)).toBe(1)
+    expect(await other.evaluate(sessionCount)).toBe(0)
     await stale.close()
-    await reopen(other)
+    await reopen(other, 'Recovered vault password')
     await tap(other, 'Search')
     await tap(other, 'Open Groceries')
     await expect(other.locator('.list-word span')).toHaveText(['Apricots', 'Pears'])
     await expect(other.getByRole('checkbox', { name: 'Check Pears' })).toBeChecked()
-    await reopen(other)
+    await reopen(other, 'Recovered vault password')
     await settings(other, 'Profiles')
     await tap(other, 'First profile')
     await tap(other, 'Open Career')

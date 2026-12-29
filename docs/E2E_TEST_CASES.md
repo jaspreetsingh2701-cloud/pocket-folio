@@ -19,7 +19,7 @@ pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06|U07|U08"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 108 Chromium, 8 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 111 Chromium, 8 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -57,6 +57,14 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | B05 @critical same-vault restore locks the second tab and preserves the importing tab | chromium |
 | B06 @critical offline PWA verifies without replacement and restores with a new password | chromium |
 | B07 @critical recover on first launch without creating a temporary vault | chromium |
+
+## [browser-policy.spec.ts](../e2e/browser-policy.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| H05 @critical vault and public pages deliver the browser policy | chromium |
+| H06 @critical cached PWA keeps its policy and requires offline authentication | chromium |
+| V13 @critical returning from the back-forward cache locks even with auto-lock off | chromium |
 
 ## [cards.spec.ts](../e2e/cards.spec.ts)
 
@@ -199,13 +207,13 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 
 | Playwright title | Projects |
 | --- | --- |
-| V04 @critical refresh retains this session, Back and new tabs stay locked | chromium |
+| V04 @critical refresh, Back and new tabs require authentication | chromium |
 | V05 auto-lock counts time in the background, returning alone does not extend it | chromium |
 | V06 immediate background lock requires fresh authentication | chromium |
 | V07 @portable a new vault defaults to five minutes without a saved preference | chromium, firefox, webkit |
 | V08 explicitly disabling auto-lock survives refresh and backgrounding | chromium |
 | V09 @critical discarded background tab needs authentication after timeout | chromium |
-| V10 refresh during the idle period does not reset the timer | chromium |
+| V10 refresh removes legacy credentials and never resumes a browser tab | chromium |
 | V11 the first touch after a suspended timeout cannot extend the session | chromium |
 | V12 invalid saved lock preference falls back to five minutes | chromium |
 
