@@ -1,12 +1,16 @@
-# Pocket Folio monetization strategy
+# Pocket Vault monetization strategy
 
-**Status — Proposal only.** Complete product testing and review the results before starting billing work. Keep every feature available during testing. No ads, purchase prompts, trial timers, analytics SDKs or payment code are part of this phase.
+**Current app.** Settings → Plans & upgrade shows Free as the current plan and Pocket Vault Pro as coming soon. The link opens https://pocketvault.com/ without vault parameters. Confirm domain ownership and the destination before publishing. No billing, feature limits, account creation or cloud transfers are enabled.
 
-## Recommendation
+**Planned paid feature.** Optional cloud sync will let users keep their vault up to date across devices. Keep the local vault, offline access and encrypted backup and restore available without an account. Require explicit opt-in and review encryption, device recovery, conflict handling, deletion and privacy disclosures before enabling sync. Pricing and billing frequency are undecided.
 
-Keep a useful personal vault free indefinitely. Offer **Pocket Folio Pro** as one permanent, one-time purchase on Android. Charge for time saved when capturing documents, managing several profiles and reusing information. Keep access to the user's own data independent of payment.
+The one-time local upgrade and sample prices below are proposals for evaluation after testing. They do not promise lifetime cloud storage.
 
-Pocket Folio works offline, has no app account and stores information locally. A person may use it only when a document expires, a trip comes up or a form needs filling. A short trial starting at installation could expire before that person needs the app a second time.
+## Earlier proposal for local features
+
+Keep a useful personal vault free indefinitely. Offer **Pocket Vault Pro** as one permanent, one-time purchase on Android. Charge for time saved when capturing documents, managing several profiles and reusing information. Keep access to the user's own data independent of payment.
+
+Pocket Vault works offline, has no app account and stores information locally. A person may use it only when a document expires, a trip comes up or a form needs filling. A short trial starting at installation could expire before that person needs the app a second time.
 
 ## Model comparison
 

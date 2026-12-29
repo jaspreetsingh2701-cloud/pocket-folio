@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Workspace } from '../desktop/Workspace'
+import { Workspace, WorkspaceIntro } from '../desktop/Workspace'
+import type { SettingsPage } from './MobileSettings'
 import { useWideLayout } from '../desktop/useWideLayout'
 import { isAndroidApp } from './androidBiometrics'
 import { ConfirmationContext, useConfirmationHost } from './useConfirmation'
@@ -36,7 +37,6 @@ import {
   saveAutoLockMinutes,
 } from './sessionTimeout'
 import { SmartForms, ReviewAnswers } from './SmartForms'
-import { DocumentExpiry } from './DocumentExpiry'
 import { isDue, eventEnd } from './schedule'
 import { DocumentScan } from './DocumentScan'
 import { readLastBackup } from './backupReminder'
@@ -44,7 +44,6 @@ import { useAnswerCopy } from './useAnswerCopy'
 import { activeCards, changePin, documentDates, isPrivate } from './walletDisplay'
 import { Check } from 'lucide-react'
 import { usePockets } from './usePockets'
-import { Profiles } from './Profiles'
 import { TemplateLibrary } from './TemplateLibrary'
 import { createCard, employmentTemplate, upgradeTemplate } from './cardTemplates'
 import { timelineNote, checkTimelineChange, moveDetailRow, detailRows } from './timeline'
@@ -131,7 +130,6 @@ type NoticeAction = { kind: 'revert'; run: () => void } | { kind: 'undo' | 'view
 
 type Screen =
   | 'Home'
-  | 'Profiles'
   | 'AddProfile'
   | 'Templates'
   | 'SmartForms'
@@ -254,9 +252,17 @@ export function MobileExperience() {
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null)
   const [selectedSubcardId, setSelectedSubcardId] = useState<string | null>(null)
   const [selectedFields, setSelectedFields] = useState<string[]>([])
-  const [profilePage, setProfilePage] = useState<
+  const [profilePage, setProfileRoute] = useState<
     'profile' | 'overview' | 'settings' | 'recovery' | null
   >(null)
+  const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null)
+  const setProfilePage = useCallback(
+    (next: typeof profilePage, section: SettingsPage | null = null) => {
+      setSettingsPage(next === 'recovery' ? 'Security' : section)
+      setProfileRoute(next)
+    },
+    [],
+  )
   const inSettings = profilePage === 'settings' || profilePage === 'recovery'
   const [searchReturnScreen, setSearchReturnScreen] = useState<Screen>('Home')
   const [editingCardId, setEditingCardId] = useState<string | null>(null)
@@ -543,16 +549,22 @@ export function MobileExperience() {
   }
   const openScan = () => {
     setScanOrigin(screen)
-    setSettingsOrigin(inSettings)
+    if (screen !== 'Expiry') setSettingsOrigin(inSettings)
     setProfilePage(null)
     setScreen('Scan')
   }
-  const returnToSettings = () => {
-    if (settingsOrigin) setProfilePage('settings')
+  function selectSettingsPage(next: SettingsPage | null) {
+    if (next === 'Document expiry') {
+      if (screen !== 'Expiry') openExpiry()
+      return
+    }
     setScreen('Home')
+    if (screen === 'Expiry' && !settingsOrigin && !next) setProfilePage(null)
+    else setProfilePage('settings', next)
   }
 
   const goHome = () => {
+    setReviewing(false)
     setScreen('Home')
     setFocusId(undefined)
     setSelectedWalletId(null)
@@ -1202,7 +1214,8 @@ export function MobileExperience() {
   if (!vaultSession || !vault || !storageReady) {
     return (
       <div className="mobile-experience vault-locked" {...appearance}>
-        <div className="mobile-shell">
+        <div className={wide ? 'mobile-shell desk-entry' : 'mobile-shell'}>
+          {wide && <WorkspaceIntro />}
           <VaultAccess onUnlocked={handleVaultUnlocked} />
           {vaultError && (
             <p className="vault-access-error" role="alert">
@@ -1245,25 +1258,9 @@ export function MobileExperience() {
       <MobileWelcome
         existing={!profileName && !!(allCards.length || savedForms.length)}
         otherNames={[active, ...others].map((p) => p.profileName)}
-        onCancel={profileName ? () => setScreen('Profiles') : undefined}
+        onCancel={profileName ? () => selectSettingsPage('Profiles') : undefined}
         onContinue={(name, selection) => {
           createProfile(name, selection)
-          resetProfileScreen()
-        }}
-      />
-    )
-  else if (screen === 'Profiles')
-    content = (
-      <Profiles
-        active={active}
-        others={others}
-        onBack={() => {
-          setScreen('Home')
-          setProfilePage('settings')
-        }}
-        onAdd={() => setScreen('AddProfile')}
-        onSelect={(profile) => {
-          switchProfile(profile)
           resetProfileScreen()
         }}
       />
@@ -1291,21 +1288,31 @@ export function MobileExperience() {
         onCopy={copySelection}
       />
     )
-  else if (inSettings)
+  else if (inSettings || screen === 'Expiry')
     content = (
       <MobileSettings
-        initialPage={profilePage === 'recovery' ? 'Security' : undefined}
-        profileName={profileName}
-        onProfiles={() => {
-          setProfilePage(null)
-          setScreen('Profiles')
+        workspace={wide}
+        selected={screen === 'Expiry' ? 'Document expiry' : settingsPage}
+        onSelect={selectSettingsPage}
+        recovery={profilePage === 'recovery'}
+        profiles={{
+          active,
+          others,
+          onAdd: () => {
+            setProfilePage(null)
+            setScreen('AddProfile')
+          },
+          onSelect: (profile) => {
+            switchProfile(profile)
+            resetProfileScreen()
+          },
         }}
+        onOpenDocument={openWallet}
         cards={cards}
-        onBack={() => setProfilePage(null)}
+        onBack={goHome}
         preferences={preferences}
         updatePreferences={updatePreferences}
         expiryCount={expiryAlerts.length}
-        onExpiry={openExpiry}
         onScan={openScan}
         onBin={() => {
           setProfilePage(null)
@@ -1612,17 +1619,6 @@ export function MobileExperience() {
         }}
       />
     )
-  else if (screen === 'Expiry')
-    content = (
-      <DocumentExpiry
-        cards={cards}
-        days={preferences.expiryDays}
-        onDays={(expiryDays) => updatePreferences({ expiryDays })}
-        onScan={openScan}
-        onOpen={openWallet}
-        onBack={returnToSettings}
-      />
-    )
   else if (screen === 'Scan')
     content = (
       <DocumentScan
@@ -1630,7 +1626,9 @@ export function MobileExperience() {
         initial={selectedWallet}
         onBack={() => {
           setScreen(scanOrigin)
-          if (settingsOrigin && scanOrigin === 'Home') setProfilePage('settings')
+          if (settingsOrigin && scanOrigin === 'Home') {
+            setProfilePage('settings', wide ? 'Data' : null)
+          }
         }}
         onSave={async (target, field, file) => {
           await saveAnswer(target, field, file)
@@ -1649,7 +1647,7 @@ export function MobileExperience() {
         now={today}
         onBack={() => {
           setScreen('Home')
-          setProfilePage('settings')
+          setProfilePage('settings', wide ? 'Data' : null)
         }}
         onRestore={restoreCard}
       />
@@ -1677,11 +1675,8 @@ export function MobileExperience() {
         onClear={clearPickedFields}
       />
     )
-  const showWorkspace =
-    wide &&
-    Boolean(
-      walletHome || (!reviewing && !profilePage && screen === 'WalletDetail' && selectedWallet),
-    )
+  const showWorkspace = wide && Boolean(profileName)
+  const workspacePage = reviewing ? 'Review' : (profilePage ?? screen)
   const alerts = (
     <>
       {walletHome && dueCount > 0 && (
@@ -1717,8 +1712,9 @@ export function MobileExperience() {
       }}
     >
       <div
-        className={`mobile-shell${showWorkspace ? ' desk' : profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
+        className={`mobile-shell${wide ? (profileName ? ' desk' : ' desk-entry') : profilePage ? ' profile-mode' : walletHome ? ' folio-shell' : ''}`}
       >
+        {wide && !profileName && <WorkspaceIntro />}
         {walletHome && !wide && (
           <WalletHomeHeader
             userName={profileName}
@@ -1742,7 +1738,8 @@ export function MobileExperience() {
                 <Workspace
                   name={profileName}
                   cards={activeCards(cards)}
-                  selected={walletHome ? null : parentWallet}
+                  page={workspacePage}
+                  selected={workspacePage === 'WalletDetail' ? parentWallet : null}
                   recent={recent}
                   sets={homeSets(savedForms)}
                   upcoming={active.schedule}
@@ -1751,16 +1748,30 @@ export function MobileExperience() {
                   picked={pickedFields.length}
                   onReview={reviewSelection}
                   onSet={openForms}
-                  onOpen={openWallet}
+                  onOpen={(card, section) => {
+                    setReviewing(false)
+                    openWallet(card, section)
+                    setDetailOrigin('Home')
+                    setFromProfile(false)
+                  }}
                   onHome={goHome}
                   onAdd={() => setCardAction({ type: 'add' })}
-                  onManage={() => setScreen('AllCards')}
-                  onSchedule={() => openSchedule(false)}
+                  onManage={() => {
+                    goHome()
+                    setScreen('AllCards')
+                  }}
+                  onSchedule={() => {
+                    goHome()
+                    openSchedule(false)
+                  }}
                   onProfile={() => {
                     goHome()
                     openProfile('profile')
                   }}
-                  onProfiles={() => setScreen('Profiles')}
+                  onProfiles={() => {
+                    goHome()
+                    selectSettingsPage('Profiles')
+                  }}
                   onSettings={() => {
                     goHome()
                     openProfile('settings')

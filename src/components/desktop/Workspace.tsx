@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { Suspense, useRef, useState, type ReactNode } from 'react'
 import {
   CalendarDays,
   CheckSquare,
@@ -25,6 +25,7 @@ import { DocumentList } from './DocumentList'
 import './workspace.css'
 
 interface Props extends Omit<OverviewProps, 'onAllCards'> {
+  page: string
   selected?: Wallet | null
   children?: ReactNode
   alerts?: ReactNode
@@ -39,12 +40,26 @@ interface Props extends Omit<OverviewProps, 'onAllCards'> {
   onLock: () => void
 }
 
+export function WorkspaceIntro() {
+  return (
+    <aside className="desk-intro">
+      <WalletLogo className="vault-emblem" />
+      <strong>Pocket Vault</strong>
+      <p>Keep your cards, documents and lists together. Open them even when you’re offline.</p>
+      <span>
+        <ShieldCheck size={18} /> Encrypted on this device
+      </span>
+    </aside>
+  )
+}
+
 export function Workspace(props: Props) {
   const { name, cards, selected, onOpen, onHome, onAdd, onManage } = props
   const [query, setQuery] = useState('')
   const [documents, setDocuments] = useState(false)
   const search = useRef<HTMLInputElement>(null)
-  const searching = Boolean(query.trim())
+  const secondary = props.page !== 'Home' && !selected
+  const searching = Boolean(query.trim()) && !secondary
   const library = Boolean(selected || searching) && !documents
   const pinned = cards.filter((card) => card.pinned)
   const initials = name
@@ -56,20 +71,22 @@ export function Workspace(props: Props) {
     .toUpperCase()
   const matches = library ? searchCards(cards, query) : []
 
-  function overview() {
+  function navigate(action: () => void) {
     setDocuments(false)
     setQuery('')
-    onHome()
+    action()
+    window.scrollTo(0, 0)
   }
-  useBackAction(!selected && (searching || documents) ? overview : undefined)
+  function overview() {
+    navigate(onHome)
+  }
+  useBackAction(!secondary && !selected && (searching || documents) ? overview : undefined)
   function openCard(card: Wallet) {
-    setQuery('')
-    setDocuments(false)
-    onOpen(card)
+    navigate(() => onOpen(card))
   }
   function allCards() {
     if (cards.length) openCard(cards[0])
-    else onManage()
+    else navigate(onManage)
   }
 
   return (
@@ -87,7 +104,7 @@ export function Workspace(props: Props) {
             placeholder={documents ? 'Search documents' : 'Search cards and files'}
             value={query}
             onChange={(event) => {
-              if (selected) onHome()
+              if (selected || secondary) onHome()
               setQuery(event.target.value)
             }}
             onKeyDown={(event) => {
@@ -116,7 +133,7 @@ export function Workspace(props: Props) {
           className="desk-avatar"
           aria-label="Profiles"
           title={name}
-          onClick={props.onProfiles}
+          onClick={() => navigate(props.onProfiles)}
         >
           {initials}
         </button>
@@ -124,11 +141,17 @@ export function Workspace(props: Props) {
       <div className="desk-body">
         <nav className="desk-nav" aria-label="Workspace">
           <span>Workspace</span>
-          <button aria-current={!library && !documents ? 'page' : undefined} onClick={overview}>
+          <button
+            aria-current={!secondary && !library && !documents ? 'page' : undefined}
+            onClick={overview}
+          >
             <LayoutGrid />
             Overview
           </button>
-          <button aria-current={library ? 'page' : undefined} onClick={allCards}>
+          <button
+            aria-current={library || props.page === 'AllCards' ? 'page' : undefined}
+            onClick={allCards}
+          >
             <Layers />
             All cards
           </button>
@@ -143,15 +166,26 @@ export function Workspace(props: Props) {
             <Files />
             Documents
           </button>
-          <button onClick={props.onSchedule}>
+          <button
+            aria-current={props.page === 'Schedule' ? 'page' : undefined}
+            onClick={() => navigate(props.onSchedule)}
+          >
             <CalendarDays />
             Schedule
           </button>
-          <button onClick={props.onProfile}>
+          <button
+            aria-current={
+              props.page === 'profile' || props.page === 'overview' ? 'page' : undefined
+            }
+            onClick={() => navigate(props.onProfile)}
+          >
             <Users />
             All details
           </button>
-          <button onClick={props.onRecovery}>
+          <button
+            aria-current={props.page === 'recovery' ? 'page' : undefined}
+            onClick={() => navigate(props.onRecovery)}
+          >
             <KeyRound />
             Recovery
           </button>
@@ -167,7 +201,14 @@ export function Workspace(props: Props) {
             </>
           )}
           <div className="tw:mt-auto" />
-          <button onClick={props.onSettings}>
+          <button
+            aria-current={
+              ['settings', 'AddProfile', 'Expiry', 'Bin', 'Scan'].includes(props.page)
+                ? 'page'
+                : undefined
+            }
+            onClick={() => navigate(props.onSettings)}
+          >
             <Settings />
             Settings
           </button>
@@ -182,13 +223,17 @@ export function Workspace(props: Props) {
         </nav>
         <div className="desk-content">
           {props.alerts}
-          {props.picked > 0 && !selected && (
+          {props.picked > 0 && !selected && !secondary && (
             <button className="desk-link tw:mb-3" onClick={props.onReview}>
               <CheckSquare size={16} />
               Review selected details ({props.picked})
             </button>
           )}
-          {documents ? (
+          {secondary ? (
+            <div className="desk-page" data-page={props.page}>
+              <Suspense fallback={<p role="status">Opening…</p>}>{props.children}</Suspense>
+            </div>
+          ) : documents ? (
             <main>
               <div className="desk-heading">
                 <h1>Documents</h1>
@@ -215,7 +260,7 @@ export function Workspace(props: Props) {
                     <h2>My cards</h2>
                     <button
                       className="desk-link"
-                      onClick={onManage}
+                      onClick={() => navigate(onManage)}
                       aria-label="Manage cards"
                       title="Manage cards"
                     >
@@ -234,9 +279,7 @@ export function Workspace(props: Props) {
                   {!matches.length && <p className="desk-empty">No matching cards.</p>}
                 </section>
                 {selected ? (
-                  <div className="desk-panel desk-inspector">
-                    {props.children}
-                  </div>
+                  <div className="desk-panel desk-inspector">{props.children}</div>
                 ) : (
                   <main className="desk-panel">
                     <h2>Matching files</h2>

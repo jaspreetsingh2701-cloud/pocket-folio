@@ -64,7 +64,7 @@ export function SetLibrary({
     )
   }
   return (
-    <main className="mobile-content">
+    <main className="mobile-content set-library">
       <PageHeader
         title="My sets"
         onBack={onClose}
@@ -96,27 +96,29 @@ export function SetLibrary({
           </div>
         </>
       )}
-      <div className="section-heading">
-        <h2>On Home</h2>
-        <small>
-          {pinned.length} of {setLimit}
-        </small>
-      </div>
-      {pinned.length ? (
-        list(pinned)
-      ) : (
-        <p className="muted">Use the menu beside a set to pin it here.</p>
-      )}
+      <section>
+        <div className="section-heading">
+          <h2>On Home</h2>
+          <small>
+            {pinned.length} of {setLimit}
+          </small>
+        </div>
+        {pinned.length ? (
+          list(pinned)
+        ) : (
+          <p className="muted">Use the menu beside a set to pin it here.</p>
+        )}
+      </section>
       {!!others.length && (
-        <>
+        <section>
           <div className="section-heading">
             <h2>Other sets</h2>
           </div>
           {list(others)}
-        </>
+        </section>
       )}
       {!!suggestions.length && (
-        <>
+        <section>
           <div className="section-heading">
             <h2>Based on your cards</h2>
           </div>
@@ -134,7 +136,7 @@ export function SetLibrary({
               </button>
             ))}
           </div>
-        </>
+        </section>
       )}
       {managing && (
         <WalletSheet title={managing.name} onClose={() => setManaging(undefined)}>

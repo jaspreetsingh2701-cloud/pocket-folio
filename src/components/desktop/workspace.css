@@ -1,34 +1,14 @@
-.mobile-shell.desk {
+.mobile-shell.desk,
+.mobile-shell.desk-entry {
   --rail: clamp(174px, 17vw, 238px);
   --top: 66px;
   --gap: clamp(16px, 2.7vw, 40px);
-  --bg: #f5f7fb;
-  --ink: #1c2941;
-  --paper: white;
-  --line: #e1e6f0;
-  --secondary: #576782;
-  --accent: #5c4ac6;
-  --primary: #6252cd;
-  --on-primary: white;
-  --active: #eeebff;
-  --safe: #086954;
-  --soft: var(--active);
+  --active: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  --safe: var(--accent);
   --serif: 'Segoe UI', system-ui, sans-serif;
   max-width: none;
   background: var(--bg);
   font-size: 14px;
-}
-[data-theme='dark'] .desk {
-  --bg: #161c1e;
-  --ink: #f4f7ff;
-  --paper: #20282a;
-  --line: #354447;
-  --secondary: #b9c7d5;
-  --accent: #87e2d4;
-  --primary: #8de0d0;
-  --on-primary: #142c2a;
-  --active: #24433f;
-  --safe: #91e6cf;
 }
 .desk-top,
 .desk-nav,
@@ -434,4 +414,260 @@
   .desk-inspector .detail-toolbar .soft-button {
     padding-inline: 9px;
   }
+}
+
+/* Secondary routes share the workspace header, gutters and navigation. */
+.desk-page {
+  container-type: inline-size;
+}
+.desk .desk-page > .mobile-content {
+  padding: 0;
+  min-width: 0;
+}
+.desk-page .page-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.desk-page .page-header > div {
+  display: contents;
+}
+.desk .desk-page .page-header h1 {
+  flex: 1;
+  order: 1;
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+}
+.desk-page .page-header > div > :not(:first-child) {
+  order: 2;
+}
+.desk-page .profile-search {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.desk-page .profile-search label {
+  flex: 1;
+}
+.desk-page .profile-search button {
+  margin-top: 0;
+}
+.desk-page .settings-detail .add-profile {
+  max-width: 200px;
+}
+.desk-page .settings-split {
+  display: grid;
+  grid-template-columns: clamp(184px, 25%, 264px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 3cqi, 36px);
+}
+.desk-page .settings-menu {
+  position: sticky;
+  top: calc(var(--top) + 12px);
+  max-height: calc(100dvh - var(--top) - 24px);
+  overflow-y: auto;
+  padding: 4px;
+}
+.desk-page .settings-menu section {
+  margin-bottom: 18px;
+}
+.mobile-shell.desk .settings-menu h2 {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  margin: 0 8px 6px;
+}
+.desk-page .settings-menu .wallet-panel {
+  padding: 4px;
+}
+.desk-page .settings-menu .data-row {
+  padding: 8px;
+  min-height: 44px;
+  gap: 8px;
+  border: 0;
+  border-radius: 9px;
+  text-align: left;
+}
+.desk-page .settings-menu .data-row :is(small, svg:last-child) {
+  display: none;
+}
+.desk-page .settings-menu :is(.data-row:hover, [aria-current]) {
+  background: var(--active);
+  color: var(--accent);
+}
+.desk .settings-detail > h2:first-child,
+.desk .settings-detail > .settings-heading h2 {
+  font-size: 23px;
+  margin-bottom: 18px;
+}
+.desk-page .settings-detail {
+  min-width: 0;
+  padding: clamp(16px, 3cqi, 32px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.desk-page .settings-detail > :last-child {
+  margin-bottom: 0;
+}
+.desk-page :is(.settings-detail, .form-overview) .wallet-panel {
+  min-width: 0;
+}
+.desk-page[data-page='Schedule'] main > section {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+}
+.desk-page[data-page='Schedule'] section > div {
+  max-width: 380px;
+}
+.desk-page[data-page='Schedule'] section svg {
+  color: var(--accent);
+  width: 34px;
+  height: 34px;
+}
+.desk-page:is([data-page='profile'], [data-page='Templates'], [data-page='Schedule']) main,
+.desk .desk-page .manage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  align-items: start;
+  column-gap: 16px;
+}
+.desk-page:is([data-page='profile'], [data-page='Templates'], [data-page='Schedule'])
+  main
+  > :not(.profile-group, article, section),
+.desk-page[data-page='profile'] main > .profile-group:has([aria-expanded='true']) {
+  grid-column: 1/-1;
+}
+.desk-page[data-page='Schedule'] main > section {
+  grid-column: 1/-1;
+}
+.desk .desk-page .manage-list {
+  background: none;
+  border: 0;
+  padding: 0;
+  row-gap: 12px;
+}
+.desk .desk-page .manage-row {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding-inline: 14px;
+}
+.desk-page .welcome-screen,
+.desk-page .field-editor-screen > :not(.page-header),
+.desk-page[data-page='CardEditor'] form {
+  max-width: 700px;
+  margin-inline: auto;
+}
+.desk .desk-page .welcome-screen {
+  padding: 40px;
+  background: var(--paper);
+  border-radius: 18px;
+}
+.desk-page .set-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+}
+.desk-page[data-page='Forms'] .primary-action {
+  max-width: 240px;
+}
+.desk-page[data-page='Scan'] main:has(.scan-guide) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.desk-page[data-page='Scan'] main > :not(label) {
+  grid-column: 1/-1;
+}
+.desk-page[data-page='Scan'] .scan-guide ~ label {
+  min-height: 52px;
+  margin: 0;
+}
+@container (min-width: 740px) {
+  .desk-page .set-library {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 24px;
+  }
+  .desk-page .set-library > :not(section) {
+    grid-column: 1/-1;
+  }
+  .desk-page[data-page='CardEditor'] main {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 28px;
+    align-items: start;
+  }
+  .desk-page[data-page='CardEditor'] .page-header {
+    grid-column: 1/-1;
+  }
+  .desk-page[data-page='CardEditor'] form {
+    grid-area: 2/2/4;
+    margin: 0;
+    padding: 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+}
+.mobile-shell:is(.desk, .desk-entry) .wallet-sheet {
+  inset: 0;
+  height: fit-content;
+  max-width: min(90vw, 580px);
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0003;
+}
+.mobile-shell.desk .wallet-sheet:has(.attachment-preview) {
+  max-width: min(90vw, 920px);
+}
+:is(.desk, .desk-entry) .sheet-content::before {
+  display: none;
+}
+.mobile-shell.desk-entry {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(360px, 510px);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(24px, 6vw, 100px);
+  padding: 40px 4vw;
+}
+.desk-intro {
+  text-align: center;
+}
+.desk-intro strong {
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -1.5px;
+}
+.desk-intro p {
+  color: var(--secondary);
+  font-size: 16px;
+  margin: 10px auto 24px;
+  line-height: 1.6;
+  max-width: 330px;
+}
+.desk-intro span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--safe);
+  font-weight: 600;
+}
+.desk-entry > main:is(.vault-access, .mobile-content) {
+  padding: clamp(24px, 3vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: 0 12px 50px #2532500a;
+}
+.desk-entry .vault-access[data-stage='unlock'] .vault-access-footnote,
+.desk-entry main :is(.vault-emblem, .welcome-eyebrow) {
+  display: none;
+}
+.desk-entry > :not(main, .desk-intro) {
+  grid-column: 1/-1;
 }
