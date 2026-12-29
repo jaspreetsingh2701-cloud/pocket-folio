@@ -87,3 +87,18 @@ test('U07 desktop plans and tablet schedule', async ({ wallet: page }) => {
   await page.mouse.move(0, 0)
   await expect(page).toHaveScreenshot('tablet-schedule.png')
 })
+
+test('U08 split settings for profiles and document expiry', async ({ wallet: page }) => {
+  await page.setViewportSize({ width: 760, height: 980 })
+  await tap(page, 'Settings')
+  const sections = page.getByRole('navigation', { name: 'Settings sections' })
+  await tap(sections, 'Profiles')
+  await expect(button(page, 'Add profile')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(page).toHaveScreenshot('tablet-profiles.png')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await tap(sections, 'Document expiry')
+  await expect(button(page, 'Scan')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(page).toHaveScreenshot('desktop-document-expiry.png')
+})

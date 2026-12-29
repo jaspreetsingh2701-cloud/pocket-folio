@@ -203,7 +203,7 @@ export function Workspace(props: Props) {
           <div className="tw:mt-auto" />
           <button
             aria-current={
-              ['settings', 'Profiles', 'AddProfile', 'Expiry', 'Bin', 'Scan'].includes(props.page)
+              ['settings', 'AddProfile', 'Expiry', 'Bin', 'Scan'].includes(props.page)
                 ? 'page'
                 : undefined
             }

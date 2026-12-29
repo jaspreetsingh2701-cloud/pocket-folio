@@ -150,7 +150,9 @@ test('W06 @portable secondary pages keep desktop navigation and use the availabl
     await checkPage('Settings')
     const sections = page.getByRole('navigation', { name: 'Settings sections' })
     for (const name of [
+      'Profiles',
       'Personalization',
+      'Document expiry',
       'Categories',
       'Security',
       'Lock',
@@ -160,6 +162,7 @@ test('W06 @portable secondary pages keep desktop navigation and use the availabl
       'Plans & upgrade',
     ]) {
       await tap(sections, name)
+      await expect(button(sections, name)).toHaveAttribute('aria-current', 'page')
       const detail = page.getByRole('region', { name, exact: true })
       await expect(detail).toBeVisible()
       const menu = await sections.boundingBox()
@@ -230,6 +233,15 @@ test('W08 workspace keeps data tools, set creation and lock in context', async (
   }
   await tap(main, 'Document expiry')
   await expect(main.getByRole('heading', { name: 'Document expiry' })).toBeVisible()
+  await tap(main, 'Scan')
+  await tap(main, 'Go back')
+  await expect(page.getByRole('region', { name: 'Document expiry' })).toBeVisible()
+  const sections = page.getByRole('navigation', { name: 'Settings sections' })
+  await tap(sections, 'Profiles')
+  await tap(main, 'Add profile')
+  await tap(main, 'Cancel')
+  await expect(page.getByRole('region', { name: 'Profiles' })).toBeVisible()
+  await expect(sections).toBeVisible()
   await tap(nav, 'Overview')
   await tap(page, 'All sets')
   await tap(page, 'Create a set')
@@ -249,4 +261,35 @@ test('W08 workspace keeps data tools, set creation and lock in context', async (
     page.getByText('Encrypted on this device', { exact: true }).filter({ visible: true }),
   ).toHaveCount(1)
   await noOverflow(page)
+})
+
+test('W09 workspace buttons follow mobile theme and leather changes', async ({ wallet: page }) => {
+  const main = page.getByRole('main')
+  const home = button(main, 'View Home')
+  const color = () => home.evaluate((element) => getComputedStyle(element).backgroundColor)
+  await tap(page, 'Settings')
+  await tap(page, 'Personalization')
+  const cognac = await color()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const sections = page.getByRole('navigation', { name: 'Settings sections' })
+  await expect(sections).toBeVisible()
+  await expect(home).toHaveCSS('background-color', cognac)
+  await tap(main, 'Olive')
+  await expect(home).not.toHaveCSS('background-color', cognac)
+  const olive = await color()
+  await tap(main, 'dark')
+  await expect(home).not.toHaveCSS('background-color', olive)
+  const darkOlive = await color()
+  await tap(sections, 'Profiles')
+  await expect(button(main, 'Add profile')).toHaveCSS('background-color', darkOlive)
+  await tap(page.getByRole('navigation', { name: 'Workspace' }), 'Overview')
+  await expect(button(main, 'All cards')).toHaveCSS('background-color', darkOlive)
+  await tap(page, 'Settings')
+  await tap(sections, 'Document expiry')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(sections).toHaveCount(0)
+  await expect(main.getByRole('heading', { name: 'Document expiry' })).toBeVisible()
+  await tap(main, 'Go back')
+  await tap(main, 'Personalization')
+  await expect(home).toHaveCSS('background-color', darkOlive)
 })

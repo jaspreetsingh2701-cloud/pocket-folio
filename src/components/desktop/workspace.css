@@ -3,33 +3,12 @@
   --rail: clamp(174px, 17vw, 238px);
   --top: 66px;
   --gap: clamp(16px, 2.7vw, 40px);
-  --bg: #f5f7fb;
-  --ink: #1c2941;
-  --paper: white;
-  --line: #e1e6f0;
-  --secondary: #576782;
-  --accent: #5c4ac6;
-  --primary: #6252cd;
-  --on-primary: white;
-  --active: #eeebff;
-  --safe: #086954;
-  --soft: var(--active);
+  --active: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  --safe: var(--accent);
   --serif: 'Segoe UI', system-ui, sans-serif;
   max-width: none;
   background: var(--bg);
   font-size: 14px;
-}
-[data-theme='dark'] :is(.desk, .desk-entry) {
-  --bg: #161c1e;
-  --ink: #f4f7ff;
-  --paper: #20282a;
-  --line: #354447;
-  --secondary: #b9c7d5;
-  --accent: #87e2d4;
-  --primary: #8de0d0;
-  --on-primary: #142c2a;
-  --active: #24433f;
-  --safe: #91e6cf;
 }
 .desk-top,
 .desk-nav,
@@ -474,7 +453,7 @@
 .desk-page .profile-search button {
   margin-top: 0;
 }
-.desk-page[data-page='Profiles'] main > .primary-action {
+.desk-page .settings-detail .add-profile {
   max-width: 200px;
 }
 .desk-page .settings-split {
@@ -518,11 +497,13 @@
   background: var(--active);
   color: var(--accent);
 }
-.desk .settings-detail > h2:first-child {
+.desk .settings-detail > h2:first-child,
+.desk .settings-detail > .settings-heading h2 {
   font-size: 23px;
   margin-bottom: 18px;
 }
 .desk-page .settings-detail {
+  min-width: 0;
   padding: clamp(16px, 3cqi, 32px);
   background: var(--paper);
   border: 1px solid var(--line);

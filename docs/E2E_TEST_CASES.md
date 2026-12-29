@@ -15,11 +15,11 @@ pnpm exec playwright test --project=chromium android-bridge pwa offline sessions
 pnpm exec playwright test --project=chromium desktop lists schedule quick-save details
 pnpm exec playwright test --project=firefox --project=webkit desktop lists quick-save details
 pnpm exec playwright test --project=chromium --grep "L04|L06|C05-touch" --repeat-each=3
-pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06|U07"
+pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06|U07|U08"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 107 Chromium, 7 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 108 Chromium, 8 visual, 23 Firefox and 23 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -91,6 +91,7 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | W06 @portable secondary pages keep desktop navigation and use the available width | chromium, firefox, webkit |
 | W07 plans survive resizing and open the public site without vault context | chromium |
 | W08 workspace keeps data tools, set creation and lock in context | chromium |
+| W09 workspace buttons follow mobile theme and leather changes | chromium |
 
 ## [details.spec.ts](../e2e/details.spec.ts)
 
@@ -241,3 +242,4 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | U05 narrow phone list and item options | visual |
 | U06 quick save and paste review | visual |
 | U07 desktop plans and tablet schedule | visual |
+| U08 split settings for profiles and document expiry | visual |

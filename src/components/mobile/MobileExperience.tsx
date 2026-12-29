@@ -37,7 +37,6 @@ import {
   saveAutoLockMinutes,
 } from './sessionTimeout'
 import { SmartForms, ReviewAnswers } from './SmartForms'
-import { DocumentExpiry } from './DocumentExpiry'
 import { isDue, eventEnd } from './schedule'
 import { DocumentScan } from './DocumentScan'
 import { readLastBackup } from './backupReminder'
@@ -45,7 +44,6 @@ import { useAnswerCopy } from './useAnswerCopy'
 import { activeCards, changePin, documentDates, isPrivate } from './walletDisplay'
 import { Check } from 'lucide-react'
 import { usePockets } from './usePockets'
-import { Profiles } from './Profiles'
 import { TemplateLibrary } from './TemplateLibrary'
 import { createCard, employmentTemplate, upgradeTemplate } from './cardTemplates'
 import { timelineNote, checkTimelineChange, moveDetailRow, detailRows } from './timeline'
@@ -132,7 +130,6 @@ type NoticeAction = { kind: 'revert'; run: () => void } | { kind: 'undo' | 'view
 
 type Screen =
   | 'Home'
-  | 'Profiles'
   | 'AddProfile'
   | 'Templates'
   | 'SmartForms'
@@ -552,13 +549,18 @@ export function MobileExperience() {
   }
   const openScan = () => {
     setScanOrigin(screen)
-    setSettingsOrigin(inSettings)
+    if (screen !== 'Expiry') setSettingsOrigin(inSettings)
     setProfilePage(null)
     setScreen('Scan')
   }
-  const returnToSettings = () => {
-    if (settingsOrigin) setProfilePage('settings')
+  function selectSettingsPage(next: SettingsPage | null) {
+    if (next === 'Document expiry') {
+      if (screen !== 'Expiry') openExpiry()
+      return
+    }
     setScreen('Home')
+    if (screen === 'Expiry' && !settingsOrigin && !next) setProfilePage(null)
+    else setProfilePage('settings', next)
   }
 
   const goHome = () => {
@@ -1256,25 +1258,9 @@ export function MobileExperience() {
       <MobileWelcome
         existing={!profileName && !!(allCards.length || savedForms.length)}
         otherNames={[active, ...others].map((p) => p.profileName)}
-        onCancel={profileName ? () => setScreen('Profiles') : undefined}
+        onCancel={profileName ? () => selectSettingsPage('Profiles') : undefined}
         onContinue={(name, selection) => {
           createProfile(name, selection)
-          resetProfileScreen()
-        }}
-      />
-    )
-  else if (screen === 'Profiles')
-    content = (
-      <Profiles
-        active={active}
-        others={others}
-        onBack={() => {
-          setScreen('Home')
-          setProfilePage('settings')
-        }}
-        onAdd={() => setScreen('AddProfile')}
-        onSelect={(profile) => {
-          switchProfile(profile)
           resetProfileScreen()
         }}
       />
@@ -1302,24 +1288,31 @@ export function MobileExperience() {
         onCopy={copySelection}
       />
     )
-  else if (inSettings)
+  else if (inSettings || screen === 'Expiry')
     content = (
       <MobileSettings
         workspace={wide}
-        selected={settingsPage}
-        onSelect={(next) => setProfilePage('settings', next)}
+        selected={screen === 'Expiry' ? 'Document expiry' : settingsPage}
+        onSelect={selectSettingsPage}
         recovery={profilePage === 'recovery'}
-        profileName={profileName}
-        onProfiles={() => {
-          setProfilePage(null)
-          setScreen('Profiles')
+        profiles={{
+          active,
+          others,
+          onAdd: () => {
+            setProfilePage(null)
+            setScreen('AddProfile')
+          },
+          onSelect: (profile) => {
+            switchProfile(profile)
+            resetProfileScreen()
+          },
         }}
+        onOpenDocument={openWallet}
         cards={cards}
-        onBack={() => setProfilePage(null)}
+        onBack={goHome}
         preferences={preferences}
         updatePreferences={updatePreferences}
         expiryCount={expiryAlerts.length}
-        onExpiry={openExpiry}
         onScan={openScan}
         onBin={() => {
           setProfilePage(null)
@@ -1626,17 +1619,6 @@ export function MobileExperience() {
         }}
       />
     )
-  else if (screen === 'Expiry')
-    content = (
-      <DocumentExpiry
-        cards={cards}
-        days={preferences.expiryDays}
-        onDays={(expiryDays) => updatePreferences({ expiryDays })}
-        onScan={openScan}
-        onOpen={openWallet}
-        onBack={returnToSettings}
-      />
-    )
   else if (screen === 'Scan')
     content = (
       <DocumentScan
@@ -1788,7 +1770,7 @@ export function MobileExperience() {
                   }}
                   onProfiles={() => {
                     goHome()
-                    setScreen('Profiles')
+                    selectSettingsPage('Profiles')
                   }}
                   onSettings={() => {
                     goHome()

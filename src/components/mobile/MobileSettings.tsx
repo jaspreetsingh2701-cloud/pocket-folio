@@ -1,4 +1,6 @@
 import { Plans } from './Plans'
+import { Profiles } from './Profiles'
+import { DocumentExpiry } from './DocumentExpiry'
 import { useConfirmation } from './useConfirmation'
 import { lockIntervals } from './sessionTimeout'
 import { WalletSheet } from './WalletSheet'
@@ -9,7 +11,7 @@ import { ResetApp } from './ResetApp'
 import { ExportDetails } from './ExportDetails'
 import { useOfflineStatus } from '../../offlineApp'
 import { WalletPicker } from './WalletPicker'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import type { VaultSession, VaultDescriptor } from '../../security/vaultLifecycle'
 import { MobileBackup } from './MobileBackup'
 import { PageHeader } from './WalletUI'
@@ -54,10 +56,9 @@ interface Props {
   preferences: WalletPreferences
   updatePreferences: (patch: Partial<WalletPreferences>) => void
   expiryCount: number
-  onExpiry: () => void
   onScan: () => void
-  onProfiles: () => void
-  profileName: string
+  profiles: ComponentProps<typeof Profiles>
+  onOpenDocument: ComponentProps<typeof DocumentExpiry>['onOpen']
   onBin: () => void
   cards: Wallet[]
   storage: StorageProps
@@ -88,6 +89,8 @@ const offlineMessages = {
   updated: 'Update downloaded. Close and reopen Pocket Vault to use it.',
 }
 const pages = {
+  Profiles: Users,
+  'Document expiry': CalendarClock,
   'Plans & upgrade': Cloud,
   Personalization: Palette,
   Categories: Tags,
@@ -107,11 +110,10 @@ export function MobileSettings({
   preferences,
   updatePreferences,
   expiryCount,
-  onExpiry,
   onScan,
   onBin,
-  onProfiles,
-  profileName,
+  profiles,
+  onOpenDocument,
   cards,
   storage,
   onErase,
@@ -161,7 +163,7 @@ export function MobileSettings({
     onSelect(next)
     window.scrollTo(0, 0)
   }
-  const menu = (name: SettingsPage) => {
+  const menu = (name: SettingsPage, caption?: string) => {
     const Icon = pages[name]
     return (
       <button
@@ -171,7 +173,8 @@ export function MobileSettings({
       >
         <Icon size={18} />
         {name}
-        <ChevronRight className="tw:ml-auto" size={16} />
+        {caption && <small className="tw:ml-auto tw:truncate">{caption}</small>}
+        <ChevronRight className={caption && !workspace ? undefined : 'tw:ml-auto'} size={16} />
       </button>
     )
   }
@@ -215,19 +218,11 @@ export function MobileSettings({
       <section>
         <h2>Your vault</h2>
         <div className="wallet-panel">
-          <button className="data-row tw:w-full" onClick={onProfiles}>
-            <Users size={18} /> Profiles{' '}
-            <small className="tw:ml-auto tw:truncate">{profileName}</small>
-            <ChevronRight size={16} />
-          </button>
+          {menu('Profiles', profiles.active.profileName)}
           {menu('Personalization')}
           {menu('Categories')}
           {menu('Plans & upgrade')}
-          <button className="data-row tw:w-full" onClick={onExpiry}>
-            <CalendarClock size={18} />
-            Document expiry<small className="tw:ml-auto">{expiryCount} alerts</small>
-            <ChevronRight size={16} />
-          </button>
+          {menu('Document expiry', expiryCount + ' alerts')}
         </div>
       </section>
       <section>
@@ -261,8 +256,22 @@ export function MobileSettings({
         {navigation}
       </main>
     )
+  const action = page === 'Document expiry' && (
+    <button className="text-action" onClick={onScan}>
+      <ScanLine size={17} /> Scan
+    </button>
+  )
   const details = (
     <>
+      {page === 'Profiles' && <Profiles {...profiles} />}
+      {page === 'Document expiry' && (
+        <DocumentExpiry
+          cards={cards}
+          days={preferences.expiryDays}
+          onDays={(expiryDays) => updatePreferences({ expiryDays })}
+          onOpen={onOpenDocument}
+        />
+      )}
       {page === 'Plans & upgrade' && <Plans />}
       {page === 'Personalization' && (
         <div className="personalization">
@@ -568,6 +577,7 @@ export function MobileSettings({
       <PageHeader
         title={workspace ? 'Settings' : page}
         onBack={workspace ? onBack : () => changePage(null)}
+        action={!workspace && action}
       />
       {workspace ? (
         <div className="settings-split">
@@ -575,7 +585,14 @@ export function MobileSettings({
             {navigation}
           </nav>
           <section aria-label={page} className="settings-detail">
-            <h2>{page}</h2>
+            {action ? (
+              <div className="settings-heading">
+                <h2>{page}</h2>
+                {action}
+              </div>
+            ) : (
+              <h2>{page}</h2>
+            )}
             {details}
           </section>
         </div>
