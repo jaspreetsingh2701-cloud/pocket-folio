@@ -1,3 +1,4 @@
+import { policyMeta } from './browserPolicy'
 import type { Plugin } from 'vite'
 import { product } from '../config/publication'
 import {
@@ -55,6 +56,7 @@ export function publicPage(id: ArticleId) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
+${policyMeta}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>${title} · ${name}</title>

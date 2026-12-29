@@ -25,25 +25,15 @@ export function saveAutoLockMinutes(minutes: number) {
   }
 }
 
-const activityKey = (id: string) => 'pocket-folio-activity:' + id
-
-// Background tabs may be discarded without running their inactivity timer.
-export function recordTabActivity(id: string, time: number) {
+// Pre-hardening versions stored a refresh key and idle timestamp per vault.
+// Remove all legacy entries without reading key material or disturbing other apps.
+export function clearTabSessions() {
   try {
-    sessionStorage.setItem(activityKey(id), String(time))
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('pocket-folio-session:') || key.startsWith('pocket-folio-activity:'))
+        sessionStorage.removeItem(key)
+    }
   } catch {
-    // Without a timestamp an expiring session requires a password on reload.
-  }
-}
-
-export function resumeActivityTime(id: string) {
-  const minutes = readAutoLockMinutes()
-  if (!minutes) return Date.now()
-  try {
-    const last = Number(sessionStorage.getItem(activityKey(id)))
-    const elapsed = Date.now() - last
-    return last > 0 && elapsed >= 0 && elapsed < minutes * 60_000 ? last : undefined
-  } catch {
-    return undefined
+    // Vault access never depends on browser session storage.
   }
 }

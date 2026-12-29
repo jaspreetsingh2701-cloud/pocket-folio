@@ -43,6 +43,7 @@ test('S05 @critical a stale tab cannot overwrite another edit and can export its
   await expect(conflict).toBeVisible()
   await tap(second, 'Load latest')
   await tap(second, 'Discard and reload')
+  await enterPassword(second)
   await tap(second, 'Open Career')
   await expect(button(second, 'Company Example Works')).toBeVisible()
   await expect(button(second, 'Employee ID Tap to fill')).toBeVisible()

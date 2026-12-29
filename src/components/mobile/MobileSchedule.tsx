@@ -203,7 +203,7 @@ export function Schedule({
                   className="text-action tw:min-w-0 tw:justify-self-start tw:text-left"
                   href={mapsUrl(item.location)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   <MapPin size={16} className="tw:shrink-0" />
                   <span>

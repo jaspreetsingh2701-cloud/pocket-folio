@@ -58,6 +58,7 @@ pnpm exec vite preview --host 127.0.0.1 --port $port --strictPort
 Keep preview running. In a second PowerShell window, use `(Invoke-WebRequest http://127.0.0.1:5173/ -UseBasicParsing).StatusCode` with the chosen port. Expect 200.
 
 - [ ] **Fresh install.** Open [localhost:5173](http://localhost:5173/) on the phone in regular Chrome. Use the printed URL if the port differs. In Chrome’s menu choose Install app or Add to Home screen → Install. Open from the icon. Verify a standalone window without the address bar.
+- [ ] **Session privacy.** With a disposable vault and auto-lock set to Never, refresh the browser tab and open a second tab. Both must require unlock. Repeat offline in the installed PWA after it reports Ready offline. Reopen the native app after a force stop and verify that password or enrolled biometrics are required. Restore your preferred idle timeout.
 - [ ] **Existing installation.** With USB and preview active, close all matching tabs and app windows. Open [refresh.html](http://localhost:5173/refresh.html) in the same Chrome profile on the original port, close the tab and relaunch from the icon. Keep Chrome site data intact. If setup appears unexpectedly, stop and check the origin and profile before creating anything.
 - [ ] Follow [test data setup](#4-create-a-repeatable-test-vault) if needed. Open **Settings → App**. Wait for **Ready offline. You can disconnect the USB cable.** A “Wallet ready offline” message alone means scanner assets may still be missing.
 - [ ] Stop preview with Ctrl+C. Run the commands below before unplugging. Enable airplane mode, close the app and reopen from the icon. Unlock, read an attachment, scan a sample and save an edit. Reopen again to check persistence. Restore connectivity before testing external apps.
@@ -158,7 +159,7 @@ Use two Chrome tabs on the same origin with synthetic data. The APK stores a sep
 
 - [ ] Unlock both tabs. Save Company in Career in the first tab. Check the second tab shows **Vault updated · Review**. Choose **Load latest** and verify Company.
 - [ ] Repeat with a new Company, but enter Employee ID in the older tab before reloading. Confirm that saving pauses. Choose **Save encrypted copy** and check Downloads.
-- [ ] Choose **Review my edits**, lock and unlock. The conflict must still be visible. Only after saving the copy, choose **Load latest → Discard and reload**. Confirm the newer Company remains.
+- [ ] Choose **Review my edits**, lock and unlock. The conflict must still be visible. Only after saving the copy, choose **Load latest → Discard and reload**. Unlock the vault again and confirm the newer Company remains.
 - [ ] On a separate disposable installation, verify and restore the copy to check Employee ID. Restoring a copy replaces the whole destination vault.
 
 ### Everyday use and phone layout

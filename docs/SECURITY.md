@@ -9,8 +9,8 @@ This is a proposed design, not an audit or certification. Device compromise, mal
 
 - Android uses a vault-specific, non-exportable Android Keystore AES-GCM key requiring strong biometric verification for each operation. A successful system prompt authorizes its cipher to protect or recover a random device secret. Android can invalidate this key when enrollment changes.
 - The app imports the short-lived device secret into Web Crypto to protect a copy of the vault session key. Only the encrypted session, wrapped secret and nonce are persisted for native unlock. The vault password and recovery key do not cross the Capacitor bridge. Bridge logging is disabled on Android. A compromised running app can still access unlocked data.
-- Web device unlock uses a passkey with the WebAuthn PRF extension. Fresh Android WebViews and standalone PWAs require authentication. Browser tabs with an opener ignore inherited session keys.
-- Ordinary browser tabs support same-tab refresh. They temporarily keep an encoded copy of the session key in sessionStorage, accessible to same-origin scripts. Encoding provides no secrecy. Lock clears the entry and an expired or missing activity timestamp prevents automatic resume when auto-lock is enabled. Review this trade-off before public release.
+- Web device unlock uses a passkey with the WebAuthn PRF extension. Device enrollment stores a protected credential separately from the live unlock key.
+- Every fresh load of a vault requires authentication, including a browser refresh, a new tab and an offline launch. “Never” disables the idle timer only. The app removes legacy tab keys and activity timestamps when storage is available and never reads them to unlock. A page entering the back-forward cache is concealed and locked.
 - The vault password and recovery options remain independent. Recovery, restore, reset and turning off Device unlock revoke local device access. Biometric credentials are excluded from vault exports.
 
 ## Keys
@@ -55,6 +55,14 @@ Versions 1 and 2 lack this inventory. The app warns that missing records may be 
 Recovery with the backup recovery key requires a new password for the restored vault. The original file keeps its original credentials. Save a new backup after recovery.
 
 Reject malformed, unsupported, tampered, or unauthenticated files before changing local data. Restore transactionally and require confirmation before replacing an existing vault. Treat backup files as sensitive.
+
+## Deploying the web policy
+
+Build with `pnpm build`. The production preview applies the headers defined in [browserPolicy.ts](../scripts/browserPolicy.ts). For deployment, serve the vault on a dedicated HTTPS origin and apply `dist/_headers` to **all** responses, including public pages, the update page and the service worker. If your host ignores this file, copy the same rules into its HTTP configuration. Verify the actual responses with `curl.exe -I https://<host>/` and repeat for `/privacy.html`, `/refresh.html` and `/sw.js`. Check for CSP, frame denial, nosniff, no-referrer and the permissions policy. Retest after updating an installed offline copy.
+
+The build also puts a CSP and referrer policy in HTML for local Android assets and offline documents. The [frame-ancestors directive](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors) requires a response header. The HTML fallback alone cannot supply the full policy. Development mode uses Vite hot reload, so use preview for policy tests.
+
+Scripts and workers load from the app origin. WebAssembly is enabled for local password derivation and OCR. Dynamic themes and print layouts still use inline styles. Blob and data URLs support local attachment handling. Keep third-party scripts and untrusted uploads off this origin. See the [OWASP CSP guide](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html).
 
 ## Platform safeguards
 - **Web:** HTTPS in production, strict CSP, minimal dependencies, no third-party scripts or analytics with access to vault pages. Warn that browser data can be cleared.

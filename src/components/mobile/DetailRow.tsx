@@ -194,7 +194,7 @@ export function DetailRow({
         <WalletSheet title={label} onClose={() => setTools(false)}>
           <div className="wallet-panel action-list">
             {isLocation(field) && (
-              <a href={mapsUrl(field.value)} target="_blank" rel="noreferrer">
+              <a href={mapsUrl(field.value)} target="_blank" rel="noopener noreferrer">
                 <MapPin size={17} /> Open in Google Maps
               </a>
             )}

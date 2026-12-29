@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { VaultAccess } from './VaultAccess'
 import { useAnswerCopy } from './useAnswerCopy'
@@ -24,10 +24,10 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   sessionStorage.clear()
   vi.useRealTimers()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 test('unreadable storage offers retry without starting a new vault', async () => {
   api.loadVaultDescriptor.mockRejectedValue(Error('blocked'))
@@ -43,33 +43,23 @@ test('a stalled vault lookup releases the splash and shows recovery guidance', a
   expect(screen.getByText('Still opening your vault')).toBeTruthy()
   expect(api.finishLaunch).toHaveBeenCalled()
 })
-test.each([true, false])(
-  'tab resume discards the saved key on failure (restore error %s)',
-  async (fails) => {
-    if (fails) api.restoreVaultSession.mockRejectedValue(Error())
-    else api.restoreVaultSession.mockResolvedValue({ lock: vi.fn() })
-    unlock.mockResolvedValue(false)
-    render(<VaultAccess onUnlocked={unlock} />)
-    await screen.findByLabelText('Master password')
-    expect(sessionStorage.getItem(sessionKey)).toBeNull()
-    expect(unlock).toHaveBeenCalledTimes(fails ? 0 : 1)
-  },
-)
-test('late resume after unmount locks the session instead of exposing it', async () => {
-  let finish!: (value: unknown) => void
-  api.restoreVaultSession.mockReturnValue(
-    new Promise((resolve) => {
-      finish = resolve
-    }),
-  )
-  const { unmount } = render(<VaultAccess onUnlocked={unlock} />)
-  await waitFor(() => expect(api.restoreVaultSession).toHaveBeenCalled())
-  unmount()
-  const lock = vi.fn()
-  finish({ lock })
-  await waitFor(() => expect(lock).toHaveBeenCalledOnce())
+test('startup removes legacy keys and timestamps for all vaults without resuming', async () => {
+  sessionStorage.setItem('pocket-folio-session:other', 'old')
+  sessionStorage.setItem('unrelated', 'keep')
+  render(<VaultAccess onUnlocked={unlock} />)
+  await screen.findByLabelText('Master password')
+  expect(Object.keys(sessionStorage)).toEqual(['unrelated'])
+  expect(api.restoreVaultSession).not.toHaveBeenCalled()
   expect(unlock).not.toHaveBeenCalled()
 })
+
+test('blocked session storage still requires fresh authentication', async () => {
+  vi.stubGlobal('sessionStorage', undefined)
+  render(<VaultAccess onUnlocked={unlock} />)
+  await screen.findByLabelText('Master password')
+  expect(unlock).not.toHaveBeenCalled()
+})
+
 test('copying a recovery key supports clipboard denial and retry', async () => {
   const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { clipboard: { writeText } })
