@@ -136,7 +136,7 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
         return
       if (session !== temporary.current || !mounted.current) return
       const currentId = destination?.session.vaultId
-      const restored = await verified.restore(currentId, recovery ? password : undefined)
+      const restored = await verified.restore(destination?.session, recovery ? password : undefined)
       committed = true
       temporary.current = null
       invalidateReplacedSessions()

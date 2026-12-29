@@ -198,7 +198,7 @@ test('recovery trims the key and revokes both local and imported access only aft
   await restore(true)
   expect(Object.keys(sessionStorage)).toEqual(['other'])
   expect(api.unlockVaultWithRecoveryKey).toHaveBeenCalledWith(descriptor, 'key')
-  expect(api.restoreEncryptedBackup).toHaveBeenCalledWith('local', 'A new password')
+  expect(api.restoreEncryptedBackup).toHaveBeenCalledWith(session, 'A new password')
   expect(api.verifyEncryptedBackup).toHaveBeenCalledWith('archive', imported)
   expect(api.revokeRestoredDeviceAccess.mock.calls.map(([id]) => id).sort()).toEqual([
     'incoming',

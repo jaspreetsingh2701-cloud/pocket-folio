@@ -88,7 +88,7 @@ test('save, quota, restore, and reset keep the active vault consistent', async (
   assert.equal((await loadEncryptedAppData(session)).profileName, 'A')
   const reduced = { ...data, wallets: [] }
   await saveEncryptedAppData(reduced, session)
-  await assert.rejects(restoreEncryptedBackup(backup, session, vault.id), {
+  await assert.rejects(restoreEncryptedBackup(backup, session, session), {
     name: 'StorageLimitError',
   })
   assert.equal((await loadEncryptedAppData(session)).wallets.length, 0)
@@ -105,7 +105,7 @@ test('save, quota, restore, and reset keep the active vault consistent', async (
   assert.equal(await loadVaultDescriptor(), null)
   await assert.rejects(saveEncryptedAppData(data, second), /changed/)
   await assert.rejects(saveVaultDescriptor(vault, second), /changed/)
-  await assert.rejects(restoreEncryptedBackup(backup, second, vault.id), /changed/)
+  await assert.rejects(restoreEncryptedBackup(backup, second, second), /changed/)
   await restoreEncryptedBackup(backup, second)
   const restored = await loadEncryptedAppData(second)
   assert.deepEqual(restored.directory, data.directory)

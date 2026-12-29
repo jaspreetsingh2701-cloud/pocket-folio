@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Download, Share2 } from 'lucide-react'
 import type { VaultSession } from '../../security/vaultLifecycle'
-import { exportEncryptedBackup } from './mobileDatabase'
+import { exportEncryptedBackup, VaultConflictError } from './mobileDatabase'
 import { deliverBackup } from './backupDelivery'
 import { WalletSheet } from './WalletSheet'
 
@@ -30,8 +30,12 @@ export function BackupActions({ session, disabled, onComplete }: Props) {
       const contents = await exportEncryptedBackup(session)
       const name = `pocket-vault-backup-${new Date().toISOString().slice(0, 10)}.pfolio`
       setFile(new File([contents], name, { type: 'application/octet-stream' }))
-    } catch {
-      setError('Couldn’t create the backup. Keep Pocket Vault open and try again.')
+    } catch (error) {
+      setError(
+        error instanceof VaultConflictError
+          ? 'Another tab changed this vault. Review your edits before creating a backup.'
+          : 'Couldn’t create the backup. Keep Pocket Vault open and try again.',
+      )
     } finally {
       setBusy(false)
     }

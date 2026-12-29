@@ -32,6 +32,7 @@ interface Props {
     session: VaultSession,
     isNewVault: boolean,
     lastActivity?: number,
+    previousDescriptor?: VaultDescriptor,
   ) => Promise<boolean>
 }
 
@@ -126,8 +127,8 @@ export function VaultAccess({ onUnlocked }: Props) {
         await onUnlocked(vault, session, false)
       } else if (stage === 'recover' && vault) {
         const result = await recoverVaultWithNewPassword(vault, recoveryKey.trim(), newPassword)
-        if (hasDeviceUnlock(vault.id)) await disableDeviceUnlock(vault.id)
-        await onUnlocked(result.vault, result.session, false)
+        const recovered = await onUnlocked(result.vault, result.session, false, undefined, vault)
+        if (recovered && hasDeviceUnlock(vault.id)) await disableDeviceUnlock(vault.id)
       }
     } catch {
       setError(

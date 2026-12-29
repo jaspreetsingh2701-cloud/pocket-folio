@@ -19,7 +19,7 @@ pnpm exec playwright test --project=visual --grep "U03|U04|U05|U06"
 pnpm exec playwright test
 ```
 
-The last command runs the complete Windows matrix of 100 Chromium, 6 visual, 22 Firefox and 22 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
+The last command runs the complete Windows matrix of 104 Chromium, 6 visual, 22 Firefox and 22 WebKit runs. Use `--grep "L04"` to select a case by ID. Keep the list aligned with discovery when adding or renaming cases. The visual project compares screenshots of synthetic records only.
 
 The touch cases use Chromium touch input on the drag handle. They require a visible preview and movement of the other rows before release. L04 covers mouse and keyboard. Check physical Android scrolling and drag behavior separately.
 
@@ -68,6 +68,15 @@ The touch cases use Chromium touch input on the drag handle. They require a visi
 | C04 limit three pins, cancel replacement, replace one and persist | chromium |
 | C05 drag overlay, reorder and keyboard moves survive reload | chromium |
 | C05-touch dragging by touch changes the saved order in All cards | chromium |
+
+## [concurrency.spec.ts](../e2e/concurrency.spec.ts)
+
+| Playwright title | Projects |
+| --- | --- |
+| S05 @critical a stale tab cannot overwrite another edit and can export its own copy | chromium |
+| S06 @critical missed notifications and a lock cannot promote a stale draft | chromium |
+| S07 @critical offline PWA can reload a newer revision without writing on unlock | chromium |
+| S08 @critical password recovery locks a conflicting tab and preserves its draft | chromium |
 
 ## [desktop.spec.ts](../e2e/desktop.spec.ts)
 

@@ -3,7 +3,8 @@ import { wrapDataEncryptionKeyWithPassword } from '../../security/passwordKdf.js
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from '../../security/crypto.js'
 
 const DATABASE_NAME = 'pocket-folio'
-const DATABASE_VERSION = 2
+// Prevent older tabs from reopening this database for blind writes.
+const DATABASE_VERSION = 3
 const DEFAULT_CATEGORIES = ['Personal', 'Identity', 'Finance', 'Work', 'Documents']
 const STORES = { wallets: 'wallets', forms: 'forms', settings: 'settings', vaults: 'vaults', encryptedRecords: 'encryptedRecords' }
 
@@ -13,6 +14,7 @@ function openDatabase() {
       reject(new Error('IndexedDB is unavailable in this browser'))
       return
     }
+    let blocked = false
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
     request.onupgradeneeded = () => {
       const database = request.result
@@ -32,9 +34,17 @@ function openDatabase() {
         database.createObjectStore(STORES.encryptedRecords, { keyPath: 'recordId' })
       }
     }
-    request.onsuccess = () => resolve(request.result)
+    request.onsuccess = () => {
+      const database = request.result
+      if (blocked) return database.close()
+      database.onversionchange = () => database.close()
+      resolve(database)
+    }
     request.onerror = () => reject(request.error ?? new Error('Could not open Pocket Vault database'))
-    request.onblocked = () => reject(new Error('Pocket Vault database upgrade is blocked by another tab'))
+    request.onblocked = () => {
+      blocked = true
+      reject(new Error('Pocket Vault database upgrade is blocked by another tab'))
+    }
   })
 }
 
@@ -294,9 +304,8 @@ export async function saveVaultDescriptor(vault, session) {
   const database = await openDatabase()
   try {
     const transaction = database.transaction(STORES.vaults, 'readwrite')
-    await requireActiveVault(transaction, session.vaultId)
-    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
-    await transactionDone(transaction)
+    await requireActiveVault(transaction, session)
+    await commitVault(transaction, session, vault)
   } finally {
     database.close()
   }
@@ -329,11 +338,62 @@ function collectAttachmentEntries(wallets) {
   return entries
 }
 
-// Check in the same transaction as the write. A tab left open through a reset
-// must never recreate the previous vault or overwrite its replacement.
-async function requireActiveVault(transaction, expectedId) {
+// Revisions belong to local snapshots, never to portable backup files.
+// A null revision represents a vault created before database version 3.
+const revisions = new WeakMap()
+
+export class VaultConflictError extends Error {
+  constructor() {
+    super('The active vault changed. Review your edits before reloading.')
+  }
+}
+
+export function vaultRevision(session) {
+  return revisions.get(session)
+}
+
+function matchesSnapshot(active, session) {
+  if (!session) return !active
+  return active?.descriptor.id === session.vaultId && revisions.get(session) === (active.revision ?? null)
+}
+
+async function requireActiveVault(transaction, session) {
   const active = await requestResult(transaction.objectStore(STORES.vaults).get('active'))
-  if (active?.descriptor.id !== expectedId) throw new Error('The active vault changed. Reopen Pocket Vault.')
+  if (session) assertUnlockedSession(session)
+  if (!matchesSnapshot(active, session)) throw new VaultConflictError()
+  return active?.descriptor
+}
+
+async function commitVault(transaction, session, descriptor, records) {
+  assertUnlockedSession(session)
+  const revision = crypto.randomUUID()
+  try {
+    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor, revision })
+    if (records) {
+      const store = transaction.objectStore(STORES.encryptedRecords)
+      store.clear()
+      for (const record of records) store.put(record)
+    }
+  } catch (error) {
+    // A synchronous failure while queuing requests must also roll back clear().
+    if (transaction.error === null) {
+      try { transaction.abort() } catch { /* Already aborted */ }
+    }
+    throw error
+  }
+  await transactionDone(transaction)
+  revisions.set(session, revision)
+}
+
+export async function isVaultCurrent(session) {
+  const database = await openDatabase()
+  try {
+    const transaction = database.transaction(STORES.vaults, 'readonly')
+    const active = await requestResult(transaction.objectStore(STORES.vaults).get('active'))
+    return matchesSnapshot(active, session)
+  } finally {
+    database.close()
+  }
 }
 
 export async function eraseVault(session) {
@@ -341,7 +401,7 @@ export async function eraseVault(session) {
   const database = await openDatabase()
   try {
     const transaction = database.transaction(Object.values(STORES), 'readwrite')
-    await requireActiveVault(transaction, session.vaultId)
+    await requireActiveVault(transaction, session)
     for (const name of Object.values(STORES)) transaction.objectStore(name).clear()
     await transactionDone(transaction)
     session.lock()
@@ -360,38 +420,48 @@ export async function saveEncryptedAppData(data, session, newVault) {
       requestResult(readTransaction.objectStore(STORES.encryptedRecords).getAll()),
       transactionDone(readTransaction),
     ]).then((results) => results[0])
-    const existingById = new Map(existing.filter((record) => record?.binary === true).map((record) => [record.recordId, record]))
-    const attachmentRecords = await Promise.all(collectAttachmentEntries(data.wallets).map(async ({ recordId, attachment }) => {
-      const saved = existingById.get(recordId)
-      if (saved) return saved
-      if (typeof attachment.dataUrl !== 'string') throw new Error(`Attachment ${attachment.name} is missing its file data`)
-      return encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, { vaultId: session.vaultId, recordId })
-    }))
+    const attachmentRecords = await encryptAttachments(data, session, dataKey, existing)
     const records = [...jsonRecords, ...attachmentRecords]
     await checkStorageGrowth(existing, records)
     assertUnlockedSession(session)
     if (newVault && (newVault.id !== session.vaultId || newVault.version !== 1)) throw new Error('Invalid vault descriptor')
     const writeTransaction = database.transaction([STORES.encryptedRecords, STORES.vaults], 'readwrite')
-    await requireActiveVault(writeTransaction, newVault ? undefined : session.vaultId)
-    if (newVault) writeTransaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: newVault })
-    const store = writeTransaction.objectStore(STORES.encryptedRecords)
-    store.clear()
-    records.forEach((record) => store.put(record))
-    await transactionDone(writeTransaction)
+    const active = await requireActiveVault(writeTransaction, newVault ? undefined : session)
+    await commitVault(writeTransaction, session, newVault ?? active, records)
   } finally {
     database.close()
   }
 }
 
-export async function loadEncryptedAppData(session) {
+async function encryptAttachments(data, session, dataKey, existing = []) {
+  const byId = new Map(existing.filter(record => record.binary).map(record => [record.recordId, record]))
+  return Promise.all(collectAttachmentEntries(data.wallets).map(({ recordId, attachment }) => {
+    const saved = byId.get(recordId)
+    if (saved) return saved
+    if (typeof attachment.dataUrl !== 'string') throw new Error('Missing attachment data')
+    return encryptBytes(dataUrlToBytes(attachment.dataUrl), dataKey, { vaultId: session.vaultId, recordId })
+  }))
+}
+
+export async function loadEncryptedAppData(session, expectedDescriptor, draftRevision) {
   const dataKey = assertUnlockedSession(session)
   const database = await openDatabase()
   let encryptedRecords
+  let active
   try {
-    const transaction = database.transaction(STORES.encryptedRecords, 'readonly')
-    const request = transaction.objectStore(STORES.encryptedRecords).getAll()
-    const results = await Promise.all([requestResult(request), transactionDone(transaction)])
-    encryptedRecords = results[0]
+    // Pair the revision with exactly the records this tab decrypted.
+    const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readonly')
+    const snapshot = await Promise.all([
+      requestResult(transaction.objectStore(STORES.vaults).get('active')),
+      requestResult(transaction.objectStore(STORES.encryptedRecords).getAll()),
+      transactionDone(transaction),
+    ])
+    active = snapshot[0]
+    encryptedRecords = snapshot[1]
+    if (active?.descriptor.id !== session.vaultId
+      || (expectedDescriptor && JSON.stringify(active.descriptor) !== JSON.stringify(expectedDescriptor))) {
+      throw new VaultConflictError()
+    }
   } finally {
     database.close()
   }
@@ -467,6 +537,8 @@ export async function loadEncryptedAppData(session) {
     }
   }
   if (attachmentBytes.size) throw new Error('Encrypted vault contains orphaned attachments')
+  // Unlocking an unsaved draft must never promote it to the current revision.
+  revisions.set(session, draftRevision === undefined ? active.revision ?? null : draftRevision)
   return { wallets, categories, forms, profileName, directory }
 }
 
@@ -593,11 +665,24 @@ export async function exportEncryptedBackup(session) {
     const [savedVault, savedRecords] = await Promise.all([
       requestResult(vaultRequest), requestResult(recordsRequest), transactionDone(transaction),
     ]).then((results) => [results[0], results[1]])
-    descriptor = savedVault?.descriptor
+    if (!matchesSnapshot(savedVault, session)) throw new VaultConflictError()
+    descriptor = savedVault.descriptor
     records = savedRecords
   } finally {
     database.close()
   }
+  return serializeBackup(descriptor, records, session)
+}
+
+// Never read a conflict copy's attachments from a newer or deleted card.
+export async function exportDraftBackup(data, descriptor, session) {
+  const key = assertUnlockedSession(session)
+  const records = await buildEncryptedRecords(data, session, key)
+  const attachments = await encryptAttachments(data, session, key)
+  return serializeBackup(descriptor, [...records, ...attachments], session)
+}
+
+async function serializeBackup(descriptor, records, session) {
   assertBackupDescriptor(descriptor)
   if (descriptor.id !== session.vaultId) throw new Error('Unlocked session does not match the active vault')
   await validateBackupRecords(records, session)
@@ -658,16 +743,16 @@ export async function verifyEncryptedBackup(serialized, session) {
   }
   return {
     summary: { ...counts, hasInventory: Boolean(archive.inventory) },
-    restore: (currentVaultId, newPassword) => commitBackup(archive, session, currentVaultId, newPassword),
+    restore: (destination, newPassword) => commitBackup(archive, session, destination, newPassword),
   }
 }
 
-export async function restoreEncryptedBackup(serialized, session, currentVaultId) {
+export async function restoreEncryptedBackup(serialized, session, destination) {
   const verified = await verifyEncryptedBackup(serialized, session)
-  return verified.restore(currentVaultId)
+  return verified.restore(destination)
 }
 
-async function commitBackup(archive, session, currentVaultId, newPassword) {
+async function commitBackup(archive, session, destination, newPassword) {
   const dataKey = assertUnlockedSession(session)
   const vault = { ...archive.vault }
   if (newPassword !== undefined) {
@@ -682,13 +767,8 @@ async function commitBackup(archive, session, currentVaultId, newPassword) {
     const existing = await requestResult(read.objectStore(STORES.encryptedRecords).getAll())
     await checkStorageGrowth(existing, archive.records)
     const transaction = database.transaction([STORES.vaults, STORES.encryptedRecords], 'readwrite')
-    await requireActiveVault(transaction, currentVaultId)
-    assertUnlockedSession(session)
-    transaction.objectStore(STORES.vaults).put({ id: 'active', descriptor: vault })
-    const recordStore = transaction.objectStore(STORES.encryptedRecords)
-    recordStore.clear()
-    archive.records.forEach((record) => recordStore.put(record))
-    await transactionDone(transaction)
+    await requireActiveVault(transaction, destination)
+    await commitVault(transaction, session, vault, archive.records)
   } finally {
     database.close()
   }

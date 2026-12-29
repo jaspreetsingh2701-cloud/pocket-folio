@@ -15,8 +15,15 @@ import { isAndroidApp } from './androidBiometrics'
 import { ConfirmationContext, useConfirmationHost } from './useConfirmation'
 import { ConfirmationSheet } from './ConfirmationSheet'
 import { SaveWarning } from './SaveWarning'
+import { VaultConflict } from './VaultConflict'
+import { useVaultChanges } from './useVaultChanges'
 import { storageIssue } from './storagePolicy'
-import { loadRestoredData, resetVault, subscribeToReset } from './resetVault'
+import {
+  invalidateReplacedSessions,
+  loadRestoredData,
+  notifyVaultChange,
+  resetVault,
+} from './resetVault'
 import { decryptJson, encryptJson, type EncryptedRecord } from '../../security/crypto'
 import { serializeVaultSession } from '../../security/vaultLifecycle'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
@@ -88,6 +95,8 @@ import {
   loadEncryptedAppData,
   saveEncryptedAppData,
   saveVaultDescriptor,
+  VaultConflictError,
+  vaultRevision,
 } from './mobileDatabase'
 
 async function rememberBrowserSession(session: VaultSession, activityTime = Date.now()) {
@@ -201,8 +210,9 @@ export function MobileExperience() {
   const [retry, setRetry] = useState(0)
   const [saveError, setSaveError] = useState('')
   const [savedRevision, setSavedRevision] = useState<symbol>()
-  const unsavedDraft = useRef<EncryptedRecord | null>(null)
-  useEffect(() => subscribeToReset(), [])
+  const unsavedDraft = useRef<{ record: EncryptedRecord; base: string | null } | null>(null)
+  const initialSnapshot = useRef<VaultSession | null>(null)
+  const [conflict, setConflict] = useState(false)
   const [vaultError, setVaultError] = useState('')
   const [screen, setScreen] = useState<Screen>('Home')
   const cards = useMemo(() => allCards.filter((card) => !card.deletedAt), [allCards])
@@ -269,6 +279,7 @@ export function MobileExperience() {
         .then(async () => {
           if (session.vaultId !== descriptor.id) throw Error('Vault changed')
           await saveEncryptedAppData(data, session)
+          notifyVaultChange()
         })
       persistQueueRef.current = operation
       return operation
@@ -330,6 +341,7 @@ export function MobileExperience() {
       session: VaultSession,
       isNewVault: boolean,
       lastActivity?: number,
+      previousDescriptor?: VaultDescriptor,
     ) => {
       setStorageReady(false)
       setVaultError('')
@@ -343,12 +355,15 @@ export function MobileExperience() {
           await saveEncryptedAppData(data, session, descriptor)
           await clearLegacyAppData(getLocalStorage())
         } else {
-          const draft = unsavedDraft.current
-          data =
-            draft?.vaultId === descriptor.id
-              ? await decryptJson<MobileAppData>(draft, session.getDataKey())
-              : await loadEncryptedAppData(session)
-          await saveVaultDescriptor(descriptor, session)
+          const draft =
+            unsavedDraft.current?.record.vaultId === descriptor.id ? unsavedDraft.current : null
+          data = await loadEncryptedAppData(session, previousDescriptor ?? descriptor, draft?.base)
+          if (previousDescriptor) {
+            await saveVaultDescriptor(descriptor, session)
+            invalidateReplacedSessions()
+          }
+          if (draft) data = await decryptJson<MobileAppData>(draft.record, session.getDataKey())
+          else initialSnapshot.current = session
         }
         loadProfiles(data)
         unsavedDraft.current = null
@@ -363,8 +378,10 @@ export function MobileExperience() {
         session.lock()
         console.error('Pocket Vault could not unlock encrypted local data.')
         setVaultError(
-          storageIssue(error) ??
-            'The vault could not be opened. Your existing data has not been removed.',
+          error instanceof VaultConflictError
+            ? 'This vault changed in another tab. Reload to unlock the latest version.'
+            : (storageIssue(error) ??
+                'The vault could not be opened. Your existing data has not been removed.'),
         )
         setStorageReady(false)
         return false
@@ -375,6 +392,12 @@ export function MobileExperience() {
 
   useEffect(() => {
     if (!storageReady || !vaultSession || !vault) return
+    // Opening another tab is a read. Only user edits and recovered drafts need a write.
+    if (initialSnapshot.current === vaultSession) {
+      initialSnapshot.current = null
+      setSavedRevision(revision)
+      return
+    }
     let current = true
     persistVaultData(vaultData, vault, vaultSession)
       .then(() => {
@@ -386,6 +409,11 @@ export function MobileExperience() {
       })
       .catch((error: unknown) => {
         if (!current) return
+        if (error instanceof VaultConflictError) {
+          setConflict(true)
+          setSaveError('')
+          return
+        }
         console.error('Pocket Vault could not persist encrypted data.')
         setSaveError(storageIssue(error) ?? 'Unable to save securely')
         setNotice('')
@@ -969,10 +997,11 @@ export function MobileExperience() {
         } catch {
           // A full disk must not prevent locking. Keep only an encrypted, tab-local
           // copy until the same vault is unlocked and normal autosave can retry.
-          unsavedDraft.current = await encryptJson(vaultData, vaultSession.getDataKey(), {
+          const record = await encryptJson(vaultData, vaultSession.getDataKey(), {
             vaultId: vault.id,
             recordId: 'unsaved-draft',
           })
+          unsavedDraft.current = { record, base: vaultRevision(vaultSession) ?? null }
           setVaultError(
             'Changes could not be saved to storage. Unlock to retry before closing or reloading the app.',
           )
@@ -985,6 +1014,7 @@ export function MobileExperience() {
         /* Storage may be unavailable. */
       }
       setVaultSession(null)
+      setConflict(false)
       setSaveError('')
       setQuery('')
       setCategory('All')
@@ -1032,6 +1062,11 @@ export function MobileExperience() {
     setProfilePage,
     setNotice,
   ])
+
+  const updatedElsewhere = useVaultChanges(
+    vaultSession,
+    revision !== savedRevision ? lockVault : null,
+  )
 
   useEffect(() => {
     if (!vaultSession || !storageReady) return
@@ -1104,6 +1139,9 @@ export function MobileExperience() {
     const data = await loadRestoredData(vaultSession, session, () => lockInProgressRef.current)
     if (!data) return
     unsavedDraft.current = null
+    initialSnapshot.current = session
+    setConflict(false)
+    setSaveError('')
     loadProfiles(data)
     resetProfileScreen()
     setVault(descriptor)
@@ -1669,7 +1707,9 @@ export function MobileExperience() {
   return (
     <div
       className={profileName ? 'mobile-experience' : 'mobile-experience onboarding'}
-      data-save-state={saveError ? 'error' : savedRevision === revision ? 'saved' : 'saving'}
+      data-save-state={
+        conflict || saveError ? 'error' : savedRevision === revision ? 'saved' : 'saving'
+      }
       {...appearance}
       onClick={(event) => {
         if (preferences.haptics && (event.target as Element).closest('button'))
@@ -1756,7 +1796,16 @@ export function MobileExperience() {
           />
         )}
 
-        {saveError && (
+        {(conflict || updatedElsewhere) && (
+          <VaultConflict
+            key={conflict ? 'conflict' : 'update'}
+            dirty={conflict || revision !== savedRevision}
+            data={vaultData}
+            vault={vault}
+            session={vaultSession}
+          />
+        )}
+        {saveError && !conflict && (
           <SaveWarning
             issue={saveError}
             storage={storage}
@@ -1777,27 +1826,32 @@ export function MobileExperience() {
             {copyError}
           </div>
         )}
-        {notice && !saveError && !copyError && !copiedFields.length && (
-          <div className="mobile-toast" role="status">
-            <Check size={16} />
-            <span className="tw:min-w-0 tw:wrap-anywhere">{notice}</span>
-            {noticeAction && (
-              <button
-                onClick={() => {
-                  setNotice('')
-                  setNoticeAction(undefined)
-                  if (noticeAction.kind === 'revert') return noticeAction.run()
-                  const item = allCards.find((card) => card.id === noticeAction.cardId)
-                  if (!item) return
-                  if (noticeAction.kind === 'undo') restoreCard(item)
-                  else if (!item.deletedAt) openWallet(item)
-                }}
-              >
-                {noticeAction.kind === 'view' ? 'View card' : 'Undo'}
-              </button>
-            )}
-          </div>
-        )}
+        {notice &&
+          !conflict &&
+          !updatedElsewhere &&
+          !saveError &&
+          !copyError &&
+          !copiedFields.length && (
+            <div className="mobile-toast" role="status">
+              <Check size={16} />
+              <span className="tw:min-w-0 tw:wrap-anywhere">{notice}</span>
+              {noticeAction && (
+                <button
+                  onClick={() => {
+                    setNotice('')
+                    setNoticeAction(undefined)
+                    if (noticeAction.kind === 'revert') return noticeAction.run()
+                    const item = allCards.find((card) => card.id === noticeAction.cardId)
+                    if (!item) return
+                    if (noticeAction.kind === 'undo') restoreCard(item)
+                    else if (!item.deletedAt) openWallet(item)
+                  }}
+                >
+                  {noticeAction.kind === 'view' ? 'View card' : 'Undo'}
+                </button>
+              )}
+            </div>
+          )}
         {vaultError && (
           <div className="mobile-toast mobile-toast-error" role="alert">
             {vaultError}

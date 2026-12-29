@@ -75,7 +75,7 @@ test('list metadata, custom icons, notes and order survive an encrypted backup r
   const backup = await exportEncryptedBackup(session)
   assert.ok(!backup.includes('Travel charger'))
   await saveEncryptedAppData({ ...data, wallets: [] }, session)
-  await restoreEncryptedBackup(backup, session, vault.id)
+  await restoreEncryptedBackup(backup, session, session)
   const [saved] = (await loadEncryptedAppData(session)).wallets
   assert.deepEqual(saved.list, card.list)
   assert.deepEqual(
