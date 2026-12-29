@@ -26,6 +26,7 @@ import {
 import { loadVaultDescriptor } from './mobileDatabase'
 
 interface Props {
+  copyRecoveryKey: (key: string) => Promise<void>
   onUnlocked: (
     vault: VaultDescriptor,
     session: VaultSession,
@@ -37,7 +38,7 @@ interface Props {
 type Stage =
   'loading' | 'unavailable' | 'create' | 'confirm-recovery' | 'unlock' | 'recover' | 'backup'
 
-export function VaultAccess({ onUnlocked }: Props) {
+export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
   const [stage, setStage] = useState<Stage>('loading')
   const [slowOpen, setSlowOpen] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
@@ -197,7 +198,7 @@ export function VaultAccess({ onUnlocked }: Props) {
               className="vault-copy-recovery"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(setup.recoveryKey)
+                  await copyRecoveryKey(setup.recoveryKey)
                   setError('')
                   setRecoveryCopied(true)
                   window.setTimeout(() => setRecoveryCopied(false), 1800)
@@ -211,6 +212,10 @@ export function VaultAccess({ onUnlocked }: Props) {
               {recoveryCopied ? <Check size={15} /> : <Copy size={15} />}
               {recoveryCopied ? 'Copied' : 'Copy recovery key'}
             </button>
+            <p className="tw:mb-5 tw:text-sm tw:text-(--secondary)">
+              Other apps may see copied keys. Keep this app open for 30 seconds for cleanup.
+              Clipboard history may keep a copy.
+            </p>
             <form onSubmit={submit}>
               <label htmlFor="recovery-confirm">Enter the recovery key to confirm</label>
               <PasswordInput

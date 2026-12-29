@@ -1,3 +1,4 @@
+import { clipboardIntervals } from './sensitiveClipboard'
 import { Plans } from './Plans'
 import { Profiles } from './Profiles'
 import { DocumentExpiry } from './DocumentExpiry'
@@ -383,13 +384,14 @@ export function MobileSettings({
           <div className="wallet-panel">
             {toggle('conceal', 'Hide again after 15 seconds')}
             {toggle('shield', 'Hide when backgrounded')}
-            {typeof navigator.clipboard?.readText === 'function' &&
-              frequency('clipboardSeconds', 'Clear clipboard', [0, 30, 60, 120])}
+            {frequency('clipboardSeconds', 'Clear clipboard', clipboardIntervals)}
           </div>
           <p>
-            Clipboard clearing needs permission and an active app. App switcher previews depend on
-            your device.
+            When enabled, Pocket Vault tries to clear copied answers after the delay or when you
+            lock. Keep the app active and allow clipboard access. Clipboard history may retain
+            copies. Recovery keys use a maximum of 30 seconds even when this is off.
           </p>
+          <p>App switcher previews depend on your device.</p>
         </>
       )}
       {page === 'Lock' && (

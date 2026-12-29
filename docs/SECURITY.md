@@ -56,6 +56,12 @@ Recovery with the backup recovery key requires a new password for the restored v
 
 Reject malformed, unsupported, tampered, or unauthenticated files before changing local data. Restore transactionally and require confirmation before replacing an existing vault. Treat backup files as sensitive.
 
+## Clipboard privacy
+
+Use **Settings → Security → Clear clipboard** to choose Off, 15, 30, 60 or 120 seconds. The default is 30 seconds. Existing saved choices are preserved. The delay applies at copy time. Turning it off disables automatic cleanup of answer copies, including on lock. A recovery key copied with the app button always uses 15 or 30 seconds. Manual selections and clipboard history are outside the app's control.
+
+The app tries to clear a managed copy when the delay expires or the vault locks, whichever comes first. If the app is backgrounded, it checks again on focus. Android marks the clip [sensitive](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) and checks a random per-copy marker in its description before clearing. The bridge never returns clipboard text. The PWA keeps a temporary digest in memory to compare text, normalizing Windows line endings. Browsers cannot distinguish identical replacement text or guarantee an atomic check and clear. [Browser permissions](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API), closing or reloading the app, and operating system restrictions can prevent clearing. Avoid copying recovery keys on shared devices.
+
 ## Deploying the web policy
 
 Build with `pnpm build`. The production preview applies the headers defined in [browserPolicy.ts](../scripts/browserPolicy.ts). For deployment, serve the vault on a dedicated HTTPS origin and apply `dist/_headers` to **all** responses, including public pages, the update page and the service worker. If your host ignores this file, copy the same rules into its HTTP configuration. Verify the actual responses with `curl.exe -I https://<host>/` and repeat for `/privacy.html`, `/refresh.html` and `/sw.js`. Check for CSP, frame denial, nosniff, no-referrer and the permissions policy. Retest after updating an installed offline copy.

@@ -318,9 +318,8 @@ export function MobileExperience() {
     backupDate &&
     preferences.backupDays > 0 &&
     today - Date.parse(backupDate) >= preferences.backupDays * 86400000
-  const { copyFields, copiedFields, copyError, clearFeedback, resetClipboard } = useAnswerCopy(
-    preferences.clipboardSeconds,
-  )
+  const { copyRecoveryKey, copyFields, copiedFields, copyError, clearFeedback, resetClipboard } =
+    useAnswerCopy(preferences.clipboardSeconds)
   const pickedFields = allFields.filter(
     (field) => field.value.trim() && selectedFields.includes(field.id),
   )
@@ -1191,12 +1190,18 @@ export function MobileExperience() {
     'data-text': preferences.largeText ? 'large' : 'normal',
     style: palette,
   }
+  const clipboardAlert = copyError && (
+    <div role="alert" className="mobile-toast mobile-toast-error">
+      {copyError}
+    </div>
+  )
   if (!vaultSession || !vault || !storageReady) {
     return (
       <div className="mobile-experience vault-locked" {...appearance}>
         <div className={wide ? 'mobile-shell desk-entry' : 'mobile-shell'}>
           {wide && <WorkspaceIntro />}
-          <VaultAccess onUnlocked={handleVaultUnlocked} />
+          <VaultAccess onUnlocked={handleVaultUnlocked} copyRecoveryKey={copyRecoveryKey} />
+          {clipboardAlert}
           {vaultError && (
             <p className="vault-access-error" role="alert">
               {vaultError}
@@ -1807,16 +1812,15 @@ export function MobileExperience() {
           {copiedFields.length > 0 &&
             `${copiedFields.length} ${copiedFields.length === 1 ? 'detail' : 'details'} copied`}
         </span>
-        {copiedFields.length > 0 && (walletHome || screen === 'SmartForms') && !profilePage && (
-          <div className="mobile-toast">
-            <Check size={16} /> Copied
-          </div>
-        )}
-        {copyError && (
-          <div role="alert" className="mobile-toast mobile-toast-error">
-            {copyError}
-          </div>
-        )}
+        {!copyError &&
+          copiedFields.length > 0 &&
+          (walletHome || screen === 'SmartForms') &&
+          !profilePage && (
+            <div className="mobile-toast">
+              <Check size={16} /> Copied
+            </div>
+          )}
+        {clipboardAlert}
         {notice &&
           !conflict &&
           !updatedElsewhere &&

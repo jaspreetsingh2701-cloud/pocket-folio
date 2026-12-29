@@ -2,6 +2,9 @@ package com.pocketfolio.app;
 
 import static org.junit.Assert.*;
 
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.CalendarContract;
@@ -16,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -171,6 +175,69 @@ public class VaultAppTest {
     }
 
     @Test
+    public void sensitiveClipboardHidesPreviewsAndClearsOnlyItsOwnCopy() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "document.hasFocus() && !!document.querySelector('#vault-password')");
+            awaitClipboard(app, null, false);
+            evaluate(app, """
+                window.copySample = async () => {
+                    window.token = null;
+                    const result = await Capacitor.nativePromise('SensitiveClipboard', 'write', {text:'Test copy'});
+                    window.token = result.token;
+                };
+                window.clearSample = async () => {
+                    window.finishedClear = false;
+                    await Capacitor.nativePromise('SensitiveClipboard', 'clearIfOwned', {token:window.token});
+                    window.finishedClear = true;
+                };
+                copySample()
+                """);
+            waitFor(app, "!!window.token");
+            ClipDescription description = awaitClipboard(app, "Pocket Vault", true);
+            assertTrue(description.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE));
+            evaluate(app, "clearSample()");
+            waitFor(app, "window.finishedClear");
+            awaitClipboard(app, null, true);
+
+            evaluate(app, "copySample()");
+            waitFor(app, "!!window.token");
+            awaitClipboard(app, "Pocket Vault", true);
+            app.onActivity(activity -> activity.getSystemService(ClipboardManager.class)
+                .setPrimaryClip(ClipData.newPlainText("Other", "Test replacement")));
+            awaitClipboard(app, "Other", true);
+            evaluate(app, "clearSample()");
+            waitFor(app, "window.finishedClear");
+            awaitClipboard(app, "Other", true);
+        }
+    }
+
+    // WebView focus alone does not guarantee that Android grants clipboard access.
+    private static ClipDescription awaitClipboard(ActivityScenario<MainActivity> app,
+            String expectedLabel, boolean checkLabel) {
+        AtomicReference<ClipDescription> clip = new AtomicReference<>();
+        AtomicReference<String> state = new AtomicReference<>();
+        long deadline = SystemClock.elapsedRealtime() + 8000;
+        do {
+            app.onActivity(activity -> {
+                if (!activity.hasWindowFocus()) {
+                    state.set("window not focused");
+                    return;
+                }
+                ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+                ClipDescription current = clipboard.getPrimaryClipDescription();
+                boolean matches = expectedLabel == null
+                    ? current == null && !clipboard.hasPrimaryClip()
+                    : current != null && expectedLabel.equals(current.getLabel());
+                clip.set(current);
+                state.set(!checkLabel || matches ? "ready" : current == null ? "no clip" : "different clip");
+            });
+            if ("ready".equals(state.get())) return clip.get();
+            SystemClock.sleep(100);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("Expected " + expectedLabel + " while focused, got " + state.get());
+    }
+
+    @Test
     public void nativeBridgeReportsAvailabilityAndRejectsInvalidHandoffs() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "document.querySelector('#vault-password') !== null");
@@ -187,6 +254,8 @@ public class VaultAppTest {
                   window.bridgeChecks = !!status && info.debug && info.updatedAt > 0 &&
                     ['internal', 'production'].includes(bundled.channel) &&
                     info.version === bundled.version && info.build === bundled.build &&
+                    await rejected('SensitiveClipboard', 'write', {text:''}) &&
+                    await rejected('SensitiveClipboard', 'clearIfOwned', {}) &&
                     await rejected('DeviceCalendar', 'open', {startsAt:1800000000000, endsAt:1799999999999}) &&
                     await rejected('DeviceBackup', 'append', {offset:1, data:'YQ=='}) &&
                     await rejected('DeviceBackup', 'deliver', {size:1, destination:'save'});

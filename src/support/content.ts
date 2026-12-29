@@ -156,7 +156,7 @@ export const articles = {
       ],
       [
         'Scanning and the clipboard',
-        'The camera or file picker supplies images and files you choose. Document text recognition runs on your device. Copying places readable information on the system clipboard. The app can read the clipboard when you paste a Maps link or enable timed clearing. Clipboard history and other apps can retain copies even if clearing succeeds.',
+        'The camera or file picker supplies images and files you choose. Document text recognition runs on your device. Copying places readable information on the system clipboard. The app can read the clipboard when you paste a Maps link or when checking whether a copy is still yours to clear. Answers use a 30-second default and clear on lock when enabled. Recovery keys have a maximum delay of 30 seconds. Clearing depends on app focus and permissions. Clipboard history and other apps can retain copies even if clearing succeeds.',
       ],
       [
         'Connections and other services',

@@ -24,6 +24,7 @@ async function android(page: Page, handle: (call: Call) => Reply) {
   await page.addInitScript(() => {
     const plugins = {
       VaultBiometrics: ['status', 'enroll', 'unlock', 'remove'],
+      SensitiveClipboard: ['write', 'clearIfOwned'],
       DeviceCalendar: ['open'],
       DeviceBackup: ['append', 'deliver'],
       AppInfo: ['getInfo'],
@@ -50,6 +51,27 @@ async function android(page: Page, handle: (call: Call) => Reply) {
   await createVault(page)
   return calls
 }
+
+test('N08 Android clears a sensitive copy by token without sending the answer again', async ({
+  page,
+}) => {
+  const calls = await android(page, ({ plugin }) =>
+    plugin === 'SensitiveClipboard' ? { token: 'test-token' } : {},
+  )
+  await tap(page, 'Open Career')
+  await fillField(page, 'Company', 'Test office')
+  await tap(page, 'Company Test office')
+  await tap(page, 'Copy 1')
+  await expect(page.locator('[data-copied=true]')).toHaveCount(1)
+  await tap(page, 'Go back')
+  await lock(page)
+  await expect
+    .poll(() => calls.filter((call) => call.plugin === 'SensitiveClipboard'))
+    .toEqual([
+      { plugin: 'SensitiveClipboard', method: 'write', data: { text: 'Test office' } },
+      { plugin: 'SensitiveClipboard', method: 'clearIfOwned', data: { token: 'test-token' } },
+    ])
+})
 
 test('N01 Android cold WebView restart ignores tab credentials and uses the bundled shell', async ({
   page,
