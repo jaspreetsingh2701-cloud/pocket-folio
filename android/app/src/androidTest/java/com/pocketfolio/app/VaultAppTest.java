@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -177,7 +178,7 @@ public class VaultAppTest {
     public void sensitiveClipboardHidesPreviewsAndClearsOnlyItsOwnCopy() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "document.hasFocus() && !!document.querySelector('#vault-password')");
-            ClipboardManager clipboard = context.getSystemService(ClipboardManager.class);
+            awaitClipboard(app, null, false);
             evaluate(app, """
                 window.copySample = async () => {
                     window.token = null;
@@ -192,20 +193,48 @@ public class VaultAppTest {
                 copySample()
                 """);
             waitFor(app, "!!window.token");
-            ClipDescription description = clipboard.getPrimaryClipDescription();
-            assertNotNull(description);
+            ClipDescription description = awaitClipboard(app, "Pocket Vault", true);
             assertTrue(description.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE));
             evaluate(app, "clearSample()");
             waitFor(app, "window.finishedClear");
-            assertFalse(clipboard.hasPrimaryClip());
+            awaitClipboard(app, null, true);
 
             evaluate(app, "copySample()");
             waitFor(app, "!!window.token");
-            clipboard.setPrimaryClip(ClipData.newPlainText("Other", "Test replacement"));
+            awaitClipboard(app, "Pocket Vault", true);
+            app.onActivity(activity -> activity.getSystemService(ClipboardManager.class)
+                .setPrimaryClip(ClipData.newPlainText("Other", "Test replacement")));
+            awaitClipboard(app, "Other", true);
             evaluate(app, "clearSample()");
             waitFor(app, "window.finishedClear");
-            assertEquals("Other", clipboard.getPrimaryClipDescription().getLabel().toString());
+            awaitClipboard(app, "Other", true);
         }
+    }
+
+    // WebView focus alone does not guarantee that Android grants clipboard access.
+    private static ClipDescription awaitClipboard(ActivityScenario<MainActivity> app,
+            String expectedLabel, boolean checkLabel) {
+        AtomicReference<ClipDescription> clip = new AtomicReference<>();
+        AtomicReference<String> state = new AtomicReference<>();
+        long deadline = SystemClock.elapsedRealtime() + 8000;
+        do {
+            app.onActivity(activity -> {
+                if (!activity.hasWindowFocus()) {
+                    state.set("window not focused");
+                    return;
+                }
+                ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+                ClipDescription current = clipboard.getPrimaryClipDescription();
+                boolean matches = expectedLabel == null
+                    ? current == null && !clipboard.hasPrimaryClip()
+                    : current != null && expectedLabel.equals(current.getLabel());
+                clip.set(current);
+                state.set(!checkLabel || matches ? "ready" : current == null ? "no clip" : "different clip");
+            });
+            if ("ready".equals(state.get())) return clip.get();
+            SystemClock.sleep(100);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("Expected " + expectedLabel + " while focused, got " + state.get());
     }
 
     @Test

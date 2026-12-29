@@ -31,7 +31,7 @@ public class SensitiveClipboardPlugin extends Plugin {
         extras.putString(COPY_TOKEN, token);
         clip.getDescription().setExtras(extras);
         try {
-            getContext().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+            getActivity().getSystemService(ClipboardManager.class).setPrimaryClip(clip);
             JSObject result = new JSObject();
             result.put("token", token);
             call.resolve(result);
@@ -50,8 +50,12 @@ public class SensitiveClipboardPlugin extends Plugin {
 
         try {
             // Check only metadata. Never read another app's clipboard text into the vault.
-            ClipboardManager clipboard = getContext().getSystemService(ClipboardManager.class);
+            ClipboardManager clipboard = getActivity().getSystemService(ClipboardManager.class);
             ClipDescription description = clipboard.getPrimaryClipDescription();
+            if (description == null && !getActivity().hasWindowFocus()) {
+                call.reject("Clipboard requires an active window");
+                return;
+            }
             PersistableBundle extras = description == null ? null : description.getExtras();
             if (extras != null && token.equals(extras.getString(COPY_TOKEN))) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
