@@ -11,6 +11,7 @@ import android.provider.CalendarContract;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ProviderInfo;
 import android.os.SystemClock;
+import android.view.WindowManager;
 import androidx.core.content.FileProvider;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -26,6 +27,18 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class VaultAppTest {
     private final Context context = ApplicationProvider.getApplicationContext();
+
+    @Test
+    public void vaultWindowIsSecureAndPrintBridgeRejectsEmptyContent() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            app.onActivity(activity -> assertTrue((activity.getWindow().getAttributes().flags
+                & WindowManager.LayoutParams.FLAG_SECURE) != 0));
+            waitFor(app, "document.querySelector('#vault-password') !== null");
+            waitFor(app, "!!window.Capacitor?.Plugins?.VaultPrint");
+            evaluate(app, "window.Capacitor.nativePromise('VaultPrint','print',{html:''}).catch(() => window.invalidPrintRejected = true)");
+            waitFor(app, "window.invalidPrintRejected === true");
+        }
+    }
 
     @Test
     public void installedPackageHasVaultIdentityAndLauncher() {
@@ -96,23 +109,25 @@ public class VaultAppTest {
     }
 
     @Test
-    public void languageSwitchWorksBeforeUnlockWithoutStartingSpeech() throws Exception {
+    public void savedLanguageAppliesBeforeUnlockWithoutStartingSpeech() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "!!document.querySelector('#vault-password') && !!window.Capacitor?.Plugins?.VaultSpeech");
-            evaluate(app, "document.querySelector('.vault-language').click()");
-            waitFor(app, "!!document.querySelector('dialog[open] .language-choice')");
-            evaluate(app, "document.querySelector('.language-choice button[lang=hi]').click()");
-            evaluate(app, "document.querySelector('dialog[open] .primary-action').click()");
-            waitFor(app, """
-                document.documentElement.lang === 'hi' &&
-                !document.querySelector('.voice-button') &&
-                document.documentElement.scrollWidth <= window.innerWidth + 1
-                """);
-            evaluate(app, "document.querySelector('.vault-language').click()");
-            waitFor(app, "!!document.querySelector('dialog[open] .language-choice')");
-            evaluate(app, "document.querySelector('.language-choice button[lang=en]').click()");
-            evaluate(app, "document.querySelector('dialog[open] .primary-action').click()");
-            waitFor(app, "document.documentElement.lang === 'en' && !!document.querySelector('#vault-password')");
+            try {
+                for (String language : new String[]{"hi", "ur", "ar", "fr", "es"}) {
+                    String direction = language.equals("ur") || language.equals("ar") ? "rtl" : "ltr";
+                    evaluate(app, "localStorage.setItem('pocket-folio-language', JSON.stringify({app:'"
+                            + language + "', speech:'auto'})); location.reload()");
+                    waitFor(app, """
+                        document.documentElement.lang === '%lang' && document.documentElement.dir === '%dir' &&
+                        !!document.querySelector('#vault-password') &&
+                        !document.querySelector('.vault-language, .voice-button') &&
+                        document.documentElement.scrollWidth <= window.innerWidth + 1
+                        """.replace("%lang", language).replace("%dir", direction));
+                }
+            } finally {
+                evaluate(app, "localStorage.removeItem('pocket-folio-language'); location.reload()");
+                waitFor(app, "document.documentElement.lang === 'en' && !!document.querySelector('#vault-password')");
+            }
         }
     }
 

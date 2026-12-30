@@ -16,11 +16,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 @CapacitorPlugin(name = "VaultSpeech", permissions = {
     @Permission(alias = "mic", strings = {Manifest.permission.RECORD_AUDIO})
 })
 public class VaultSpeechPlugin extends Plugin {
+    static final List<String> LANGUAGES = Arrays.asList("en-IN", "hi-IN", "es-ES", "fr-FR", "ur-PK", "ar-SA");
+
     // Only the main thread owns the pending call and recognizer.
     private PluginCall pending;
     private SpeechRecognizer recognizer;
@@ -41,7 +45,7 @@ public class VaultSpeechPlugin extends Plugin {
 
     void begin(PluginCall call) {
         String language = call.getString("language");
-        if (pending != null || !("en-IN".equals(language) || "hi-IN".equals(language)) || !available()) {
+        if (pending != null || !LANGUAGES.contains(language) || !available()) {
             call.reject("Local recognition unavailable", "unavailable");
             return;
         }
