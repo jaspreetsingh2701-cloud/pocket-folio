@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useBackAction } from './useBackAction'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
@@ -14,6 +15,7 @@ export function WalletSheet({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useLanguage()
   useBackAction(onBack ?? onClose, 'sheet')
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
@@ -38,12 +40,12 @@ export function WalletSheet({
       <div className="sheet-content">
         <div className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:mb-3">
           {onBack && (
-            <IconButton label="Go back" onClick={onBack}>
+            <IconButton label={t('Go back')} onClick={onBack}>
               <ChevronLeft size={18} />
             </IconButton>
           )}
           <h2 className="tw:flex-1">{title}</h2>
-          <IconButton label="Close" onClick={onClose}>
+          <IconButton label={t('Close')} onClick={onClose}>
             <X size={18} />
           </IconButton>
         </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cardIcons } from './cardIcons'
@@ -11,6 +12,7 @@ export function TemplateLibrary({
   onPick: (template: CardTemplate) => void
   onBack: () => void
 }) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
   const results = library.filter((item) =>
@@ -20,16 +22,16 @@ export function TemplateLibrary({
   )
   return (
     <main className="mobile-content">
-      <PageHeader title="Card templates" onBack={onBack} />
+      <PageHeader title={t('Card templates')} onBack={onBack} />
       <input
         type="search"
-        aria-label="Find a template"
-        placeholder="Search templates or details"
+        aria-label={t('Find a template')}
+        placeholder={t('Search templates or details')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       {!results.length && (
-        <p className="muted tw:mt-4">No matching templates. Try a different name.</p>
+        <p className="muted tw:mt-4">{t('No matching templates. Try a different name.')}</p>
       )}
       {templateCategories.map((category) => {
         const group = results.filter((item) => item.category === category)

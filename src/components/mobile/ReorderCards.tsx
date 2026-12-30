@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core'
@@ -120,29 +121,30 @@ function SortGroup({ cards, haptics, onChange }: GroupProps) {
 }
 
 export function ReorderCards({ cards, haptics, onBack, onDone }: Props) {
+  const { t } = useLanguage()
   const [pinned, setPinned] = useState(() => cards.filter((card) => card.pinned))
   const [others, setOthers] = useState(() => cards.filter((card) => !card.pinned))
   return (
     <main className="mobile-content">
       <PageHeader
-        title="Reorder cards"
+        title={t('Reorder cards')}
         onBack={onBack}
         action={
           <button className="soft-button" onClick={() => onDone([...pinned, ...others])}>
-            Done
+            {t('Done')}
           </button>
         }
       />
-      <p className="muted">Drag a handle or tap the arrows. Pinned cards stay at the top.</p>
+      <p className="muted">{t('Drag a handle or tap the arrows. Pinned cards stay at the top.')}</p>
       {pinned.length > 0 && (
         <>
-          <h2 className="tw:my-3">Pinned</h2>
+          <h2 className="tw:my-3">{t('Pinned')}</h2>
           <SortGroup cards={pinned} haptics={haptics} onChange={setPinned} />
         </>
       )}
       {others.length > 0 && (
         <>
-          <h2 className="tw:my-3">{pinned.length ? 'Other cards' : 'Cards'}</h2>
+          <h2 className="tw:my-3">{pinned.length ? t('Other cards') : t('Cards')}</h2>
           <SortGroup cards={others} haptics={haptics} onChange={setOthers} />
         </>
       )}

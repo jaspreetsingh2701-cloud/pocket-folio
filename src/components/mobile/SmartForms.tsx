@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { AttachmentViewer } from './AttachmentViewer'
 import { useState } from 'react'
 import {
@@ -63,6 +64,7 @@ export function SmartForms({
   onCopy,
   onSaveAnswer,
 }: Props) {
+  const { t } = useLanguage()
   const [id, setId] = useState(initialId)
   const form = forms.find((item) => item.id === id)
   const [preview, setPreview] = useState<number | null>(null)
@@ -108,7 +110,7 @@ export function SmartForms({
         action={
           <button className="text-action" onClick={() => setId(undefined)}>
             <Layers size={16} />
-            My sets
+            {t('My sets')}
           </button>
         }
       />
@@ -123,16 +125,16 @@ export function SmartForms({
         </span>
         <div>
           <strong>
-            {count} of {answers.length} ready
+            {count} {t('of')} {answers.length} {t('ready')}
           </strong>
           <small>
             {missing.length === 1
               ? 'Add your ' + missing[0].label.toLowerCase() + ' to finish.'
               : missing.length
-                ? 'Tap a missing answer to add it.'
+                ? t('Tap a missing answer to add it.')
                 : missingLinks
-                  ? 'Some details are unavailable.'
-                  : 'All answers are available.'}
+                  ? t('Some details are unavailable.')
+                  : t('All answers are available.')}
           </small>
         </div>
       </div>
@@ -171,14 +173,14 @@ export function SmartForms({
         ))}
       </div>
       {missingLinks > 0 && (
-        <p className="muted">Some details are unavailable. Edit this set to replace them.</p>
+        <p className="muted">{t('Some details are unavailable. Edit this set to replace them.')}</p>
       )}
       <button className="text-action" onClick={() => onEdit(form)}>
         <Pencil size={15} />
-        Edit set
+        {t('Edit set')}
       </button>
       {answers.some((f) => f.attachments?.length) && (
-        <p className="muted tw:mt-2">Files are separate from copied answers.</p>
+        <p className="muted tw:mt-2">{t('Files are separate from copied answers.')}</p>
       )}
       <div className="detail-action">
         <button
@@ -186,7 +188,7 @@ export function SmartForms({
           onClick={() => setReview(true)}
           disabled={!answers.some((f) => f.value)}
         >
-          Review answers <ChevronRight size={18} />
+          {t('Review answers')} <ChevronRight size={18} />
         </button>
       </div>
       {editing && (
@@ -203,7 +205,8 @@ export function SmartForms({
               {!!editing.attachments?.length && (
                 <button className="text-action" onClick={() => setPreview(0)}>
                   <Paperclip size={17} />
-                  View attachments ({editing.attachments.length})
+                  {t('View attachments (')}
+                  {editing.attachments.length})
                 </button>
               )}
               {preview !== null && editing.attachments?.[preview] && (
@@ -250,7 +253,7 @@ export function SmartForms({
               />
 
               <button className="primary-action tw:mt-4" disabled={busy}>
-                Save to vault
+                {t('Save to vault')}
               </button>
               {error && <p role="alert">{error}</p>}
             </form>
@@ -270,6 +273,7 @@ interface ReviewProps {
   onClear?: () => void
 }
 export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear }: ReviewProps) {
+  const { t } = useLanguage()
   const [ids, setIds] = useState(() => fields.filter((f) => !isPrivate(f)).map((f) => f.id))
   const selected = fields.filter(
     (field) => field.value.trim() && (onRemove || ids.includes(field.id)),
@@ -289,27 +293,27 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
   return (
     <main className="mobile-content form-overview">
       <PageHeader
-        title={onRemove ? fields.length + ' picked' : 'Review answers'}
+        title={onRemove ? fields.length + ' picked' : t('Review answers')}
         onBack={onBack}
         action={
           onClear ? (
             <button className="text-action" onClick={onClear}>
-              Clear
+              {t('Clear')}
             </button>
           ) : (
             <button
               className="text-action"
               onClick={() => setIds(fields.filter((f) => !isPrivate(f)).map((f) => f.id))}
             >
-              Reset
+              {t('Reset')}
             </button>
           )
         }
       />
       <p className="muted tw:mb-4">
         {onRemove
-          ? 'Remove anything you don’t want to copy.'
-          : 'Private answers start unchecked. Tap one to include it.'}
+          ? t('Remove anything you don’t want to copy.')
+          : t('Private answers start unchecked. Tap one to include it.')}
       </p>
       <div className="wallet-panel action-list">
         {fields.map((field) => {
@@ -343,10 +347,10 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
           onClick={() => setMode('copy')}
         >
           <Copy size={17} />
-          Copy {selected.length} {selected.length === 1 ? 'answer' : 'answers'}
+          {t('Copy')} {selected.length} {selected.length === 1 ? t('answer') : t('answers')}
         </button>
         <IconButton
-          label="Share selected details"
+          label={t('Share selected details')}
           disabled={!selected.length}
           onClick={() => {
             setShareError('')
@@ -355,16 +359,20 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
         >
           <Share2 size={19} />
         </IconButton>
-        <IconButton label="Preview PDF" disabled={!selected.length} onClick={() => setMode('pdf')}>
+        <IconButton
+          label={t('Preview PDF')}
+          disabled={!selected.length}
+          onClick={() => setMode('pdf')}
+        >
           <FileDown size={19} />
         </IconButton>
       </div>
       {mode &&
         (sensitive.length && !confirmed ? (
-          <WalletSheet title="Include private details?" onClose={close}>
+          <WalletSheet title={t('Include private details?')} onClose={close}>
             <p>
-              The following answers will be visible in the{' '}
-              {mode === 'pdf' ? 'PDF' : mode === 'share' ? 'shared text' : 'copied text'}.
+              {t('The following answers will be visible in the')}{' '}
+              {mode === 'pdf' ? 'PDF' : mode === 'share' ? t('shared text') : t('copied text')}.
             </p>
             {sensitive.map((field) => (
               <p className="data-row" key={field.id}>
@@ -373,13 +381,13 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
               </p>
             ))}
             <button className="primary-action" onClick={() => setConfirmed(true)}>
-              Include and continue
+              {t('Include and continue')}
             </button>
           </WalletSheet>
         ) : mode === 'share' ? (
-          <WalletSheet title="Preview shared text" onClose={close}>
+          <WalletSheet title={t('Preview shared text')} onClose={close}>
             <p className="muted">
-              Only the text below will be shared. Check the recipient before sending.
+              {t('Only the text below will be shared. Check the recipient before sending.')}
             </p>
             <div className="wallet-panel tw:my-4">
               {selected.map((field) => (
@@ -407,8 +415,8 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
               }}
             >
               {typeof navigator.share === 'function'
-                ? 'Choose where to share'
-                : 'Copy selected text'}
+                ? t('Choose where to share')
+                : t('Copy selected text')}
             </button>
             {shareError && <p role="alert">{shareError}</p>}
           </WalletSheet>
@@ -426,11 +434,13 @@ export function ReviewAnswers({ title, fields, onBack, onCopy, onRemove, onClear
             initialReveal={confirmed}
           />
         ) : (
-          <WalletSheet title="Copy answers" onClose={close}>
-            <p>{selected.length} selected · Text only</p>
+          <WalletSheet title={t('Copy answers')} onClose={close}>
+            <p>
+              {selected.length} {t('selected · Text only')}
+            </p>
             <div className="wallet-panel action-list tw:mt-4">
-              <button onClick={() => copy(true)}>With labels</button>
-              <button onClick={() => copy(false)}>Answers only</button>
+              <button onClick={() => copy(true)}>{t('With labels')}</button>
+              <button onClick={() => copy(false)}>{t('Answers only')}</button>
             </div>
           </WalletSheet>
         ))}

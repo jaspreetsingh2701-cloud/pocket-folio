@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { WalletPicker } from './WalletPicker'
 import { useMemo, useState } from 'react'
 import { PageHeader } from './WalletUI'
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
+  const { t } = useLanguage()
   const [adding, setAdding] = useState(false)
   const [company, setCompany] = useState('')
   const [joiningDate, setJoiningDate] = useState('')
@@ -55,18 +57,17 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
   }
   return (
     <main className="mobile-content history-screen">
-      <PageHeader title="Earlier employment" onBack={onBack} />
+      <PageHeader title={t('Earlier employment')} onBack={onBack} />
       <button className="history-add-button" onClick={() => setAdding((value) => !value)}>
-        <Plus size={15} /> Add employment details
+        <Plus size={15} /> {t('Add employment details')}
       </button>
       {adding && (
         <section className="history-card history-add-form">
           <label>
-            Company
-            <input value={company} onChange={(e) => setCompany(e.target.value)} />
+            {t('Company')} <input value={company} onChange={(e) => setCompany(e.target.value)} />
           </label>
           <label>
-            Joining date
+            {t('Joining date')}{' '}
             <input
               type="date"
               value={joiningDate}
@@ -74,19 +75,18 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
             />
           </label>
           <label>
-            Exit date
+            {t('Exit date')}{' '}
             <input type="date" value={exitDate} onChange={(e) => setExitDate(e.target.value)} />
           </label>
           <label>
-            Work location
+            {t('Work location')}{' '}
             <input value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} />
           </label>
           <label>
-            Address
-            <input value={address} onChange={(e) => setAddress(e.target.value)} />
+            {t('Address')} <input value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>
           <WalletPicker
-            label="UAN available"
+            label={t('UAN available')}
             value={hasUan}
             options={[
               { value: 'No', label: 'No' },
@@ -96,19 +96,19 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           />
           {hasUan === 'Yes' && (
             <label>
-              Member ID
+              {t('Member ID')}{' '}
               <input value={memberId} onChange={(e) => setMemberId(e.target.value)} />
             </label>
           )}
           <label>
-            Designation on Exit
+            {t('Designation on Exit')}{' '}
             <input
               value={designationOnExit}
               onChange={(e) => setDesignationOnExit(e.target.value)}
             />
           </label>
           <label>
-            Last drawn salary
+            {t('Last drawn salary')}{' '}
             <input value={lastDrawnSalary} onChange={(e) => setLastDrawnSalary(e.target.value)} />
           </label>
           <button
@@ -116,9 +116,11 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
             onClick={save}
             disabled={!company.trim() || !joiningDate || !!invalidDates}
           >
-            Save employment
+            {t('Save employment')}
           </button>
-          {invalidDates && <p role="alert">Exit date cannot be earlier than joining date.</p>}
+          {invalidDates && (
+            <p role="alert">{t('Exit date cannot be earlier than joining date.')}</p>
+          )}
         </section>
       )}
       {sortedRecords.length ? (
@@ -132,40 +134,40 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
             </div>
             <div className="profile-fields">
               <div className="profile-field">
-                <small>Joining date</small>
+                <small>{t('Joining date')}</small>
                 <strong>{record.joiningDate}</strong>
               </div>
               <div className="profile-field">
-                <small>Exit date</small>
+                <small>{t('Exit date')}</small>
                 <strong>{record.exitDate || record.lastWorkingDay || '—'}</strong>
               </div>
               {record.workLocation && (
                 <div className="profile-field">
-                  <small>Work location</small>
+                  <small>{t('Work location')}</small>
                   <strong>{record.workLocation}</strong>
                 </div>
               )}
               {record.address && (
                 <div className="profile-field">
-                  <small>Address</small>
+                  <small>{t('Address')}</small>
                   <strong>{record.address}</strong>
                 </div>
               )}
               {record.hasUan && record.memberId && (
                 <div className="profile-field">
-                  <small>Member ID</small>
+                  <small>{t('Member ID')}</small>
                   <strong>{record.memberId}</strong>
                 </div>
               )}
               {record.designationOnExit && (
                 <div className="profile-field">
-                  <small>Designation on Exit</small>
+                  <small>{t('Designation on Exit')}</small>
                   <strong>{record.designationOnExit}</strong>
                 </div>
               )}
               {record.lastDrawnSalary && (
                 <div className="profile-field">
-                  <small>Last drawn salary</small>
+                  <small>{t('Last drawn salary')}</small>
                   <strong>{record.lastDrawnSalary}</strong>
                 </div>
               )}
@@ -173,7 +175,7 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           </section>
         ))
       ) : (
-        <p className="history-empty">No earlier employment details yet.</p>
+        <p className="history-empty">{t('No earlier employment details yet.')}</p>
       )}
     </main>
   )

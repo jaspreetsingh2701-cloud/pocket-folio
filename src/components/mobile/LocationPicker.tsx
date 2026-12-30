@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ClipboardPaste, ExternalLink, MapPin } from 'lucide-react'
 import { mapsUrl, sharedPlace } from './schedule'
@@ -6,12 +7,13 @@ import { WalletSheet } from './WalletSheet'
 type Props = { value: string; onChange: (place: string) => void }
 
 export function LocationPicker({ value, onChange }: Props) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" className="text-action" onClick={() => setOpen(true)}>
         <MapPin size={16} />
-        {value.trim() ? 'Change location' : 'Choose location'}
+        {value.trim() ? t('Change location') : t('Choose location')}
       </button>
       {open && <ChooseLocation value={value} onChange={onChange} onClose={() => setOpen(false)} />}
     </>
@@ -19,6 +21,7 @@ export function LocationPicker({ value, onChange }: Props) {
 }
 
 function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => void }) {
+  const { t } = useLanguage()
   const [search, setSearch] = useState(value)
   const [selected, setSelected] = useState('')
   const [error, setError] = useState('')
@@ -34,7 +37,7 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
     }
   }
   return (
-    <WalletSheet title="Choose location" onClose={onClose}>
+    <WalletSheet title={t('Choose location')} onClose={onClose}>
       <div
         className="tw:grid tw:gap-4 tw:grid-cols-1"
         onKeyDown={(e) => {
@@ -42,10 +45,10 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
         }}
       >
         <label className="form-label">
-          Find a place
+          {t('Find a place')}{' '}
           <input
             value={search}
-            placeholder="Place or address"
+            placeholder={t('Place or address')}
             maxLength={500}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -56,21 +59,22 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
           rel="noopener noreferrer"
           href={search.trim() ? mapsUrl(search) : 'https://www.google.com/maps/'}
         >
-          Open Google Maps <ExternalLink size={16} />
+          {t('Open Google Maps')} <ExternalLink size={16} />
         </a>
         <p className="muted">
-          Pick the exact place in Maps. Tap <strong>Share → Copy link</strong>, then return here.
+          {t('Pick the exact place in Maps. Tap')} <strong>{t('Share → Copy link')}</strong>
+          {t(', then return here.')}
         </p>
         {typeof navigator.clipboard?.readText === 'function' && (
           <button className="soft-button" type="button" onClick={paste}>
             <ClipboardPaste size={16} />
-            Paste from Maps
+            {t('Paste from Maps')}
           </button>
         )}
         <label className="form-label">
-          Selected place
+          {t('Selected place')}{' '}
           <input
-            placeholder="Paste Maps link or type address"
+            placeholder={t('Paste Maps link or type address')}
             value={selected}
             onChange={(e) => {
               setSelected(e.target.value)
@@ -92,7 +96,7 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
             onClose()
           }}
         >
-          Use this location
+          {t('Use this location')}
         </button>
       </div>
     </WalletSheet>

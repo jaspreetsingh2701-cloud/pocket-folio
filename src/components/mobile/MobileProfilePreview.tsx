@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useReveal } from './useReveal'
 import { useBackAction } from './useBackAction'
 import { ArrowLeft, Eye, EyeOff, Printer } from 'lucide-react'
@@ -18,6 +19,7 @@ export function MobileProfilePreview({
   onClose,
   initialReveal = false,
 }: Props) {
+  const { t } = useLanguage()
   useBackAction(onClose, 'sheet')
   const [revealSensitive, toggleReveal] = useReveal(true, initialReveal)
   const printableCards = cards.filter((card) =>
@@ -38,7 +40,7 @@ export function MobileProfilePreview({
       className="profile-preview-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="PDF preview"
+      aria-label={t('PDF preview')}
     >
       <div className="profile-preview-print">
         <header className="profile-preview-header">
@@ -60,7 +62,7 @@ export function MobileProfilePreview({
                     <strong>{displayValue(field, revealSensitive)}</strong>
                     {field.attachments?.map((file) =>
                       (field.sensitive || field.type === 'password') && !revealSensitive ? (
-                        <small key={file.id}>Private attachment hidden</small>
+                        <small key={file.id}>{t('Private attachment hidden')}</small>
                       ) : file.mimeType.startsWith('image/') && file.dataUrl ? (
                         <img
                           className="profile-preview-attachment-image"
@@ -69,7 +71,9 @@ export function MobileProfilePreview({
                           alt={`${field.label}: ${file.name}`}
                         />
                       ) : (
-                        <small key={file.id}>PDF attachment: {file.name}</small>
+                        <small key={file.id}>
+                          {t('PDF attachment:')} {file.name}
+                        </small>
                       ),
                     )}
                   </div>
@@ -80,16 +84,16 @@ export function MobileProfilePreview({
       </div>
       <div className="profile-preview-actions">
         <button type="button" className="profile-preview-close" onClick={onClose}>
-          <ArrowLeft size={16} /> Back
+          <ArrowLeft size={16} /> {t('Back')}
         </button>
         {hasPrivate && (
           <button type="button" onClick={toggleReveal}>
             {revealSensitive ? <EyeOff size={15} /> : <Eye size={15} />}
-            {revealSensitive ? 'Mask sensitive values' : 'Reveal sensitive values'}
+            {revealSensitive ? t('Mask sensitive values') : t('Reveal sensitive values')}
           </button>
         )}
         <button type="button" className="profile-preview-export" onClick={() => window.print()}>
-          <Printer size={15} /> Save as PDF / Print
+          <Printer size={15} /> {t('Save as PDF / Print')}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { FileHistoryContext } from './fileHistory'
 import { useContext, useEffect, lazy, Suspense, useState, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Download, Share2, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
@@ -19,6 +20,7 @@ interface Props {
   onClose: () => void
 }
 export function AttachmentViewer({ file, index, count, onNavigate, onDelete, onClose }: Props) {
+  const { t } = useLanguage()
   const remember = useContext(FileHistoryContext)
   useEffect(() => {
     remember?.(file.id)
@@ -74,7 +76,7 @@ export function AttachmentViewer({ file, index, count, onNavigate, onDelete, onC
           {dataUrl ? (
             <div style={{ width: zoom * 100 + '%' }}>
               {mimeType === 'application/pdf' ? (
-                <Suspense fallback={<p>Opening PDF…</p>}>
+                <Suspense fallback={<p>{t('Opening PDF…')}</p>}>
                   <PdfPreview dataUrl={dataUrl} />
                 </Suspense>
               ) : (
@@ -90,32 +92,36 @@ export function AttachmentViewer({ file, index, count, onNavigate, onDelete, onC
               )}
             </div>
           ) : (
-            <p>File unavailable</p>
+            <p>{t('File unavailable')}</p>
           )}
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="tw:flex tw:items-center tw:justify-between tw:my-3">
           <IconButton
-            label="Previous file"
+            label={t('Previous file')}
             disabled={index === 0}
             onClick={() => onNavigate(index - 1)}
           >
             <ChevronLeft size={17} />
           </IconButton>
           <small>
-            {index + 1} of {count}
+            {index + 1} {t('of')} {count}
           </small>
           <IconButton
-            label="Next file"
+            label={t('Next file')}
             disabled={index + 1 === count}
             onClick={() => onNavigate(index + 1)}
           >
             <ChevronRight size={17} />
           </IconButton>
-          <IconButton label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>
+          <IconButton
+            label={t('Zoom out')}
+            disabled={zoom <= 1}
+            onClick={() => setZoom(zoom - 0.5)}
+          >
             <ZoomOut size={17} />
           </IconButton>
-          <IconButton label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>
+          <IconButton label={t('Zoom in')} disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>
             <ZoomIn size={17} />
           </IconButton>
         </div>
@@ -124,16 +130,16 @@ export function AttachmentViewer({ file, index, count, onNavigate, onDelete, onC
             <>
               <a className="soft-button tw:flex-1" href={dataUrl} download={name}>
                 <Download size={16} />
-                Download
+                {t('Download')}
               </a>
               <button className="soft-button tw:flex-1" onClick={() => void shareAttachment(file)}>
                 <Share2 size={16} />
-                Share
+                {t('Share')}
               </button>
             </>
           )}
           {onDelete && (
-            <IconButton label="Remove attachment" onClick={onDelete}>
+            <IconButton label={t('Remove attachment')} onClick={onDelete}>
               <Trash2 size={17} />
             </IconButton>
           )}

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { findDocumentMatch, scanExpiry, documentLabel } from './scanDetails'
 import { WalletPicker } from './WalletPicker'
 import { useEffect, useRef, useState } from 'react'
@@ -14,6 +15,7 @@ interface Props {
   onSave: (target: Wallet, field: WalletField, file: File) => Promise<void>
 }
 export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
+  const { t } = useLanguage()
   const choices = activeCards(cards).flatMap((card) => [card, ...(card.subcards ?? [])])
   const [id, setId] = useState(initial?.id ?? choices[0]?.id)
   const target = choices.find((card) => card.id === id) ?? choices[0]
@@ -103,19 +105,21 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
   }
   return (
     <main className="mobile-content">
-      <PageHeader title={file ? 'Check scan' : 'Scan a document'} onBack={onBack} />
+      <PageHeader title={file ? t('Check scan') : t('Scan a document')} onBack={onBack} />
       {!file ? (
         <>
           <div className="scan-guide">
             <ScanLine size={60} />
-            <strong>Keep the entire document in frame</strong>
+            <strong>{t('Keep the entire document in frame')}</strong>
           </div>
           <p className="muted tw:my-4">
-            English text recognition runs on this device. Review the result before saving.
+            {t(
+              'English text recognition runs on this device. Review the result before saving.',
+            )}{' '}
           </p>
           <label className="primary-action tw:relative">
             <Camera size={18} />
-            Take a photo
+            {t('Take a photo')}{' '}
             <input
               type="file"
               className="tw:absolute tw:inset-0 tw:opacity-0 tw:w-full"
@@ -126,7 +130,7 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
           </label>
           <label className="profile-secondary tw:relative tw:mt-3">
             <Image size={18} />
-            Choose photo
+            {t('Choose photo')}{' '}
             <input
               type="file"
               className="tw:absolute tw:inset-0 tw:opacity-0 tw:w-full"
@@ -144,7 +148,7 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
           />
           <div className="tw:grid tw:gap-3 tw:my-4">
             <WalletPicker
-              label="Save to"
+              label={t('Save to')}
               value={target?.id ?? ''}
               options={choices.map((card) => ({ value: card.id, label: card.title }))}
               onChange={(next) => {
@@ -153,10 +157,10 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
               }}
             />
             <label className="form-label">
-              Detail name
+              {t('Detail name')}{' '}
               <input
                 disabled={busy}
-                placeholder="e.g. Driving licence"
+                placeholder={t('e.g. Driving licence')}
                 value={label}
                 onChange={(e) => {
                   setLabel(e.target.value)
@@ -165,7 +169,7 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
               />
             </label>
             <label className="form-label">
-              Extracted text
+              {t('Extracted text')}{' '}
               <textarea
                 rows={4}
                 disabled={busy}
@@ -177,7 +181,7 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
               />
             </label>
             <label className="form-label">
-              Valid until (optional)
+              {t('Valid until (optional)')}{' '}
               <input
                 type="date"
                 disabled={busy}
@@ -196,14 +200,14 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
               disabled={busy}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            I checked the details
+            {t('I checked the details')}
           </label>
           <button
             className="primary-action"
             disabled={!target || busy || !confirmed || !label.trim() || !value.trim()}
             onClick={check}
           >
-            Check duplicates & save
+            {t('Check duplicates & save')}
           </button>
         </>
       )}
@@ -211,8 +215,10 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
         {message}
       </p>
       {duplicate && (
-        <WalletSheet title="Possible duplicate" onClose={() => setDuplicate(undefined)}>
-          <p>Compare the saved detail in {target.title} with this scan.</p>
+        <WalletSheet title={t('Possible duplicate')} onClose={() => setDuplicate(undefined)}>
+          <p>
+            {t('Compare the saved detail in')} {target.title} {t('with this scan.')}
+          </p>
           <div className="wallet-panel tw:my-3">
             {[
               {
@@ -233,30 +239,30 @@ export function DocumentScan({ cards, initial, onBack, onSave }: Props) {
                 <strong className="tw:block">
                   {item.name} · {item.answer}
                 </strong>
-                <small>{item.expiry ? 'Valid until ' + item.expiry : 'No expiry entered'}</small>
+                <small>{item.expiry ? 'Valid until ' + item.expiry : t('No expiry entered')}</small>
               </div>
             ))}
           </div>
           <p>
-            Updating replaces the text and adds the new photo. Existing files
-            {!date ? ' and the saved expiry date' : ''} stay on the detail.
+            {t('Updating replaces the text and adds the new photo. Existing files')}{' '}
+            {!date ? t(' and the saved expiry date') : ''} {t('stay on the detail.')}
           </p>
           <button
             className="primary-action tw:my-3"
             disabled={busy}
             onClick={() => void save(duplicate)}
           >
-            Update existing detail
+            {t('Update existing detail')}
           </button>
           <button className="profile-secondary" disabled={busy} onClick={() => void save()}>
-            Save separately
+            {t('Save separately')}
           </button>
           <button
             className="text-action tw:w-full"
             disabled={busy}
             onClick={() => setDuplicate(undefined)}
           >
-            Review scan
+            {t('Review scan')}
           </button>
         </WalletSheet>
       )}

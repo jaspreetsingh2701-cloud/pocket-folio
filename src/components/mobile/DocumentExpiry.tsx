@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { WalletPicker } from './WalletPicker'
 import { CalendarClock, ChevronRight } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
@@ -11,6 +12,7 @@ interface Props {
   onOpen: (card: Wallet, section: Wallet, field: WalletField) => void
 }
 export function DocumentExpiry({ cards, days, onDays, onOpen }: Props) {
+  const { t } = useLanguage()
   const dates = documentDates(cards)
   const horizon = days || 30
   const groups = [
@@ -21,7 +23,7 @@ export function DocumentExpiry({ cards, days, onDays, onOpen }: Props) {
   return (
     <>
       {!dates.length && (
-        <p className="muted tw:mb-5">Add an expiry date to a saved detail to see it here.</p>
+        <p className="muted tw:mb-5">{t('Add an expiry date to a saved detail to see it here.')}</p>
       )}
       {groups.map(
         ([label, items]) =>
@@ -44,10 +46,10 @@ export function DocumentExpiry({ cards, days, onDays, onOpen }: Props) {
                       {left < 0
                         ? -left + ' days ago'
                         : left === 0
-                          ? 'Today'
+                          ? t('Today')
                           : left <= horizon
                             ? left + ' days left'
-                            : 'Valid'}
+                            : t('Valid')}
                     </small>
                     <ChevronRight size={15} />
                   </button>
@@ -57,7 +59,7 @@ export function DocumentExpiry({ cards, days, onDays, onOpen }: Props) {
           ),
       )}
       <WalletPicker
-        label="Remind me before expiry"
+        label={t('Remind me before expiry')}
         icon={<CalendarClock size={16} />}
         value={days}
         onChange={onDays}

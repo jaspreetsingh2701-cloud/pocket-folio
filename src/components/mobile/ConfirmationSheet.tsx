@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import type { Confirmation } from './useConfirmation'
 import { WalletSheet } from './WalletSheet'
 
@@ -8,13 +9,14 @@ export function ConfirmationSheet({
   destructive,
   onDecision,
 }: Confirmation & { onDecision: (accepted: boolean) => void }) {
+  const { t } = useLanguage()
   const cancel = () => onDecision(false)
   return (
     <WalletSheet title={title} onClose={cancel}>
       <p className="muted tw:wrap-anywhere">{message}</p>
       <div className="confirmation-actions">
         <button className="soft-button" onClick={cancel}>
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           className="primary-action"

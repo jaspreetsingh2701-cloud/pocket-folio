@@ -21,7 +21,8 @@ export const browserHeaders = {
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Permissions-Policy':
+    'camera=(), microphone=(self), on-device-speech-recognition=(self), geolocation=(), payment=(), usb=()',
 }
 
 // Android's local WebView server and static hosts may not supply HTTP headers.

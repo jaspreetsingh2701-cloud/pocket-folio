@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { WalletPicker } from './WalletPicker'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
@@ -25,6 +26,7 @@ export function MobileCardEditor({
   onSave,
   onCancel,
 }: Props) {
+  const { t } = useLanguage()
   const initial = wallet ?? draft
   const [title, setTitle] = useState(initial?.title ?? '')
   const [tone, setTone] = useState(initial?.tone ?? 'sky')
@@ -43,11 +45,11 @@ export function MobileCardEditor({
   return (
     <main className="mobile-content">
       <PageHeader
-        title={wallet ? 'Edit card' : 'Create card'}
+        title={wallet ? t('Edit card') : t('Create card')}
         onBack={onCancel}
         action={
           <button className="text-action" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </button>
         }
       />
@@ -63,16 +65,16 @@ export function MobileCardEditor({
         }}
       >
         <label className="form-label">
-          Card name
+          {t('Card name')}{' '}
           <input
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Travel"
+            placeholder={t('e.g. Travel')}
           />
         </label>
         <WalletPicker
-          label="Category"
+          label={t('Category')}
           value={category}
           options={[...new Set([...categories, category])].map((name) => ({
             value: name,
@@ -81,7 +83,7 @@ export function MobileCardEditor({
           onChange={setCategory}
         />
         <fieldset>
-          <legend>Card colour</legend>
+          <legend>{t('Card colour')}</legend>
           <div className="tw:flex tw:justify-between tw:mt-4">
             {Object.entries(cardColours).map(([id, name]) => (
               <button
@@ -99,7 +101,7 @@ export function MobileCardEditor({
           </div>
         </fieldset>
         <fieldset>
-          <legend>Card icon</legend>
+          <legend>{t('Card icon')}</legend>
           <div className="tw:flex tw:flex-wrap tw:gap-2 tw:mt-3">
             {Object.entries(cardIcons).map(([key, Icon]) => (
               <button
@@ -116,7 +118,7 @@ export function MobileCardEditor({
           </div>
         </fieldset>
         <button className="primary-action tw:mt-4" disabled={!title.trim()}>
-          {wallet ? 'Save changes' : 'Create card'}
+          {wallet ? t('Save changes') : t('Create card')}
         </button>
       </form>
     </main>

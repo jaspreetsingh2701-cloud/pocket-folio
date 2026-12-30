@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { Pencil, Plus, X } from 'lucide-react'
 import type { FormTemplate, Wallet, WalletField } from './mobileData'
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Props) {
+  const { t } = useLanguage()
   const groups = cards
     .flatMap((card) => [card, ...(card.subcards ?? [])])
     .map((card) => ({ ...card, fields: visibleFields(card.fields) }))
@@ -75,28 +77,28 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
   return (
     <main className="mobile-content">
       <PageHeader
-        title={initialForm ? 'Edit set' : 'Create a set'}
+        title={initialForm ? t('Edit set') : t('Create a set')}
         onBack={onBack}
         action={
           <button className="text-action" onClick={onBack}>
-            Cancel
+            {t('Cancel')}
           </button>
         }
       />
       <label className="tw:relative tw:block">
         <input
           maxLength={48}
-          aria-label="Set name"
+          aria-label={t('Set name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Set name, e.g. Hotel check-in"
+          placeholder={t('Set name, e.g. Hotel check-in')}
         />
         <Pencil className="tw:absolute tw:top-5 tw:right-4 tw:pointer-events-none" size={16} />
       </label>
       <div className="section-heading">
-        <h2>Choose details</h2>
+        <h2>{t('Choose details')}</h2>
         <span className="muted" aria-live="polite">
-          {picked.length + customQuestions.length} selected
+          {picked.length + customQuestions.length} {t('selected')}
         </span>
       </div>
       <div className="set-fields tw:grid tw:gap-4">
@@ -135,25 +137,24 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
           </div>
         ))}
         <details className="wallet-panel">
-          <summary>Add your own question</summary>
+          <summary>{t('Add your own question')}</summary>
           <div className="tw:grid tw:gap-3 tw:pb-4">
             <label className="form-label">
-              Question
+              {t('Question')}{' '}
               <input value={question} onChange={(e) => setQuestion(e.target.value)} />
             </label>
             <label className="form-label">
-              Answer
-              <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
+              {t('Answer')} <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
             </label>
             <button className="add-question" onClick={addQuestion}>
-              <Plus size={16} /> Add question
+              <Plus size={16} /> {t('Add question')}
             </button>
           </div>
         </details>
       </div>
       <div className="detail-action">
         <button className="primary-action" onClick={saveForm}>
-          {initialForm ? 'Save changes' : 'Save set'}
+          {initialForm ? t('Save changes') : t('Save set')}
         </button>
       </div>
     </main>

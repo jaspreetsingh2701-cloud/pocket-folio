@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/language'
+import { LanguageButton } from '../i18n/LanguageButton'
 import { isAndroidApp } from './androidBiometrics'
 import { PasswordInput } from './PasswordInput'
 import { BackupRecovery } from './BackupRecovery'
@@ -39,6 +41,7 @@ type Stage =
   'loading' | 'unavailable' | 'create' | 'confirm-recovery' | 'unlock' | 'recover' | 'backup'
 
 export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
+  const { t } = useLanguage()
   const [stage, setStage] = useState<Stage>('loading')
   const [slowOpen, setSlowOpen] = useState(false)
   const [vault, setVault] = useState<VaultDescriptor | null>(null)
@@ -136,15 +139,16 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
         <section className="vault-access-panel" role="alert">
           <h1>
             {slowOpen && stage === 'loading'
-              ? 'Still opening your vault'
-              : 'Couldn’t open local storage'}
+              ? t('Still opening your vault')
+              : t('Couldn’t open local storage')}
           </h1>
           <p className="vault-access-description">
-            Close other Pocket Vault windows and try again. Keep this site’s data so your vault
-            stays on this device.
+            {t(
+              'Close other Pocket Vault windows and try again. Keep this site’s data so your vault stays on this device.',
+            )}{' '}
           </p>
           <button className="primary-action" onClick={() => window.location.reload()}>
-            Try again
+            {t('Try again')}
           </button>
           <SupportLinks entry />
         </section>
@@ -157,7 +161,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
     return (
       <main className="vault-access">
         <section className="vault-access-panel mobile-backup">
-          <h1>Recover your vault</h1>
+          <h1>{t('Recover your vault')}</h1>
           <BackupRecovery
             busy={busy}
             setBusy={setBusy}
@@ -166,7 +170,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
             }}
           />
           <button className="vault-text-button" disabled={busy} onClick={backToSetup}>
-            Back to setup
+            {t('Back to setup')}
           </button>
         </section>
       </main>
@@ -175,22 +179,26 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
   return (
     <main className="vault-access" data-stage={stage}>
       <section className="vault-access-panel">
+        <div className="tw:flex tw:justify-end">
+          <LanguageButton />
+        </div>
         <WalletLogo className="vault-emblem" />
-        <h1>{heading}</h1>
+        <h1>{t(heading)}</h1>
         {stage === 'recover' && (
           <button
             type="button"
             className="vault-text-button vault-back-button"
             onClick={backToUnlock}
           >
-            <ArrowLeft size={15} /> Back to unlock
+            <ArrowLeft size={15} /> {t('Back to unlock')}
           </button>
         )}
         {stage === 'confirm-recovery' && setup ? (
           <>
             <p className="vault-access-description">
-              This key is the only way to recover your vault if you forget your password. Store it
-              somewhere safe, separate from this device.
+              {t(
+                'This key is the only way to recover your vault if you forget your password. Store it somewhere safe, separate from this device.',
+              )}{' '}
             </p>
             <code className="vault-recovery-key">{setup.recoveryKey}</code>
             <button
@@ -210,14 +218,15 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
               }}
             >
               {recoveryCopied ? <Check size={15} /> : <Copy size={15} />}
-              {recoveryCopied ? 'Copied' : 'Copy recovery key'}
+              {recoveryCopied ? t('Copied') : t('Copy recovery key')}
             </button>
             <p className="tw:mb-5 tw:text-sm tw:text-(--secondary)">
-              Other apps may see copied keys. Keep this app open for 30 seconds for cleanup.
-              Clipboard history may keep a copy.
+              {t(
+                'Other apps may see copied keys. Keep this app open for 30 seconds for cleanup. Clipboard history may keep a copy.',
+              )}{' '}
             </p>
             <form onSubmit={submit}>
-              <label htmlFor="recovery-confirm">Enter the recovery key to confirm</label>
+              <label htmlFor="recovery-confirm">{t('Enter the recovery key to confirm')}</label>
               <PasswordInput
                 secretName="recovery key"
                 id="recovery-confirm"
@@ -227,7 +236,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                 required
               />
               <button disabled={busy || !recoveryKey.trim()}>
-                {busy ? 'Confirming…' : 'Confirm and open vault'}
+                {busy ? t('Confirming…') : t('Confirm and open vault')}
               </button>
             </form>
           </>
@@ -235,14 +244,16 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
           <>
             <p className="vault-access-description">
               {stage === 'create'
-                ? 'Choose a strong master password. Your vault data will be encrypted before it is saved on this device.'
+                ? t(
+                    'Choose a strong master password. Your vault data will be encrypted before it is saved on this device.',
+                  )
                 : stage === 'recover'
-                  ? 'Use your recovery key to restore access and choose a new master password.'
+                  ? t('Use your recovery key to restore access and choose a new master password.')
                   : deviceUnlockEnabled
                     ? isAndroidApp
-                      ? 'Use biometrics or enter your vault password.'
-                      : 'Use your device or enter your vault password.'
-                    : 'Enter your password to unlock your vault.'}
+                      ? t('Use biometrics or enter your vault password.')
+                      : t('Use your device or enter your vault password.')
+                    : t('Enter your password to unlock your vault.')}
             </p>
             {deviceUnlockEnabled && (
               <button
@@ -263,13 +274,13 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                 }}
               >
                 <Fingerprint size={19} />
-                {isAndroidApp ? 'Unlock with biometrics' : 'Unlock with device'}
+                {isAndroidApp ? t('Unlock with biometrics') : t('Unlock with device')}
               </button>
             )}
             <form onSubmit={submit}>
               {stage === 'recover' ? (
                 <>
-                  <label htmlFor="recovery-key">Recovery key</label>
+                  <label htmlFor="recovery-key">{t('Recovery key')}</label>
                   <PasswordInput
                     secretName="recovery key"
                     id="recovery-key"
@@ -278,7 +289,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                     onChange={(event) => setRecoveryKey(event.target.value)}
                     required
                   />
-                  <label htmlFor="new-vault-password">New master password</label>
+                  <label htmlFor="new-vault-password">{t('New master password')}</label>
                   <PasswordInput
                     key="new"
                     id="new-vault-password"
@@ -291,7 +302,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                 </>
               ) : (
                 <>
-                  <label htmlFor="vault-password">Master password</label>
+                  <label htmlFor="vault-password">{t('Master password')}</label>
                   <PasswordInput
                     key="master"
                     id="vault-password"
@@ -312,12 +323,12 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                 }
               >
                 {busy
-                  ? 'Please wait…'
+                  ? t('Please wait…')
                   : stage === 'create'
-                    ? 'Create encrypted vault'
+                    ? t('Create encrypted vault')
                     : stage === 'recover'
-                      ? 'Recover and unlock'
-                      : 'Unlock vault'}
+                      ? t('Recover and unlock')
+                      : t('Unlock vault')}
               </button>
             </form>
             {stage === 'create' && (
@@ -330,7 +341,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                   setStage('backup')
                 }}
               >
-                Restore a backup
+                {t('Restore a backup')}
               </button>
             )}
             {stage === 'unlock' && (
@@ -342,24 +353,25 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
                   setStage('recover')
                 }}
               >
-                Forgot your password?
+                {t('Forgot your password?')}
               </button>
             )}
           </>
         )}
         {error && (
           <p className="vault-access-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         {stage === 'unlock' ? (
           <p className="vault-access-footnote">
-            <ShieldCheck size={18} /> Encrypted on this device
+            <ShieldCheck size={18} /> {t('Encrypted on this device')}
           </p>
         ) : (
           <p className="vault-access-footnote">
-            No account or cloud sync. If both your password and recovery key are lost, this vault
-            cannot be recovered.
+            {t(
+              'No account or cloud sync. If both your password and recovery key are lost, this vault cannot be recovered.',
+            )}{' '}
           </p>
         )}
         <SupportLinks entry />

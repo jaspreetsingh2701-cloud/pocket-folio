@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { PasswordInput } from './PasswordInput'
 import { LocationPicker } from './LocationPicker'
 import { isLocationField } from './schedule'
@@ -23,6 +24,7 @@ export function FieldValue({
   options = [],
   sensitive,
 }: Props) {
+  const { t } = useLanguage()
   return type === 'checkbox' ? (
     <label className="form-label field-value-input">
       <span>{label}</span>
@@ -62,7 +64,7 @@ export function FieldValue({
             autoFocus={autoFocus}
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            placeholder="Enter details"
+            placeholder={t('Enter details')}
             rows={3}
           />
         ) : (

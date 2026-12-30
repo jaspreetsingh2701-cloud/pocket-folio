@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { ConfirmationSheet } from './ConfirmationSheet'
 import { LayoutGrid, ListChecks, Plus, ScanLine } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -26,13 +27,14 @@ export function CardActionSheet({
   onScan,
   onRemove,
 }: CardActionProps) {
+  const { t } = useLanguage()
   function proceed(callback: () => void) {
     onClose()
     callback()
   }
   if (action.type === 'add')
     return (
-      <WalletSheet title="Add a card" onClose={onClose}>
+      <WalletSheet title={t('Add a card')} onClose={onClose}>
         <div className="wallet-panel action-list">
           {[
             {
@@ -64,7 +66,7 @@ export function CardActionSheet({
           ))}
         </div>
         <button className="text-action tw:w-full tw:mt-3" onClick={() => proceed(onScan)}>
-          <ScanLine size={17} /> Scan a document
+          <ScanLine size={17} /> {t('Scan a document')}
         </button>
       </WalletSheet>
     )
@@ -86,14 +88,15 @@ interface BinProps {
   onRestore: (card: Wallet) => void
 }
 export function RecycleBin({ cards, now, onBack, onRestore }: BinProps) {
+  const { t } = useLanguage()
   return (
     <main className="mobile-content">
-      <PageHeader title="Recycle bin" onBack={onBack} />
+      <PageHeader title={t('Recycle bin')} onBack={onBack} />
       <p className="muted tw:mb-4">
-        Deleted cards and their files stay here for {recoveryDays} days.
+        {t('Deleted cards and their files stay here for')} {recoveryDays} {t('days.')}
       </p>
       {!cards.length ? (
-        <p>Your bin is empty.</p>
+        <p>{t('Your bin is empty.')}</p>
       ) : (
         <div className="wallet-panel">
           {cards.map((card) => {
@@ -106,17 +109,17 @@ export function RecycleBin({ cards, now, onBack, onRestore }: BinProps) {
                   {card.removedFrom &&
                     cards.some((item) => item.id === card.removedFrom?.parentId) && (
                       <small className="tw:block">
-                        Restoring this also restores its parent card.
+                        {t('Restoring this also restores its parent card.')}
                       </small>
                     )}
                   {days !== null && (
                     <small className="tw:block">
-                      {days} {days === 1 ? 'day' : 'days'} left
+                      {days} {days === 1 ? t('day') : t('days')} {t('left')}
                     </small>
                   )}
                 </span>
                 <button className="text-action" onClick={() => onRestore(card)}>
-                  Restore
+                  {t('Restore')}
                 </button>
               </div>
             )

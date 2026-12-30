@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { ReorderCards } from './ReorderCards'
 import { useState } from 'react'
 import {
@@ -47,6 +48,7 @@ export function MobileAllCards({
   onArchive,
   onRestore,
 }: Props) {
+  const { t } = useLanguage()
   const [reordering, setReordering] = useState(false)
   const active = activeCards(cards)
   const pins = active.filter((card) => card.pinned)
@@ -88,12 +90,12 @@ export function MobileAllCards({
   return (
     <main className="mobile-content">
       <PageHeader
-        title="All cards"
+        title={t('All cards')}
         onBack={onBack}
         action={
           <button className="text-action" onClick={onAdd}>
             <Plus size={16} />
-            Add card
+            {t('Add card')}
           </button>
         }
       />
@@ -104,11 +106,11 @@ export function MobileAllCards({
           onClick={() => setReordering(true)}
         >
           <GripVertical size={16} />
-          Reorder
+          {t('Reorder')}
         </button>
         <button className="soft-button" onClick={() => setShowPins(true)}>
           <Pin size={16} />
-          {pins.length} of {pinLimit} pinned
+          {pins.length} {t('of')} {pinLimit} {t('pinned')}
         </button>
       </div>
       <div className={compact ? 'wallet-panel manage-list' : ''}>
@@ -119,7 +121,7 @@ export function MobileAllCards({
               {!compact && (
                 <button className="card-drag-handle" onClick={() => setReordering(true)}>
                   <GripVertical size={17} />
-                  Move
+                  {t('Move')}
                 </button>
               )}
               <button
@@ -139,13 +141,13 @@ export function MobileAllCards({
       </div>
       {!!archived.length && (
         <section className="archived-cards-section">
-          <h2>Archived cards</h2>
+          <h2>{t('Archived cards')}</h2>
           {archived.map((card) => (
             <div key={card.id} className="tw:mt-3">
               <CardLink card={card} compact={compact} onOpen={() => onOpen(card)} />
               <button className="text-action" onClick={() => onRestore(card)}>
                 <RotateCcw size={16} />
-                Restore
+                {t('Restore')}
               </button>
             </div>
           ))}
@@ -156,7 +158,7 @@ export function MobileAllCards({
           <div className="wallet-panel action-list">
             <button onClick={() => act(requestPin)}>
               <Pin size={17} />
-              {options.pinned ? 'Unpin' : 'Pin'} card
+              {options.pinned ? t('Unpin') : t('Pin')} {t('card')}
             </button>
             {([-1, 1] as const).map((direction) => {
               const adjacent = active[active.indexOf(options) + direction]
@@ -166,8 +168,8 @@ export function MobileAllCards({
                   disabled={!adjacent || !!adjacent.pinned !== !!options.pinned}
                   onClick={() => act((card) => moveByKeyboard(card.id, direction))}
                 >
-                  {direction === -1 ? <ArrowUp size={17} /> : <ArrowDown size={17} />}Move{' '}
-                  {direction === -1 ? 'up' : 'down'}
+                  {direction === -1 ? <ArrowUp size={17} /> : <ArrowDown size={17} />}
+                  {t('Move')} {direction === -1 ? t('up') : t('down')}
                 </button>
               )
             })}
@@ -175,15 +177,15 @@ export function MobileAllCards({
               <>
                 <button onClick={() => act(onDuplicate)}>
                   <Copy size={17} />
-                  Duplicate
+                  {t('Duplicate')}
                 </button>
                 <button onClick={() => act(onArchive)}>
                   <Archive size={17} />
-                  Archive
+                  {t('Archive')}
                 </button>
                 <button className="danger" onClick={() => act(onDelete)}>
                   <Trash2 size={17} />
-                  Move to recycle bin
+                  {t('Move to recycle bin')}
                 </button>
               </>
             )}
@@ -192,17 +194,17 @@ export function MobileAllCards({
       )}
       {(replacement || showPins) && (
         <WalletSheet
-          title={replacement ? 'Pin limit reached' : 'Pinned cards'}
+          title={replacement ? t('Pin limit reached') : t('Pinned cards')}
           onClose={() => {
             setReplacement(null)
             setShowPins(false)
           }}
         >
           <p className="tw:mb-4">
-            You can pin up to {pinLimit} cards.{' '}
+            {t('You can pin up to')} {pinLimit} {t('cards.')}{' '}
             {replacement && (
               <>
-                Choose one to replace with <strong>{replacement.title}</strong>.
+                {t('Choose one to replace with')} <strong>{replacement.title}</strong>.
               </>
             )}
           </p>
@@ -225,7 +227,7 @@ export function MobileAllCards({
           </div>
           {replacement && (
             <button className="primary-action tw:mt-4" onClick={() => setReplacement(null)}>
-              Keep current pins
+              {t('Keep current pins')}
             </button>
           )}
         </WalletSheet>

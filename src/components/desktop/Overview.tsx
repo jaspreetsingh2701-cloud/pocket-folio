@@ -1,8 +1,9 @@
+import { useLanguage } from '../i18n/language'
 import { ArrowUpRight, CalendarPlus, ChevronRight, Plus } from 'lucide-react'
 import { CardBadge, CardLink } from '../mobile/WalletUI'
 import { eventEnd } from '../mobile/schedule'
 import type { Wallet, ScheduleItem, FormTemplate } from '../mobile/mobileData'
-import { cardSummary } from '../mobile/walletDisplay'
+import { CardSummary } from '../i18n/CardSummary'
 
 export interface OverviewProps {
   name: string
@@ -29,17 +30,18 @@ export function CardRow({
   onOpen: () => void
   caption?: string
 }) {
+  const { hi } = useLanguage()
   return (
     <button
       className="desk-row"
-      aria-label={'Open ' + card.title}
+      aria-label={hi ? card.title + ' खोलें' : 'Open ' + card.title}
       aria-current={active}
       onClick={onOpen}
     >
       <CardBadge card={card} />
       <span className="tw:min-w-0 tw:flex-1">
         <strong>{card.title}</strong>
-        <small>{caption || cardSummary(card)}</small>
+        <small>{caption || <CardSummary card={card} />}</small>
       </span>
       <ChevronRight size={16} />
     </button>
@@ -59,6 +61,7 @@ export function Overview({
   onSchedule,
   onSet,
 }: OverviewProps) {
+  const { t, hi } = useLanguage()
   const history = recent.flatMap((id) => cards.filter((card) => card.id === id))
   const remaining = cards.slice(3, 7)
   const events = upcoming
@@ -69,14 +72,17 @@ export function Overview({
     <>
       <div className="desk-heading">
         <div>
-          <h1>Welcome back, {name}</h1>
+          <h1>
+            {t('Welcome back,')} {name}
+          </h1>
           <small>
-            Your personal vault · {cards.length} {cards.length === 1 ? 'card' : 'cards'}
+            {t('Your personal vault ·')} {cards.length}{' '}
+            {cards.length === 1 ? t('card') : t('cards')}
           </small>
         </div>
         <button className="desk-primary" onClick={onAllCards}>
           <ArrowUpRight size={17} />
-          All cards
+          {t('All cards')}
         </button>
       </div>
       <div className="desk-featured">
@@ -86,13 +92,13 @@ export function Overview({
         {cards.length < 3 && (
           <button className="desk-create" onClick={onAdd}>
             <Plus size={22} />
-            Add a card
+            {t('Add a card')}
           </button>
         )}
       </div>
       <div className="desk-panels">
         <section className="desk-panel">
-          <h2>{history.length ? 'Recently opened' : 'More cards'}</h2>
+          <h2>{history.length ? t('Recently opened') : t('More cards')}</h2>
           {(history.length ? history : remaining).map((card) => (
             <CardRow
               key={card.id}
@@ -102,28 +108,31 @@ export function Overview({
             />
           ))}
           {!history.length && !remaining.length && (
-            <p className="desk-empty">Cards you open will appear here for quick access.</p>
+            <p className="desk-empty">{t('Cards you open will appear here for quick access.')}</p>
           )}
           <button className="desk-link" onClick={onAdd}>
             <Plus size={16} />
-            Add card
+            {t('Add card')}
           </button>
         </section>
         <div className="tw:grid tw:min-w-0 tw:gap-4">
           <section className="desk-panel">
-            <h2>Coming up</h2>
+            <h2>{t('Coming up')}</h2>
             {events.map((event) => {
               const date = new Date(event.startsAt)
               return (
                 <button key={event.id} className="desk-row" onClick={onSchedule}>
                   <time dateTime={date.toISOString()}>
-                    {date.toLocaleString(undefined, { month: 'short' })}
+                    {date.toLocaleString(hi ? 'hi-IN' : undefined, { month: 'short' })}
                     <b>{date.getDate()}</b>
                   </time>
                   <span>
                     <strong>{event.title}</strong>
                     <small>
-                      {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                      {date.toLocaleTimeString(hi ? 'hi-IN' : undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
                       {event.location && ' · ' + event.location}
                     </small>
                   </span>
@@ -132,23 +141,25 @@ export function Overview({
             })}
             {!events.length && (
               <>
-                <p className="desk-empty">No upcoming appointments or reminders.</p>
+                <p className="desk-empty">{t('No upcoming appointments or reminders.')}</p>
                 <button className="desk-link" onClick={onSchedule}>
                   <CalendarPlus size={16} />
-                  Open schedule
+                  {t('Open schedule')}
                 </button>
               </>
             )}
           </section>
           <section className="desk-panel">
-            <h2>Grab a set</h2>
+            <h2>{t('Grab a set')}</h2>
             <div className="desk-sets tw:flex tw:flex-wrap tw:gap-2">
               {sets.map((set) => (
                 <button key={set.id} onClick={() => onSet(set.id)}>
                   {set.name}
                 </button>
               ))}
-              <button onClick={() => onSet()}>{sets.length ? 'All sets' : 'Choose a set'}</button>
+              <button onClick={() => onSet()}>
+                {sets.length ? t('All sets') : t('Choose a set')}
+              </button>
             </div>
           </section>
         </div>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronLeft, Pencil } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -23,6 +24,7 @@ export function CardDetailHeader({
   accessory,
   children,
 }: Props) {
+  const { t } = useLanguage()
   useBackAction(onBack)
   const hero = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLElement>(null)
@@ -53,7 +55,7 @@ export function CardDetailHeader({
   return (
     <>
       <header ref={toolbar} className="detail-toolbar tw:flex tw:items-center tw:gap-2">
-        <IconButton label="Go back" onClick={onBack}>
+        <IconButton label={t('Go back')} onClick={onBack}>
           <ChevronLeft size={20} />
         </IconButton>
         <strong className="tw:flex-1 tw:truncate" ref={title} hidden>
@@ -67,7 +69,7 @@ export function CardDetailHeader({
           {onRename && (
             <button
               type="button"
-              aria-label="Rename list"
+              aria-label={t('Rename list')}
               data-tone={card.tone}
               onClick={onRename}
               className={compact ? 'card-rename compact-rename' : 'card-rename'}

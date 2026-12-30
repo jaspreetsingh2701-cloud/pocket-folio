@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { Check, Plus, UserRound } from 'lucide-react'
 import type { Pocket } from './vaultProfiles'
 
@@ -8,11 +9,13 @@ interface Props {
   onAdd: () => void
 }
 export function Profiles({ active, others, onSelect, onAdd }: Props) {
+  const { t } = useLanguage()
   return (
     <>
       <p className="muted tw:mb-5">
-        Each profile has its own cards and sets. One password unlocks every profile. Encrypted
-        backups include them all.
+        {t(
+          'Each profile has its own cards and sets. One password unlocks every profile. Encrypted backups include them all.',
+        )}{' '}
       </p>
       <div className="wallet-panel action-list">
         {[active, ...others].map((item) => (
@@ -25,7 +28,7 @@ export function Profiles({ active, others, onSelect, onAdd }: Props) {
       </div>
       <button className="primary-action add-profile tw:mt-6" onClick={onAdd}>
         <Plus size={18} />
-        Add profile
+        {t('Add profile')}
       </button>
     </>
   )

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { FileUp, ChevronRight } from 'lucide-react'
 import {
@@ -29,6 +30,7 @@ interface Selection {
 }
 
 export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props) {
+  const { t } = useLanguage()
   const [file, setFile] = useState<Selection>()
   const [recovery, setRecovery] = useState(false)
   const [credential, setCredential] = useState('')
@@ -173,7 +175,7 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
       <div className="wallet-panel">
         <label className="data-row tw:relative tw:min-h-14">
           <FileUp size={20} />
-          Restore from backup <ChevronRight className="tw:ml-auto" size={18} />
+          {t('Restore from backup')} <ChevronRight className="tw:ml-auto" size={18} />
           <input
             className="tw:absolute tw:inset-0 tw:w-full tw:opacity-0"
             type="file"
@@ -188,16 +190,21 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
           <p className="tw:break-all">
             <strong>{file.name}</strong>
             <br />
-            Backup version {file.version} ·{' '}
-            {file.createdAt ? new Date(file.createdAt).toLocaleString() : 'Date unavailable'}
+            {t('Backup version')} {file.version} ·{' '}
+            {file.createdAt ? new Date(file.createdAt).toLocaleString() : t('Date unavailable')}
           </p>
           {!summary ? (
             <>
               <p>
-                Check this file without changing your vault. Use the password or recovery key from
-                when you saved it.
+                {t(
+                  'Check this file without changing your vault. Use the password or recovery key from when you saved it.',
+                )}{' '}
               </p>
-              <div className="mobile-backup-methods" role="group" aria-label="Backup unlock method">
+              <div
+                className="mobile-backup-methods"
+                role="group"
+                aria-label={t('Backup unlock method')}
+              >
                 {[false, true].map((useKey) => (
                   <button
                     key={String(useKey)}
@@ -209,13 +216,13 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
                       setError('')
                     }}
                   >
-                    {useKey ? 'Recovery key' : 'Master password'}
+                    {useKey ? t('Recovery key') : t('Master password')}
                   </button>
                 ))}
               </div>
               <PasswordInput
                 key={String(recovery)}
-                label={recovery ? 'Backup recovery key' : 'Backup password'}
+                label={recovery ? t('Backup recovery key') : t('Backup password')}
                 id={recovery ? 'backup-recovery-key' : 'backup-password'}
                 autoComplete={recovery ? 'off' : 'current-password'}
                 secretName={recovery ? 'recovery key' : 'password'}
@@ -228,44 +235,51 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
                 disabled={busy || !credential.trim()}
                 onClick={verify}
               >
-                {busy ? 'Checking…' : 'Verify backup'}
+                {busy ? t('Checking…') : t('Verify backup')}
               </button>
             </>
           ) : (
             <>
               <div role="status">
-                <strong>{summary.hasInventory ? 'Backup verified' : 'Older backup checked'}</strong>
+                <strong>
+                  {summary.hasInventory ? t('Backup verified') : t('Older backup checked')}
+                </strong>
                 {!summary.hasInventory && (
                   <p>
-                    Only the records present could be checked. Missing records may go undetected.
+                    {t(
+                      'Only the records present could be checked. Missing records may go undetected.',
+                    )}{' '}
                   </p>
                 )}
                 <p>
-                  Profiles {summary.profiles} · Cards {summary.cards} · Files {summary.files} ·
-                  Forms {summary.forms}
+                  {t('Profiles')} {summary.profiles} {t('· Cards')} {summary.cards} {t('· Files')}{' '}
+                  {summary.files} {t('· Forms')} {summary.forms}
                 </p>
               </div>
               {recovery && (
                 <>
                   <p>
-                    To restore, choose a new password of at least 12 characters. Your original
-                    backup stays unchanged.
+                    {t(
+                      'To restore, choose a new password of at least 12 characters. Your original backup stays unchanged.',
+                    )}{' '}
                   </p>
                   <PasswordInput
-                    label="New vault password"
+                    label={t('New vault password')}
                     autoComplete="new-password"
                     disabled={busy}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                   />
                   <PasswordInput
-                    label="Confirm new password"
+                    label={t('Confirm new password')}
                     autoComplete="new-password"
                     disabled={busy}
                     value={repeat}
                     onChange={(event) => setRepeat(event.target.value)}
                   />
-                  {repeat && password !== repeat && <p role="alert">Passwords do not match.</p>}
+                  {repeat && password !== repeat && (
+                    <p role="alert">{t('Passwords do not match.')}</p>
+                  )}
                 </>
               )}
               <button
@@ -275,12 +289,12 @@ export function BackupRecovery({ destination, busy, setBusy, onRestored }: Props
                 }
                 onClick={restore}
               >
-                {busy ? 'Restoring…' : 'Restore this backup'}
+                {busy ? t('Restoring…') : t('Restore this backup')}
               </button>
             </>
           )}
           <button disabled={busy} onClick={closePreview}>
-            {summary ? 'Done' : 'Cancel'}
+            {summary ? t('Done') : t('Cancel')}
           </button>
         </div>
       )}

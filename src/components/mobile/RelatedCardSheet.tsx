@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { Copy, Plus } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
+  const { t } = useLanguage()
   const canCopy = parent.fields.length > 0
   const [mode, setMode] = useState<RelatedCardMode>(canCopy ? 'template' : 'blank')
   const [name, setName] = useState('')
@@ -28,7 +30,7 @@ export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
         }}
       >
         <label className="form-label">
-          {employer ? 'Company name' : 'Related card name'}
+          {employer ? t('Company name') : t('Related card name')}
           <input
             required
             maxLength={60}
@@ -38,13 +40,14 @@ export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
         </label>
         {!employer && canCopy && (
           <fieldset className="wallet-panel related-choices">
-            <legend className="tw:sr-only">Start with</legend>
+            <legend className="tw:sr-only">{t('Start with')}</legend>
             <label className="data-row">
               <Copy size={18} />
               <span>
-                <strong>Copy template</strong>
+                <strong>{t('Copy template')}</strong>
                 <small>
-                  Reuse the fields from {parent.title}. Answers and files won’t be copied.
+                  {t('Reuse the fields from')} {parent.title}
+                  {t('. Answers and files won’t be copied.')}
                 </small>
               </span>
               <input
@@ -57,8 +60,8 @@ export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
             <label className="data-row">
               <Plus size={18} />
               <span>
-                <strong>Start from scratch</strong>
-                <small>Add your own details to an empty card.</small>
+                <strong>{t('Start from scratch')}</strong>
+                <small>{t('Add your own details to an empty card.')}</small>
               </span>
               <input
                 type="radio"

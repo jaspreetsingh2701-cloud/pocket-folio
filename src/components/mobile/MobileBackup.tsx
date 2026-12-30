@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { useConfirmation } from './useConfirmation'
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function MobileBackup({ cards, session, onRestored }: Props) {
+  const { t } = useLanguage()
   const ask = useConfirmation()
   const [lastBackup, setLastBackup] = useState(() => readLastBackup(session.vaultId))
   const [backupSize, setBackupSize] = useState(() => readBackupSize(session.vaultId))
@@ -28,15 +30,15 @@ export function MobileBackup({ cards, session, onRestored }: Props) {
 
   return (
     <section className="mobile-backup" aria-labelledby="backup-heading">
-      <h2 id="backup-heading">Backup & restore</h2>
+      <h2 id="backup-heading">{t('Backup & restore')}</h2>
       <BackupActions session={session} disabled={busy} onComplete={recordExport} />
       {lastBackup && (
         <p className="muted">
-          Last backup · {new Date(lastBackup).toLocaleString()}
+          {t('Last backup ·')} {new Date(lastBackup).toLocaleString()}
           {backupSize !== null && ' · ' + Math.ceil(backupSize / 1024).toLocaleString() + ' KB'}
           {changes > 0 && (
             <span className="tw:block">
-              {changes} {changes === 1 ? 'card' : 'cards'} updated since then
+              {changes} {changes === 1 ? t('card') : t('cards')} {t('updated since then')}
             </span>
           )}
         </p>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useConfirmation } from './useConfirmation'
 import { isAndroidApp } from './androidBiometrics'
 import { PasswordInput } from './PasswordInput'
@@ -10,6 +11,7 @@ interface Props {
   onErase: (password: string) => Promise<void>
 }
 export function ResetApp({ onResetAppearance, onErase }: Props) {
+  const { t } = useLanguage()
   const ask = useConfirmation()
   const [step, setStep] = useState<'options' | 'erase' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,11 +27,11 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
     <>
       <button className="data-row danger tw:w-full" onClick={() => setStep('options')}>
         <RotateCcw size={17} />
-        Reset app data
+        {t('Reset app data')}
       </button>
       {step && (
         <WalletSheet
-          title={step === 'erase' ? 'Erase all profiles?' : 'Reset app data'}
+          title={step === 'erase' ? t('Erase all profiles?') : t('Reset app data')}
           onClose={close}
         >
           {step === 'options' ? (
@@ -41,7 +43,7 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
                 }}
               >
                 <Palette size={18} />
-                Reset appearance only
+                {t('Reset appearance only')}
               </button>
               {!isAndroidApp && (
                 <button
@@ -58,12 +60,12 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
                   }}
                 >
                   <RotateCcw size={18} />
-                  Refresh offline files only
+                  {t('Refresh offline files only')}
                 </button>
               )}
               <button className="danger" onClick={() => setStep('erase')}>
                 <Trash2 size={18} />
-                Erase all profiles on this device
+                {t('Erase all profiles on this device')}
               </button>
             </div>
           ) : (
@@ -83,22 +85,23 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
               }}
             >
               <p>
-                This permanently removes every profile, card, file, set and preference on this
-                device. Backups saved outside the app remain.
+                {t(
+                  'This permanently removes every profile, card, file, set and preference on this device. Backups saved outside the app remain.',
+                )}{' '}
               </p>
               <button type="button" className="text-action" onClick={close}>
-                Go back to create a backup
+                {t('Go back to create a backup')}
               </button>
               <div className="form-label">
                 <PasswordInput
-                  label="Master password"
+                  label={t('Master password')}
                   name="password"
                   required
                   autoComplete="current-password"
                 />
               </div>
               <label>
-                Type RESET to confirm
+                {t('Type RESET to confirm')}{' '}
                 <input
                   autoComplete="off"
                   value={confirmation}
@@ -107,7 +110,7 @@ export function ResetApp({ onResetAppearance, onErase }: Props) {
               </label>
               {error && <p role="alert">{error}</p>}
               <button className="primary-action danger" disabled={busy || confirmation !== 'RESET'}>
-                Erase all profiles
+                {t('Erase all profiles')}
               </button>
             </form>
           )}

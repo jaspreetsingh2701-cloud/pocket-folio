@@ -1,9 +1,10 @@
+import { useLanguage } from '../i18n/language'
 import { useBackAction } from './useBackAction'
 import type { ReactNode, ComponentProps } from 'react'
 import { CircleCheck, ChevronLeft, CreditCard, ChevronRight } from 'lucide-react'
 import type { Wallet } from './mobileData'
 import { cardIcons } from './cardIcons'
-import { cardSummary } from './walletDisplay'
+import { CardSummary } from '../i18n/CardSummary'
 
 export function IconButton({
   label,
@@ -32,11 +33,12 @@ export function PageHeader({
   onBack: () => void
   action?: ReactNode
 }) {
+  const { t } = useLanguage()
   useBackAction(onBack)
   return (
     <header className="page-header">
       <div className="tw:flex tw:items-center tw:justify-between">
-        <IconButton label="Go back" onClick={onBack}>
+        <IconButton label={t('Go back')} onClick={onBack}>
           <ChevronLeft size={20} />
         </IconButton>
         {action}
@@ -76,12 +78,15 @@ export function WalletCard({
   accessory?: ReactNode
   variant?: 'full' | 'stack'
 }) {
+  const { t } = useLanguage()
   return (
     <span className={`saddle-card saddle-card--${variant}`} data-tone={card.tone}>
-      {variant === 'full' && <span className="card-kicker">Personal vault</span>}
+      {variant === 'full' && <span className="card-kicker">{t('Personal vault')}</span>}
       <strong className="engraved tw:truncate">{card.title}</strong>
       {variant === 'full' && <span className="card-owner engraved tw:truncate">{card.owner}</span>}
-      <span className="card-caption tw:truncate">{cardSummary(card)}</span>
+      <span className="card-caption tw:truncate">
+        <CardSummary card={card} />
+      </span>
       {variant === 'stack' && card.icon && (
         <span className="stack-emblem">
           <CardIcon card={card} />
@@ -107,7 +112,9 @@ export function CardHeading({
       <CardBadge card={card} />
       <div>
         <h1>{card.title}</h1>
-        <small>{cardSummary(card)}</small>
+        <small>
+          <CardSummary card={card} />
+        </small>
       </div>
       {accessory}
     </div>
@@ -128,12 +135,13 @@ export function CardLink({
   manage?: boolean
   current?: boolean
 }) {
+  const { hi } = useLanguage()
   return (
     <button
       className={compact ? 'compact-card' : 'tw:block tw:w-full'}
       onClick={onOpen}
       aria-current={current}
-      aria-label={`Open ${card.title}`}
+      aria-label={hi ? `${card.title} खोलें` : `Open ${card.title}`}
     >
       {compact ? (
         <>
@@ -146,7 +154,9 @@ export function CardLink({
             }
           >
             <strong className="tw:block tw:truncate">{card.title}</strong>
-            <small>{cardSummary(card)}</small>
+            <small>
+              <CardSummary card={card} />
+            </small>
           </span>
           {!manage && (current ? <CircleCheck size={17} /> : <ChevronRight size={15} />)}
         </>
@@ -186,20 +196,21 @@ export function SelectionBar({
   onReview: () => void
   onClear: () => void
 }) {
+  const { t } = useLanguage()
   return (
     <div className="selection-bar tw:flex tw:items-center tw:gap-4">
       {onCopy ? (
         <button className="tw:mr-auto" onClick={onReview}>
-          Review
+          {t('Review')}
         </button>
       ) : (
         <span className="tw:mr-auto" aria-live="polite">
-          {count} selected
+          {count} {t('selected')}
         </span>
       )}
-      <button onClick={onClear}>Clear</button>
+      <button onClick={onClear}>{t('Clear')}</button>
       <button className="pill" aria-live="polite" onClick={onCopy ?? onReview}>
-        {onCopy ? 'Copy ' + count : 'Review'}
+        {onCopy ? 'Copy ' + count : t('Review')}
       </button>
     </div>
   )

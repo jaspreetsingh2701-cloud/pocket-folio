@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { WalletSheet } from './WalletSheet'
@@ -80,6 +81,7 @@ export function PickerOptions<T extends Choice>({
   value,
   onChange,
 }: PickerProps<T>) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(value)
   const list = useRef<HTMLDivElement>(null)
@@ -134,8 +136,8 @@ export function PickerOptions<T extends Choice>({
           <Search size={17} className="tw:absolute tw:left-4 tw:pointer-events-none" aria-hidden />
           <input
             type="search"
-            placeholder="Search options"
-            aria-label="Search options"
+            placeholder={t('Search options')}
+            aria-label={t('Search options')}
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -166,7 +168,7 @@ export function PickerOptions<T extends Choice>({
         </div>
       ) : (
         <p role="status" className="muted tw:py-4 tw:text-center">
-          No matching options
+          {t('No matching options')}
         </p>
       )}
     </div>

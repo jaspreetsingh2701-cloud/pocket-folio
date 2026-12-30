@@ -102,3 +102,36 @@ test('U08 split settings for profiles and document expiry', async ({ wallet: pag
   await page.mouse.move(0, 0)
   await expect(page).toHaveScreenshot('desktop-document-expiry.png')
 })
+
+test('U09 Hindi search and on-device voice review', async ({ wallet: page }) => {
+  await page.evaluate(() => {
+    class Local {
+      static async available() {
+        return 'available'
+      }
+      get processLocally() {
+        return true
+      }
+      set processLocally(_value: boolean) {}
+      onresult?: (event: unknown) => void
+      start() {
+        this.onresult?.({ results: [[{ transcript: 'Find my passport' }]] })
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Local })
+  })
+  await tap(page, 'Search')
+  await tap(page, 'Voice search')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Find my passport')
+  await expect(page).toHaveScreenshot('voice-review.png')
+  await tap(dialog, 'Search')
+  await tap(page, 'Language')
+  await tap(page.getByRole('group', { name: 'App language' }), 'हिन्दी')
+  await tap(page, 'Done')
+  await page.getByRole('searchbox').fill('मेरा पासपोर्ट दिखाओ')
+  await page.getByRole('searchbox').blur()
+  await noOverflow(page)
+  await expect(page).toHaveScreenshot('hindi-search.png')
+})

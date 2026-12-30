@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import {
   type ReactNode,
   lazy,
@@ -168,6 +169,7 @@ async function readAttachment(file: File): Promise<WalletAttachment> {
   return attachment
 }
 export function MobileExperience() {
+  const { t } = useLanguage()
   const wide = useWideLayout()
   const {
     active,
@@ -1130,10 +1132,10 @@ export function MobileExperience() {
     setStorageReady(true)
   }
 
-  const openSearch = () => {
+  const openSearch = (text = '') => {
     setSearchRecent(recent)
     setSearchReturnScreen(screen)
-    setQuery('')
+    setQuery(text)
     setCategory('All')
     setProfilePage(null)
     setScreen('Search')
@@ -1345,7 +1347,7 @@ export function MobileExperience() {
       <Suspense
         fallback={
           <p className="mobile-content" role="status">
-            Opening details…
+            {t('Opening details…')}
           </p>
         }
       >
@@ -1380,6 +1382,7 @@ export function MobileExperience() {
   } else if (screen === 'Search')
     content = (
       <MobileSearch
+        profiles={[active, ...others]}
         recentFiles={recentFiles}
         cards={cards}
         onOpen={openWallet}
@@ -1397,7 +1400,7 @@ export function MobileExperience() {
       <Suspense
         fallback={
           <p className="mobile-content" role="status">
-            Opening schedule…
+            {t('Opening schedule…')}
           </p>
         }
       >
@@ -1667,19 +1670,19 @@ export function MobileExperience() {
       {walletHome && dueCount > 0 && (
         <button className="expiry-reminder-banner" onClick={() => openSchedule(false)}>
           <span role="status">
-            {dueCount} {dueCount === 1 ? 'event' : 'events'} due · View schedule
+            {dueCount} {dueCount === 1 ? t('event') : t('events')} {t('due · View schedule')}
           </span>
         </button>
       )}
       {walletHome && (!compact || wide) && expiryAlerts.length > 0 && (
         <button className="expiry-reminder-banner" onClick={openExpiry}>
-          {expiryAlerts.length} document {expiryAlerts.length === 1 ? 'alert' : 'alerts'} · View
-          expiry dates
+          {expiryAlerts.length} {t('document')}{' '}
+          {expiryAlerts.length === 1 ? t('alert') : t('alerts')} {t('· View expiry dates')}
         </button>
       )}
       {walletHome && backupDue && (
         <button className="expiry-reminder-banner" onClick={() => openProfile('settings')}>
-          Backup due · Settings → Data
+          {t('Backup due · Settings → Data')}
         </button>
       )}
     </>
@@ -1715,12 +1718,14 @@ export function MobileExperience() {
             <Suspense
               fallback={
                 <p className="mobile-content" role="status">
-                  Opening…
+                  {t('Opening…')}
                 </p>
               }
             >
               {showWorkspace ? (
                 <Workspace
+                  profiles={[active, ...others]}
+                  key={active.id}
                   name={profileName}
                   cards={activeCards(cards)}
                   page={workspacePage}
@@ -1817,7 +1822,7 @@ export function MobileExperience() {
           (walletHome || screen === 'SmartForms') &&
           !profilePage && (
             <div className="mobile-toast">
-              <Check size={16} /> Copied
+              <Check size={16} /> {t('Copied')}
             </div>
           )}
         {clipboardAlert}
@@ -1842,7 +1847,7 @@ export function MobileExperience() {
                     else if (!item.deletedAt) openWallet(item)
                   }}
                 >
-                  {noticeAction.kind === 'view' ? 'View card' : 'Undo'}
+                  {noticeAction.kind === 'view' ? t('View card') : t('Undo')}
                 </button>
               )}
             </div>
