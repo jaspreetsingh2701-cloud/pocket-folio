@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/language'
+import { LanguageButton } from '../i18n/LanguageButton'
 import { clipboardIntervals } from './sensitiveClipboard'
 import { Plans } from './Plans'
 import { Profiles } from './Profiles'
@@ -130,6 +132,7 @@ export function MobileSettings({
   theme,
   onThemeChange,
 }: Props) {
+  const { t } = useLanguage()
   const ask = useConfirmation()
   const [renaming, setRenaming] = useState<string>()
   const [draftName, setDraftName] = useState('')
@@ -173,7 +176,7 @@ export function MobileSettings({
         onClick={() => changePage(name)}
       >
         <Icon size={18} />
-        {name}
+        {t(name)}
         {caption && <small className="tw:ml-auto tw:truncate">{caption}</small>}
         <ChevronRight className={caption && !workspace ? undefined : 'tw:ml-auto'} size={16} />
       </button>
@@ -186,7 +189,7 @@ export function MobileSettings({
   ) {
     return (
       <label className="data-row tw:justify-between">
-        {label}
+        {t(label)}
         <input
           type="checkbox"
           role="switch"
@@ -204,12 +207,14 @@ export function MobileSettings({
     return (
       <WalletPicker
         variant="row"
-        label={title}
+        label={t(title)}
         value={preferences[key]}
         onChange={(next) => updatePreferences({ [key]: next })}
         options={items.map((value) => ({
           value,
-          label: value ? value + (key === 'clipboardSeconds' ? ' seconds' : ' days') : 'Off',
+          label: value
+            ? value + (key === 'clipboardSeconds' ? t(' seconds', ' सेकंड') : t(' days', ' दिन'))
+            : t('Off'),
         }))}
       />
     )
@@ -217,24 +222,24 @@ export function MobileSettings({
   const navigation = (
     <>
       <section>
-        <h2>Your vault</h2>
+        <h2>{t('Your vault')}</h2>
         <div className="wallet-panel">
           {menu('Profiles', profiles.active.profileName)}
           {menu('Personalization')}
           {menu('Categories')}
           {menu('Plans & upgrade')}
-          {menu('Document expiry', expiryCount + ' alerts')}
+          {menu('Document expiry', expiryCount + ' ' + t('alerts'))}
         </div>
       </section>
       <section>
-        <h2>Privacy & access</h2>
+        <h2>{t('Privacy & access')}</h2>
         <div className="wallet-panel">
           {menu('Security')}
           {menu('Lock')}
         </div>
       </section>
       <section>
-        <h2>On this device</h2>
+        <h2>{t('On this device')}</h2>
         <div className="wallet-panel">
           {menu('Data')}
           {menu('Storage')}
@@ -245,7 +250,7 @@ export function MobileSettings({
       {!workspace && (
         <button className="primary-action" onClick={onLock}>
           <Lock size={18} />
-          Lock vault
+          {t('Lock vault')}
         </button>
       )}
     </>
@@ -253,13 +258,13 @@ export function MobileSettings({
   if (!page)
     return (
       <main className="mobile-content settings-screen settings-menu">
-        <PageHeader title="Settings" onBack={onBack} />
+        <PageHeader title={t('Settings')} onBack={onBack} />
         {navigation}
       </main>
     )
   const action = page === 'Document expiry' && (
     <button className="text-action" onClick={onScan}>
-      <ScanLine size={17} /> Scan
+      <ScanLine size={17} /> {t('Scan')}
     </button>
   )
   const details = (
@@ -277,7 +282,7 @@ export function MobileSettings({
       {page === 'Personalization' && (
         <div className="personalization">
           <section>
-            <h2>App layout</h2>
+            <h2>{t('App layout')}</h2>
             <div className="tw:grid tw:grid-cols-2 tw:gap-3">
               {(['cards', 'compact'] as const).map((layout) => (
                 <button
@@ -295,23 +300,23 @@ export function MobileSettings({
                     <span className="choice-circle">
                       {preferences.layout === layout && <Check size={13} />}
                     </span>
-                    {layout === 'cards' ? 'Cards' : 'Compact list'}
+                    {layout === 'cards' ? t('Cards') : t('Compact list')}
                   </span>
                 </button>
               ))}
             </div>
             <p>
               {workspace
-                ? 'Choose how cards appear on phones. The workspace uses a split view.'
-                : 'Applies to all cards across Pocket Vault.'}
+                ? t('Choose how cards appear on phones. The workspace uses a split view.')
+                : t('Applies to all cards across Pocket Vault.')}
             </p>
           </section>
           <section>
-            <h2>Appearance</h2>
+            <h2>{t('Appearance')}</h2>
             <div
               className="theme-switch tw:grid tw:grid-cols-3"
               role="group"
-              aria-label="Appearance"
+              aria-label={t('Appearance')}
             >
               {(['light', 'dark', 'system'] as const).map((mode) => (
                 <button
@@ -319,7 +324,7 @@ export function MobileSettings({
                   aria-pressed={theme === mode}
                   onClick={() => onThemeChange(mode)}
                 >
-                  {mode}
+                  {t(mode)}
                 </button>
               ))}
             </div>
@@ -328,7 +333,7 @@ export function MobileSettings({
           {preferences.layout === 'cards' && (
             <section>
               <div className="settings-heading">
-                <h2>Leather color</h2>
+                <h2>{t('Leather color')}</h2>
                 <small>{preferences.leather}</small>
               </div>
               <div className="tw:flex tw:justify-between tw:px-1">
@@ -352,7 +357,7 @@ export function MobileSettings({
             </section>
           )}
           <section>
-            <h2>Comfort</h2>
+            <h2>{t('Comfort')}</h2>
             <div className="wallet-panel">
               {'vibrate' in navigator && toggle('haptics', 'Gentle haptics')}
               {toggle('reduceMotion', 'Reduce motion')}
@@ -361,7 +366,7 @@ export function MobileSettings({
             </div>
           </section>
           <button className="primary-action" onClick={onBack}>
-            View Home
+            {t('View Home')}
           </button>
         </div>
       )}
@@ -371,27 +376,28 @@ export function MobileSettings({
             <DeviceUnlockSettings session={session} />
             <details open={recovery || undefined}>
               <summary className="data-row">
-                <KeyRound size={21} /> Change password
+                <KeyRound size={21} /> {t('Change password')}{' '}
                 <ChevronRight className="tw:ml-auto" size={18} />
               </summary>
               <p>
-                Have your recovery key ready. Lock the vault, then choose “Forgot your password?” to
-                set a new password with that key.
+                {t(
+                  'Have your recovery key ready. Lock the vault, then choose “Forgot your password?” to set a new password with that key.',
+                )}{' '}
               </p>
             </details>
           </div>
-          <h2 className="settings-subheading">Privacy</h2>
+          <h2 className="settings-subheading">{t('Privacy')}</h2>
           <div className="wallet-panel">
             {toggle('conceal', 'Hide again after 15 seconds')}
             {toggle('shield', 'Hide when backgrounded')}
             {frequency('clipboardSeconds', 'Clear clipboard', clipboardIntervals)}
           </div>
           <p>
-            When enabled, Pocket Vault tries to clear copied answers after the delay or when you
-            lock. Keep the app active and allow clipboard access. Clipboard history may retain
-            copies. Recovery keys use a maximum of 30 seconds even when this is off.
+            {t(
+              'When enabled, Pocket Vault tries to clear copied answers after the delay or when you lock. Keep the app active and allow clipboard access. Clipboard history may retain copies. Recovery keys use a maximum of 30 seconds even when this is off.',
+            )}{' '}
           </p>
-          <p>App switcher previews depend on your device.</p>
+          <p>{t('App switcher previews depend on your device.')}</p>
         </>
       )}
       {page === 'Lock' && (
@@ -399,22 +405,22 @@ export function MobileSettings({
           <div className="wallet-panel">
             <WalletPicker
               variant="row"
-              label="Auto-lock"
+              label={t('Auto-lock')}
               icon={<Timer size={21} />}
               value={autoLockMinutes}
               onChange={onAutoLockMinutesChange}
               options={lockIntervals.map((value) => ({
                 value,
-                label: value ? value + ' min' : 'Never',
+                label: value ? value + t(' min', ' मिनट') : t('Never', 'कभी नहीं'),
               }))}
             />
             {!autoLockMinutes && (
-              <small>Auto-lock is off. Lock your vault before leaving this device.</small>
+              <small>{t('Auto-lock is off. Lock your vault before leaving this device.')}</small>
             )}
-            {toggle('lockOnExit', 'Lock when backgrounded')}
+            {toggle('lockOnExit', t('Lock when backgrounded', 'ऐप पीछे जाते ही लॉक करें'))}
           </div>
           <button className="primary-action tw:mt-5" onClick={onLock}>
-            Lock vault
+            {t('Lock vault')}
           </button>
         </>
       )}
@@ -423,15 +429,15 @@ export function MobileSettings({
           <div className="wallet-panel action-list tw:mb-4">
             <button onClick={() => setExporting(true)}>
               <FileDown size={17} />
-              Export details as PDF
+              {t('Export details as PDF')}
             </button>
             <button onClick={onBin}>
               <Trash2 size={17} />
-              Recycle bin
+              {t('Recycle bin')}
             </button>
             <button onClick={onScan}>
               <ScanLine size={17} />
-              Scan a document
+              {t('Scan a document')}
             </button>
             {frequency('expiryDays', 'Expiry reminders', [0, 7, 15, 30, 60])}
             {frequency('backupDays', 'Backup reminders', [0, 7, 30, 90])}
@@ -461,17 +467,17 @@ export function MobileSettings({
       {page === 'Categories' && (
         <div className="settings-extra">
           <section className="profile-group mobile-category-settings">
-            <p>Organise your cards. Deleting a category moves its cards to Personal.</p>
+            <p>{t('Organise your cards. Deleting a category moves its cards to Personal.')}</p>
             <div className="mobile-category-add">
               <input
-                aria-label="New category name"
+                aria-label={t('New category name')}
                 value={newCategory}
                 maxLength={40}
                 onChange={(event) => setNewCategory(event.target.value)}
-                placeholder="New category"
+                placeholder={t('New category')}
               />
               <button type="button" onClick={addCategory} disabled={!newCategory.trim()}>
-                <Plus size={15} /> Add
+                <Plus size={15} /> {t('Add')}
               </button>
             </div>
             <ul>
@@ -504,7 +510,7 @@ export function MobileSettings({
         </div>
       )}
       {renaming && (
-        <WalletSheet title="Rename category" onClose={() => setRenaming(undefined)}>
+        <WalletSheet title={t('Rename category')} onClose={() => setRenaming(undefined)}>
           <form
             className="tw:grid tw:gap-4"
             onSubmit={(event) => {
@@ -517,7 +523,7 @@ export function MobileSettings({
             }}
           >
             <label className="form-label">
-              Category name
+              {t('Category name')}{' '}
               <input
                 maxLength={40}
                 required
@@ -525,12 +531,12 @@ export function MobileSettings({
                 onChange={(event) => setDraftName(event.target.value)}
               />
             </label>
-            {taken && <p role="alert">That category already exists.</p>}
+            {taken && <p role="alert">{t('That category already exists.')}</p>}
             <button
               className="primary-action"
               disabled={taken || !draftName.trim() || renaming === draftName.trim()}
             >
-              Save changes
+              {t('Save changes')}
             </button>
           </form>
         </WalletSheet>
@@ -549,8 +555,8 @@ export function MobileSettings({
           </div>
           {showInstallOption && (
             <section className="profile-group app-install-settings">
-              <h2>Install app</h2>
-              <p>Add Pocket Vault to your device for a convenient app-like experience.</p>
+              <h2>{t('Install app')}</h2>
+              <p>{t('Add Pocket Vault to your device for a convenient app-like experience.')}</p>
               <button
                 className="profile-secondary"
                 type="button"
@@ -559,41 +565,46 @@ export function MobileSettings({
                 }}
               >
                 <Download size={17} />
-                Install Pocket Vault
+                {t('Install Pocket Vault')}
               </button>
               <small>
-                If the install prompt is not available, open your browser menu and choose Install
-                app or Add to Home screen.
+                {t(
+                  'If the install prompt is not available, open your browser menu and choose Install app or Add to Home screen.',
+                )}{' '}
               </small>
             </section>
           )}
         </div>
       )}
       {exporting && (
-        <ExportDetails cards={cards} title="Selected details" onClose={() => setExporting(false)} />
+        <ExportDetails
+          cards={cards}
+          title={t('Selected details')}
+          onClose={() => setExporting(false)}
+        />
       )}
     </>
   )
   return (
     <main className="mobile-content settings-screen">
       <PageHeader
-        title={workspace ? 'Settings' : page}
+        title={workspace ? t('Settings') : t(page)}
         onBack={workspace ? onBack : () => changePage(null)}
-        action={!workspace && action}
+        action={!workspace && (page === 'Personalization' ? <LanguageButton full /> : action)}
       />
       {workspace ? (
         <div className="settings-split">
-          <nav className="settings-menu" aria-label="Settings sections">
+          <nav className="settings-menu" aria-label={t('Settings sections')}>
             {navigation}
           </nav>
-          <section aria-label={page} className="settings-detail">
+          <section aria-label={t(page)} className="settings-detail">
             {action ? (
               <div className="settings-heading">
-                <h2>{page}</h2>
+                <h2>{t(page)}</h2>
                 {action}
               </div>
             ) : (
-              <h2>{page}</h2>
+              <h2>{t(page)}</h2>
             )}
             {details}
           </section>

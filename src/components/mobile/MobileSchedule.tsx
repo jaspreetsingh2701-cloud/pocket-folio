@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useConfirmation } from './useConfirmation'
 import { useState } from 'react'
 import { Bell, CalendarPlus, CalendarDays, MapPin, Pencil, Trash2 } from 'lucide-react'
@@ -56,6 +57,7 @@ export function Schedule({
   onChange,
   onOpen,
 }: Props) {
+  const { t } = useLanguage()
   const ask = useConfirmation()
   const [editing, setEditing] = useState<ScheduleItem | null>(() => {
     if (!initialCard) return null
@@ -90,19 +92,22 @@ export function Schedule({
   return (
     <main className="mobile-content">
       <PageHeader
-        title="Schedule"
+        title={t('Schedule')}
         onBack={onBack}
         action={
           <button className="soft-button" onClick={() => setEditing(newItem())}>
-            <CalendarPlus size={17} /> Add event
+            <CalendarPlus size={17} /> {t('Add event')}
           </button>
         }
       />
       {saved && !past && eventEnd(saved) > now && (
         <div className="wallet-panel tw:mb-4" role="status">
           <div className="tw:pt-3">
-            <p>“{saved.title}” saved in Pocket Vault.</p>
-            <small>For phone alerts, save a copy in your calendar.</small>
+            <p>
+              “{saved.title}
+              {t('” saved in Pocket Vault.')}
+            </p>
+            <small>{t('For phone alerts, save a copy in your calendar.')}</small>
             <div className="tw:flex tw:gap-4 tw:my-2">
               <button
                 className="soft-button"
@@ -112,10 +117,10 @@ export function Schedule({
                 }}
               >
                 <CalendarPlus size={16} />
-                Add to calendar
+                {t('Add to calendar')}
               </button>
               <button className="text-action" onClick={() => setSavedId(undefined)}>
-                Later
+                {t('Later')}
               </button>
             </div>
           </div>
@@ -137,11 +142,12 @@ export function Schedule({
         <section className="wallet-panel">
           <div className="tw:py-6 tw:text-center">
             <CalendarDays className="tw:mx-auto tw:mb-3" />
-            <h2>{past ? 'No past events' : 'Nothing scheduled'}</h2>
+            <h2>{past ? t('No past events') : t('Nothing scheduled')}</h2>
             {!past && (
               <p className="muted tw:mt-2">
-                Add an appointment or reminder here, or open a card and choose Schedule from its
-                menu.
+                {t(
+                  'Add an appointment or reminder here, or open a card and choose Schedule from its menu.',
+                )}{' '}
               </p>
             )}
           </div>
@@ -195,7 +201,7 @@ export function Schedule({
                     )
                   }
                 >
-                  Open {linked.card.title}
+                  {t('Open')} {linked.card.title}
                 </button>
               )}
               {item.location && (
@@ -208,14 +214,14 @@ export function Schedule({
                   <MapPin size={16} className="tw:shrink-0" />
                   <span>
                     {item.location.startsWith('https://')
-                      ? 'Open selected place in Google Maps'
+                      ? t('Open selected place in Google Maps')
                       : 'Google Maps · ' + item.location}
                   </span>
                 </a>
               )}
               {!past && item.id !== savedId && (
                 <button className="soft-button tw:mt-1" onClick={() => setExporting(item)}>
-                  Add to calendar
+                  {t('Add to calendar')}
                 </button>
               )}
             </div>
@@ -223,8 +229,9 @@ export function Schedule({
         )
       })}
       <p className="muted tw:mt-4 tw:text-sm">
-        Times use this device’s time zone. For phone alerts, add the event to your calendar and
-        check its reminder.
+        {t(
+          'Times use this device’s time zone. For phone alerts, add the event to your calendar and check its reminder.',
+        )}{' '}
       </p>
       {editing && (
         <EventEditor
@@ -262,6 +269,7 @@ function EventEditor({
   onClose: () => void
   onSave: (value: ScheduleItem) => void
 }) {
+  const { t } = useLanguage()
   const [draft, setDraft] = useState(item)
   const [when, setWhen] = useState(localTime(item.startsAt))
   const [error, setError] = useState('')
@@ -279,7 +287,7 @@ function EventEditor({
   const addresses = card?.fields.filter((f) => isLocation(f) && f.value.length <= 500)
   return (
     <WalletSheet
-      title={items.some((i) => i.id === item.id) ? 'Edit event' : 'New event'}
+      title={items.some((i) => i.id === item.id) ? t('Edit event') : t('New event')}
       onClose={onClose}
     >
       <form
@@ -293,7 +301,7 @@ function EventEditor({
         }}
       >
         <WalletPicker
-          label="Type"
+          label={t('Type')}
           options={[
             { label: 'Appointment', value: 'Appointment' },
             { label: 'Reminder', value: 'Reminder' },
@@ -309,17 +317,17 @@ function EventEditor({
           }
         />
         <label className="form-label">
-          Title
+          {t('Title')}{' '}
           <input
             required
             maxLength={100}
-            placeholder="e.g. Check-up"
+            placeholder={t('e.g. Check-up')}
             value={draft.title}
             onChange={(e) => update({ title: e.target.value })}
           />
         </label>
         <label className="form-label">
-          Date and time
+          {t('Date and time')}{' '}
           <input
             type="datetime-local"
             required
@@ -329,7 +337,7 @@ function EventEditor({
         </label>
         {draft.kind === 'Appointment' && (
           <WalletPicker
-            label="Duration"
+            label={t('Duration')}
             value={draft.duration}
             onChange={(duration) => update({ duration })}
             options={[15, 30, 45, 60, 90, 120].map((value) => ({
@@ -340,20 +348,23 @@ function EventEditor({
         )}
         {conflict && (
           <p role="alert" className="field-validation-error">
-            Overlaps “{conflict.title}” at {formatTime(conflict.startsAt)}. You can keep both.
+            {t('Overlaps “')}
+            {conflict.title}
+            {t('” at')} {formatTime(conflict.startsAt)}
+            {t('. You can keep both.')}
           </p>
         )}
         <WalletPicker
-          label="Reminder time"
+          label={t('Reminder time')}
           value={draft.alertMinutes}
           onChange={(alertMinutes) => update({ alertMinutes })}
           options={alerts}
         />
         {startsAt > now && startsAt - draft.alertMinutes * 60000 <= now && (
-          <p role="alert">This alert time has passed. Choose a shorter notice.</p>
+          <p role="alert">{t('This alert time has passed. Choose a shorter notice.')}</p>
         )}
         <WalletPicker
-          label="Linked card"
+          label={t('Linked card')}
           value={card?.id ?? ''}
           options={[
             { value: '', label: 'None' },
@@ -367,12 +378,12 @@ function EventEditor({
           }
         />
         <label className="form-label">
-          Location (optional)
+          {t('Location (optional)')}{' '}
           <input
             maxLength={500}
             value={draft.location}
             onChange={(e) => update({ location: e.target.value })}
-            placeholder="Place, address or Maps link"
+            placeholder={t('Place, address or Maps link')}
           />
         </label>
         {addresses?.map((f) => (
@@ -382,19 +393,21 @@ function EventEditor({
             key={f.id}
             onClick={() => update({ location: f.value })}
           >
-            Use {f.label}
+            {t('Use')} {f.label}
           </button>
         ))}
         <LocationPicker value={draft.location} onChange={(location) => update({ location })} />
         <small className="muted">
-          Saving records this event in your vault only. Add it to your calendar for alerts.
+          {t(
+            'Saving records this event in your vault only. Add it to your calendar for alerts.',
+          )}{' '}
         </small>
         {error && (
           <p role="alert" className="field-validation-error">
             {error}
           </p>
         )}
-        <button className="primary-action">Save event</button>
+        <button className="primary-action">{t('Save event')}</button>
       </form>
     </WalletSheet>
   )

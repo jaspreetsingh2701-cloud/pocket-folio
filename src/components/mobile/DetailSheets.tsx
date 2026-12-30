@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { Wallet, WalletField } from './mobileData'
@@ -17,9 +18,10 @@ export function RenameRelated({
   onClose: () => void
   onRename: (name: string) => void
 }) {
+  const { t } = useLanguage()
   const [name, setName] = useState(card.title)
   return (
-    <WalletSheet title="Rename related card" onClose={onClose}>
+    <WalletSheet title={t('Rename related card')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -27,11 +29,11 @@ export function RenameRelated({
         }}
       >
         <label className="form-label">
-          Related card name
+          {t('Related card name')}{' '}
           <input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
         </label>
         <button className="primary-action tw:mt-4" disabled={!name.trim()}>
-          Save changes
+          {t('Save changes')}
         </button>
       </form>
     </WalletSheet>
@@ -49,20 +51,23 @@ export function TransferDetail({
   onTransfer: (target: Wallet) => void
   onClose: () => void
 }) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const destinations = cards.filter((card) =>
     card.title.toLowerCase().includes(query.trim().toLowerCase()),
   )
   return (
-    <WalletSheet title="Move to another card" onClose={onClose}>
+    <WalletSheet title={t('Move to another card')} onClose={onClose}>
       <p className="muted tw:mb-3">
-        Move “{field.label}” with its files. Favourites and saved sets stay linked.
+        {t('Move “')}
+        {field.label}
+        {t('” with its files. Favourites and saved sets stay linked.')}
       </p>
       {cards.length > 5 && (
         <input
           type="search"
-          aria-label="Find destination"
-          placeholder="Find a card"
+          aria-label={t('Find destination')}
+          placeholder={t('Find a card')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -77,14 +82,14 @@ export function TransferDetail({
               <CardBadge card={card} />
               <span>
                 {card.title}
-                {duplicate && <small className="tw:block">Already has this detail</small>}
+                {duplicate && <small className="tw:block">{t('Already has this detail')}</small>}
               </span>
               <ChevronRight size={16} className="tw:ml-auto" />
             </button>
           )
         })}
       </div>
-      {!destinations.length && <p className="muted tw:mt-3">No matching cards.</p>}
+      {!destinations.length && <p className="muted tw:mt-3">{t('No matching cards.')}</p>}
     </WalletSheet>
   )
 }
@@ -97,6 +102,7 @@ interface GuideProps {
 }
 
 export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps) {
+  const { t } = useLanguage()
   const [skipped, setSkipped] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -106,14 +112,14 @@ export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps
   const field = remaining[0]
   if (!field)
     return (
-      <WalletSheet title="Details saved" onClose={onClose}>
+      <WalletSheet title={t('Details saved')} onClose={onClose}>
         <p className="muted tw:mb-4">
           {skipped.length
-            ? 'You can return to the skipped details at any time.'
-            : 'All visible details are filled in.'}
+            ? t('You can return to the skipped details at any time.')
+            : t('All visible details are filled in.')}
         </p>
         <button className="primary-action" onClick={onClose}>
-          Done
+          {t('Done')}
         </button>
       </WalletSheet>
     )
@@ -125,7 +131,7 @@ export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps
     setDraft('')
   }
   return (
-    <WalletSheet title="Fill in details" onClose={onClose}>
+    <WalletSheet title={t('Fill in details')} onClose={onClose}>
       <form
         key={field.id}
         className="tw:grid tw:gap-3"
@@ -141,7 +147,7 @@ export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps
         }}
       >
         <small>
-          {card.title} · {remaining.length} remaining
+          {card.title} · {remaining.length} {t('remaining')}
         </small>
         <FieldValue
           autoFocus
@@ -154,7 +160,7 @@ export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps
         />
         {error ? <p role="alert">{error}</p> : hint && <small>{hint}</small>}
         <button className="primary-action" disabled={!value}>
-          {remaining.length > 1 ? 'Save and next' : 'Save'}
+          {remaining.length > 1 ? t('Save and next') : t('Save')}
         </button>
         <div className="tw:flex tw:justify-between">
           <button
@@ -165,10 +171,10 @@ export function FillGuide({ card, onClose, onSave, onCheckTimeline }: GuideProps
               advance()
             }}
           >
-            Skip for now
+            {t('Skip for now')}
           </button>
           <button type="button" className="text-action" onClick={onClose}>
-            Finish later
+            {t('Finish later')}
           </button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useRef, useState } from 'react'
 import {
   Archive,
@@ -58,6 +59,7 @@ function ItemEntry({
   onAdd: (items: WalletField[]) => void
   initialFocus: boolean
 }) {
+  const { t } = useLanguage()
   // Keep unfinished text when switching lists. Leaving the list screen clears drafts.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const text = drafts[listId] ?? ''
@@ -75,8 +77,8 @@ function ItemEntry({
       <textarea
         key={listId}
         ref={input}
-        aria-label="Add an item"
-        placeholder="Add an item…"
+        aria-label={t('Add an item')}
+        placeholder={t('Add an item…')}
         rows={Math.min(5, text.split('\n').length)}
         autoFocus={initialFocus}
         autoComplete="off"
@@ -104,7 +106,7 @@ function ItemEntry({
           }
         }}
       />
-      <button aria-label="Add item" className="primary-action list-add" onClick={add}>
+      <button aria-label={t('Add item')} className="primary-action list-add" onClick={add}>
         <Plus size={22} />
       </button>
     </div>
@@ -127,6 +129,7 @@ export default function QuickList({
   onArchive,
   onDelete,
 }: Props) {
+  const { t } = useLanguage()
   const [sheet, setSheet] = useState<Sheet>()
   const close = () => setSheet(undefined)
   const byItem = new Map(reminders.map((event) => [event.listItemId, event]))
@@ -156,17 +159,17 @@ export default function QuickList({
       >
         <button
           className="text-action list-switch"
-          aria-label="My lists"
+          aria-label={t('My lists')}
           onClick={() => setSheet('lists')}
         >
           <List size={17} />
-          <span>My lists</span>
+          <span>{t('My lists')}</span>
         </button>
         <button className="soft-button tw:ml-auto" onClick={onNew}>
           <Plus size={17} />
-          New list
+          {t('New list')}
         </button>
-        <IconButton label="List actions" onClick={() => setSheet('actions')}>
+        <IconButton label={t('List actions')} onClick={() => setSheet('actions')}>
           <Ellipsis size={18} />
         </IconButton>
       </CardDetailHeader>
@@ -179,7 +182,7 @@ export default function QuickList({
         onAdd={(items) => onChange({ ...card, fields: [...fields, ...items] })}
       />
       <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mt-2 tw:mb-[3px] tw:min-h-11">
-        <h2>Items</h2>
+        <h2>{t('Items')}</h2>
         {assigned && (
           <button
             className="text-action"
@@ -189,12 +192,12 @@ export default function QuickList({
             {list.grouped ? (
               <>
                 <List size={16} />
-                Original order
+                {t('Original order')}
               </>
             ) : (
               <>
                 <LayoutGrid size={16} />
-                Group by category
+                {t('Group by category')}
               </>
             )}
           </button>
@@ -204,8 +207,8 @@ export default function QuickList({
         <div className="wallet-panel tw:text-center">
           <div className="tw:grid tw:place-items-center tw:gap-2 tw:p-5">
             <List size={22} />
-            <h2>Start typing above</h2>
-            <p className="muted">Add one item or paste several lines at once.</p>
+            <h2>{t('Start typing above')}</h2>
+            <p className="muted">{t('Add one item or paste several lines at once.')}</p>
           </div>
         </div>
       ) : (
@@ -279,12 +282,12 @@ export default function QuickList({
       )}
       {fields.length > 0 && (
         <p className="muted tw:mt-3 tw:text-center">
-          Tap for options
+          {t('Tap for options')}{' '}
           {groups.some((group) => group.items.length > 1) && ' · Drag to reorder'}
         </p>
       )}
       {sheet === 'lists' && (
-        <WalletSheet title="My lists" onClose={close}>
+        <WalletSheet title={t('My lists')} onClose={close}>
           <div className={compact ? 'wallet-panel' : 'tw:grid tw:gap-4'}>
             {lists
               .filter((entry) => !entry.archived || entry.id === card.id)
@@ -364,11 +367,11 @@ export default function QuickList({
           <div className="wallet-panel action-list">
             <button onClick={() => setSheet('rename')}>
               <Pencil size={17} />
-              Rename list
+              {t('Rename list')}
             </button>
             <button onClick={() => setSheet('export')} disabled={!fields.length}>
               <FileDown size={17} />
-              Save as PDF
+              {t('Save as PDF')}
             </button>
             <button
               onClick={() => {
@@ -377,7 +380,7 @@ export default function QuickList({
               }}
             >
               <Copy size={17} />
-              Duplicate list
+              {t('Duplicate list')}
             </button>
             {!card.archived && (
               <button
@@ -387,7 +390,7 @@ export default function QuickList({
                 }}
               >
                 <Archive size={17} />
-                Archive list
+                {t('Archive list')}
               </button>
             )}
             <button
@@ -398,7 +401,7 @@ export default function QuickList({
               }}
             >
               <Trash2 size={17} />
-              Move to recycle bin
+              {t('Move to recycle bin')}
             </button>
           </div>
         </WalletSheet>

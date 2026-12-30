@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useRef, useState } from 'react'
 import { Camera, Upload, FileText, Image, ChevronRight } from 'lucide-react'
 import type { WalletAttachment, WalletField } from './mobileData'
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function MobileAttachments({ fields, onClose, onAdd, onDelete }: Props) {
+  const { t } = useLanguage()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -43,7 +45,7 @@ export function MobileAttachments({ fields, onClose, onAdd, onDelete }: Props) {
 
   return (
     <WalletSheet
-      title={fields.length === 1 ? target.label + ' attachments' : 'Attachments'}
+      title={fields.length === 1 ? target.label + ' attachments' : t('Attachments')}
       onClose={onClose}
     >
       {entries.length > 0 ? (
@@ -70,12 +72,12 @@ export function MobileAttachments({ fields, onClose, onAdd, onDelete }: Props) {
           })}
         </div>
       ) : (
-        <p className="muted">No files attached yet.</p>
+        <p className="muted">{t('No files attached yet.')}</p>
       )}
       <div className="tw:grid tw:gap-3 tw:mt-5">
         {fields.length > 1 && (
           <WalletPicker
-            label="Attach to"
+            label={t('Attach to')}
             options={fields.map(({ id, label }) => ({ label, value: id }))}
             value={target.id}
             onChange={setTargetId}
@@ -88,7 +90,7 @@ export function MobileAttachments({ fields, onClose, onAdd, onDelete }: Props) {
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload size={16} />
-            Choose file
+            {t('Choose file')}
           </button>
           <button
             disabled={busy}
@@ -96,10 +98,10 @@ export function MobileAttachments({ fields, onClose, onAdd, onDelete }: Props) {
             onClick={() => cameraInputRef.current?.click()}
           >
             <Camera size={16} />
-            Take picture
+            {t('Take picture')}
           </button>
         </div>
-        <small>PDF or image · Up to 20 MB per file</small>
+        <small>{t('PDF or image · Up to 20 MB per file')}</small>
         <input
           ref={fileInputRef}
           type="file"

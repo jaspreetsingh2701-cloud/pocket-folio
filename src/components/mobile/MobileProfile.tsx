@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import {
   Check,
@@ -61,6 +62,7 @@ export function MobileProfile({
   onCopy,
   onClear,
 }: Props) {
+  const { t } = useLanguage()
   const [revealed, toggle] = useReveal(autoHide)
   const [exporting, setExporting] = useState(false)
   const [local, setLocal] = useState<ProfileFilters>({
@@ -99,10 +101,10 @@ export function MobileProfile({
   return (
     <main className="mobile-content">
       <PageHeader
-        title={overview ? overview.title + ' overview' : 'All details'}
+        title={overview ? overview.title + ' overview' : t('All details')}
         onBack={onBack}
         action={
-          <IconButton label="Save as PDF" onClick={() => setExporting(true)}>
+          <IconButton label={t('Save as PDF')} onClick={() => setExporting(true)}>
             <FileDown size={18} />
           </IconButton>
         }
@@ -111,9 +113,9 @@ export function MobileProfile({
         <label className="search-box-wallet tw:flex tw:items-center tw:gap-2">
           <Search size={18} />
           <input
-            aria-label="Filter details"
+            aria-label={t('Filter details')}
             type="search"
-            placeholder="Find a card or detail"
+            placeholder={t('Find a card or detail')}
             value={query}
             onChange={(e) => {
               update({
@@ -136,7 +138,7 @@ export function MobileProfile({
           }}
         >
           <Star size={16} fill={favourites ? 'currentColor' : 'none'} />
-          {favourites ? 'Show all details' : 'Favourites'}
+          {favourites ? t('Show all details') : t('Favourites')}
         </button>
       </div>
       <div className="detail-filters tw:flex tw:items-center tw:justify-between tw:gap-1 tw:my-3">
@@ -148,11 +150,11 @@ export function MobileProfile({
           }}
         >
           {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
-          {revealed ? 'Hide' : 'Show'} sensitive details
+          {revealed ? t('Hide') : t('Show')} {t('sensitive details')}
         </button>
         {!overview && !!groups.length && (
           <button className="text-action" onClick={() => (allOpen ? setOpen([]) : expand())}>
-            {allOpen ? 'Collapse all' : 'Expand all'}
+            {allOpen ? t('Collapse all') : t('Expand all')}
           </button>
         )}
       </div>
@@ -160,7 +162,7 @@ export function MobileProfile({
         <p className="muted tw:mb-3">
           {selectedCount
             ? selectedCount + ' selected'
-            : 'Tap a saved answer to select it for copying.'}
+            : t('Tap a saved answer to select it for copying.')}
         </p>
       )}
       {groups.map(({ card, sections }) => {
@@ -189,8 +191,8 @@ export function MobileProfile({
                 <span className="group-heading tw:flex tw:items-center tw:gap-2">
                   {compact && <CardBadge card={card} />}
                   <strong className="tw:flex-1 tw:text-left">
-                    {compact ? card.title : 'Details'}
-                    {card.archived ? ' · Archived' : ''}
+                    {compact ? card.title : t('Details')}
+                    {card.archived ? t(' · Archived') : ''}
                   </strong>
                   <small>{detailCount(count)}</small>
                   <ChevronDown size={17} className={expanded ? 'tw:rotate-180' : ''} />
@@ -209,7 +211,7 @@ export function MobileProfile({
                       </button>
                     )}
                     {overview && !fields.some(hasDetail) && (
-                      <p className="muted tw:pb-3">No saved details yet</p>
+                      <p className="muted tw:pb-3">{t('No saved details yet')}</p>
                     )}
                     <DetailRows fields={overview ? fields.filter(hasDetail) : fields}>
                       {(field) => (
@@ -230,12 +232,12 @@ export function MobileProfile({
                               )}
                               {field.listItem
                                 ? field.listItem.checked
-                                  ? 'Checked'
-                                  : 'To do'
+                                  ? t('Checked')
+                                  : t('To do')
                                 : field.label}
                             </span>
                             <strong>
-                              {field.value ? displayValue(field, revealed) : 'Open detail'}
+                              {field.value ? displayValue(field, revealed) : t('Open detail')}
                             </strong>
                           </button>
                           {!!field.attachments?.length && (
@@ -244,7 +246,7 @@ export function MobileProfile({
                               onClick={() => onOpen(card, child, field)}
                             >
                               <Paperclip size={15} />
-                              {field.attachments.length} attached
+                              {field.attachments.length} {t('attached')}
                             </button>
                           )}
                         </>
@@ -254,7 +256,7 @@ export function MobileProfile({
                 ))}
                 {!overview && (
                   <button className="text-action" onClick={() => onOpen(card)}>
-                    Open card <ArrowUpRight size={15} />
+                    {t('Open card')} <ArrowUpRight size={15} />
                   </button>
                 )}
               </div>
@@ -265,8 +267,8 @@ export function MobileProfile({
       {!groups.length && (
         <p>
           {favourites && !starred.length
-            ? 'Open a card and use the menu beside a detail to add it to favourites.'
-            : 'No matching details.'}
+            ? t('Open a card and use the menu beside a detail to add it to favourites.')
+            : t('No matching details.')}
         </p>
       )}
       {!!selectedCount && (

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useConfirmation } from './useConfirmation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
@@ -21,6 +22,7 @@ function filesOnCard(
   ]
 }
 export function StoragePanel({ data, onRemove }: StorageProps) {
+  const { t } = useLanguage()
   const ask = useConfirmation()
   const [storageEstimate, setStorageEstimate] = useState<{
     usage: number
@@ -107,12 +109,12 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
       <section className="profile-group storage-settings">
         <div className="storage-settings-heading">
           <HardDrive size={18} />
-          <h2>Device storage</h2>
+          <h2>{t('Device storage')}</h2>
           <button
             type="button"
             onClick={() => void handleRefreshStorage()}
             disabled={storageBusy}
-            aria-label="Refresh storage usage"
+            aria-label={t('Refresh storage usage')}
           >
             <RefreshCw size={14} />
           </button>
@@ -120,15 +122,17 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
         {storageEstimate ? (
           <>
             <div className="storage-usage-values">
-              <strong>{formatBytes(usage)} used</strong>
+              <strong>
+                {formatBytes(usage)} {t('used')}
+              </strong>
               <span>
-                {quota ? formatBytes(Math.max(0, limit - usage)) + ' left' : 'Limit unavailable'}
+                {quota ? formatBytes(Math.max(0, limit - usage)) + ' left' : t('Limit unavailable')}
               </span>
             </div>
             <div
               className="storage-meter-track"
               role="progressbar"
-              aria-label="App storage used"
+              aria-label={t('App storage used')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(storagePercent)}
@@ -139,12 +143,12 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
               <>
                 {storagePercent >= 80 && (
                   <p role="status" className={storagePercent >= 95 ? 'storage-error' : 'muted'}>
-                    {storagePercent >= 95 ? 'Storage almost full.' : 'Storage is filling up.'}{' '}
-                    Review large files or raise the limit.
+                    {storagePercent >= 95 ? t('Storage almost full.') : t('Storage is filling up.')}{' '}
+                    {t('Review large files or raise the limit.')}
                   </p>
                 )}
                 <label className="tw:block tw:my-3">
-                  App limit · {formatBytes(limit)} ({((100 * limit) / quota).toFixed(1)}%)
+                  {t('App limit ·')} {formatBytes(limit)} ({((100 * limit) / quota).toFixed(1)}%)
                   <input
                     className="quota-slider"
                     type="range"
@@ -153,7 +157,7 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
                     disabled={minimum >= maximum}
                     value={limit}
                     step="1"
-                    aria-label="App storage limit"
+                    aria-label={t('App storage limit')}
                     aria-valuetext={formatBytes(limit)}
                     onKeyDown={(e) => {
                       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
@@ -170,32 +174,36 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
                     onChange={(e) => applyShare(e.target.valueAsNumber / quota)}
                   />
                   <span className="tw:flex tw:justify-between">
-                    <small>Used · {formatBytes(usage)}</small>
+                    <small>
+                      {t('Used ·')} {formatBytes(usage)}
+                    </small>
                     <small>50% · {formatBytes(maximum)}</small>
                   </span>
                 </label>
                 <small>
-                  Browser quota · {formatBytes(quota)}. Usage includes all profiles and offline app
-                  files. This limit applies to new vault data.
+                  {t('Browser quota ·')} {formatBytes(quota)}
+                  {t(
+                    '. Usage includes all profiles and offline app files. This limit applies to new vault data.',
+                  )}{' '}
                 </small>
                 {minimum > maximum ? (
-                  <p>Usage exceeds 50%. Remove files before increasing storage.</p>
+                  <p>{t('Usage exceeds 50%. Remove files before increasing storage.')}</p>
                 ) : (
                   <button className="text-action" onClick={() => applyShare(defaultShare)}>
-                    Use default (⅓ of quota)
+                    {t('Use default (⅓ of quota)')}
                   </button>
                 )}
               </>
             )}
             <div className="storage-usage-breakdown">
-              <span>Files in all profiles</span>
+              <span>{t('Files in all profiles')}</span>
               <strong>{formatBytes(attachmentBytes)}</strong>
             </div>
             <div className="storage-persistence-status">
               <ShieldCheck size={14} />
               {storageEstimate.persisted
-                ? 'Persistent storage is enabled'
-                : 'Browser may evict site data under storage pressure'}
+                ? t('Persistent storage is enabled')
+                : t('Browser may evict site data under storage pressure')}
             </div>
             {!storageEstimate.persisted && (
               <button
@@ -204,12 +212,12 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
                 onClick={() => void requestPersistentStorage()}
                 disabled={storageBusy}
               >
-                Request persistent storage
+                {t('Request persistent storage')}
               </button>
             )}
           </>
         ) : (
-          <p>Storage usage will appear when the browser supports storage estimates.</p>
+          <p>{t('Storage usage will appear when the browser supports storage estimates.')}</p>
         )}
         {storageError && (
           <small className="storage-error" role="alert">
@@ -218,11 +226,11 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
         )}
       </section>
       <section className="profile-group">
-        <h2>Largest files</h2>
+        <h2>{t('Largest files')}</h2>
         {files.length ? (
           <>
             <p className="muted">
-              Review before removing. Deleting a file keeps the detail and its card.
+              {t('Review before removing. Deleting a file keeps the detail and its card.')}
             </p>
             {files.map(({ file, card, profile }) => (
               <div className="data-row" key={file.id}>
@@ -253,7 +261,9 @@ export function StoragePanel({ data, onRemove }: StorageProps) {
           </>
         ) : (
           <p className="muted">
-            No attachments. Empty the recycle bin in Data or free up space on this device.
+            {t(
+              'No attachments. Empty the recycle bin in Data or free up space on this device.',
+            )}{' '}
           </p>
         )}
       </section>

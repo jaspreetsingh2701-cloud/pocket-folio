@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState } from 'react'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
 import { exportDraftBackup, type MobileAppData } from './mobileDatabase'
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function VaultConflict({ dirty, data, vault, session }: Props) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(dirty)
   const [discard, setDiscard] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -69,22 +71,24 @@ export function VaultConflict({ dirty, data, vault, session }: Props) {
         aria-live="polite"
         onClick={() => setOpen(true)}
       >
-        {dirty ? 'Changes unsaved · Review' : 'Vault updated · Review'}
+        {dirty ? t('Changes unsaved · Review') : t('Vault updated · Review')}
       </button>
     )
   return (
-    <WalletSheet title="Changes in another tab" onClose={close}>
+    <WalletSheet title={t('Changes in another tab')} onClose={close}>
       <div className="tw:grid tw:gap-3">
         {discard ? (
           <>
             <p role="alert">
-              Reloading discards this tab’s edits. Check that you have saved anything you need.
+              {t(
+                'Reloading discards this tab’s edits. Check that you have saved anything you need.',
+              )}{' '}
             </p>
             <button className="primary-action" onClick={() => setDiscard(false)}>
-              Keep editing
+              {t('Keep editing')}
             </button>
             <button className="text-action danger" onClick={reload}>
-              Discard and reload
+              {t('Discard and reload')}
             </button>
           </>
         ) : (
@@ -92,23 +96,28 @@ export function VaultConflict({ dirty, data, vault, session }: Props) {
             {dirty ? (
               <>
                 <p role="alert">
-                  Your edits are only in this tab. Saving has paused to protect the newer vault.
+                  {t(
+                    'Your edits are only in this tab. Saving has paused to protect the newer vault.',
+                  )}{' '}
                 </p>
                 <p className="muted">
-                  Save this tab’s full vault as a separate encrypted backup before reloading. The
-                  two copies won’t merge automatically.
+                  {t(
+                    'Save this tab’s full vault as a separate encrypted backup before reloading. The two copies won’t merge automatically.',
+                  )}{' '}
                 </p>
                 <button className="primary-action" disabled={busy} onClick={saveCopy}>
-                  {busy ? 'Saving…' : 'Save encrypted copy'}
+                  {busy ? t('Saving…') : t('Save encrypted copy')}
                 </button>
                 {message && <p role="status">{message}</p>}
                 <button className="soft-button" disabled={busy} onClick={close}>
-                  Review my edits
+                  {t('Review my edits')}
                 </button>
               </>
             ) : (
               <p>
-                Another tab saved a newer version. Reload before editing. Any open forms will close.
+                {t(
+                  'Another tab saved a newer version. Reload before editing. Any open forms will close.',
+                )}{' '}
               </p>
             )}
             <button
@@ -116,7 +125,7 @@ export function VaultConflict({ dirty, data, vault, session }: Props) {
               disabled={busy}
               onClick={() => (dirty ? setDiscard(true) : reload())}
             >
-              Load latest
+              {t('Load latest')}
             </button>
           </>
         )}

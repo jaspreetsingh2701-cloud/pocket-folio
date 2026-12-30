@@ -1,3 +1,5 @@
+import { templateLabel } from '../i18n/templateLabel'
+import { useLanguage } from '../i18n/language'
 import {
   FolderInput,
   MapPin,
@@ -15,7 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { WalletField } from './mobileData'
+import type { Wallet, WalletField } from './mobileData'
 import { useReveal } from './useReveal'
 import { IconButton } from './WalletUI'
 import { displayValue } from './walletDisplay'
@@ -40,7 +42,7 @@ interface FieldProps {
     onEditField: (field: WalletField) => void
     onSaveValue: (field: WalletField) => void
     onCheckTimeline: (field: WalletField) => string | undefined
-    wallet: { fields: WalletField[] }
+    wallet: Pick<Wallet, 'fields' | 'templateName'>
   }
   onTransfer?: () => void
   onFiles: () => void
@@ -58,6 +60,7 @@ export function DetailRow({
   autoHide,
   focused,
 }: FieldProps) {
+  const { t, hi } = useLanguage()
   const hold = useRef<number | undefined>(undefined)
   const held = useRef(false)
   const cancelHold = () => window.clearTimeout(hold.current)
@@ -71,12 +74,17 @@ export function DetailRow({
     setDraft(draft ?? field.value)
     setTools(false)
   }
-  const { label, expiresOn } = field
+  const { expiresOn } = field
+  const label = hi ? templateLabel(actions.wallet, field.label) : field.label
   const count = field.attachments?.length ?? 0
   const dateHint =
     draft !== null && draft !== field.value && actions.onCheckTimeline({ ...field, value: draft })
   const menu = (
-    <IconButton label={'Manage ' + label} aria-haspopup="dialog" onClick={() => setTools(true)}>
+    <IconButton
+      label={hi ? label + ' के विकल्प' : 'Manage ' + label}
+      aria-haspopup="dialog"
+      onClick={() => setTools(true)}
+    >
       <Ellipsis size={18} />
     </IconButton>
   )
@@ -114,10 +122,10 @@ export function DetailRow({
               />
             </div>
             <div className="tw:flex tw:gap-1">
-              <IconButton type="submit" label={'Save ' + label}>
+              <IconButton type="submit" label={hi ? label + ' सहेजें' : 'Save ' + label}>
                 <Check size={18} />
               </IconButton>
-              <IconButton label="Cancel edit" onClick={() => setDraft(null)}>
+              <IconButton label={t('Cancel edit')} onClick={() => setDraft(null)}>
                 <X size={18} />
               </IconButton>
               {menu}
@@ -163,11 +171,11 @@ export function DetailRow({
               {label}
             </small>
             <span className="field-text">
-              {field.value ? displayValue(field, revealed) : 'Tap to fill'}
+              {field.value ? displayValue(field, revealed) : t('Tap to fill')}
             </span>
             {expiry && (
               <small className="tw:block">
-                {expiry.getTime() < new Date().setHours(0, 0, 0, 0) ? 'Expired' : 'Expires'}{' '}
+                {expiry.getTime() < new Date().setHours(0, 0, 0, 0) ? t('Expired') : t('Expires')}{' '}
                 {expiry.toLocaleDateString()}
               </small>
             )}
@@ -195,7 +203,7 @@ export function DetailRow({
           <div className="wallet-panel action-list">
             {isLocation(field) && (
               <a href={mapsUrl(field.value)} target="_blank" rel="noopener noreferrer">
-                <MapPin size={17} /> Open in Google Maps
+                <MapPin size={17} /> {t('Open in Google Maps')}
               </a>
             )}
             {field.value && draft === null && (
@@ -206,7 +214,7 @@ export function DetailRow({
                 }}
               >
                 <Check size={17} />
-                {picked ? 'Deselect answer' : 'Select for copying'}
+                {picked ? t('Deselect answer') : t('Select for copying')}
               </button>
             )}
             {canDelete && onTransfer && draft === null && (
@@ -216,12 +224,12 @@ export function DetailRow({
                   onTransfer()
                 }}
               >
-                <FolderInput size={17} /> Move to another card
+                <FolderInput size={17} /> {t('Move to another card')}
               </button>
             )}
             <button onClick={startEditing}>
               <Pencil size={17} />
-              Edit value
+              {t('Edit value')}
             </button>
             <button
               onClick={() =>
@@ -229,7 +237,7 @@ export function DetailRow({
               }
             >
               <Settings2 size={17} />
-              Edit detail settings
+              {t('Edit detail settings')}
             </button>
             <button
               onClick={() => {
@@ -238,7 +246,7 @@ export function DetailRow({
               }}
             >
               <Paperclip size={17} />
-              Attachments {count || ''}
+              {t('Attachments')} {count || ''}
             </button>
             <button
               onClick={() => {
@@ -247,7 +255,7 @@ export function DetailRow({
               }}
             >
               <Star size={17} fill={field.favourite ? 'currentColor' : 'none'} />
-              {field.favourite ? 'Remove from favourites' : 'Add to favourites'}
+              {field.favourite ? t('Remove from favourites') : t('Add to favourites')}
             </button>
           </div>
           <div className="tw:flex tw:gap-2 tw:mt-4">

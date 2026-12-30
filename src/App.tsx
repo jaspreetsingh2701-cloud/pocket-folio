@@ -1,5 +1,25 @@
+import { useLayoutEffect, useState } from 'react'
+import {
+  LanguageContext,
+  readPreferences,
+  savePreferences,
+  type Preferences,
+} from './components/i18n/language'
+import './components/search/search.css'
 import { MobileExperience } from './components/mobile/MobileExperience'
 
 export default function App() {
-  return <MobileExperience />
+  const [preferences, setPreferences] = useState(readPreferences)
+  useLayoutEffect(() => {
+    document.documentElement.lang = preferences.app
+  }, [preferences.app])
+  function update(next: Preferences) {
+    setPreferences(next)
+    savePreferences(next)
+  }
+  return (
+    <LanguageContext.Provider value={{ preferences, update }}>
+      <MobileExperience />
+    </LanguageContext.Provider>
+  )
 }

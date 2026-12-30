@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useId, useState, type ComponentProps } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
@@ -7,6 +8,7 @@ type Props = Omit<ComponentProps<'input'>, 'type'> & {
 }
 
 export function PasswordInput({ label, secretName = 'password', id, ...props }: Props) {
+  const { hi } = useLanguage()
   const generatedId = useId()
   const inputId = id ?? generatedId
   const [visible, setVisible] = useState(false)
@@ -35,7 +37,12 @@ export function PasswordInput({ label, secretName = 'password', id, ...props }: 
           type="button"
           className="vault-password-toggle"
           aria-controls={inputId}
-          aria-label={(visible ? 'Hide ' : 'Show ') + secretName}
+          aria-label={
+            hi
+              ? (secretName === 'recovery key' ? 'रिकवरी कुंजी' : 'पासवर्ड') +
+                (visible ? ' छिपाएँ' : ' दिखाएँ')
+              : (visible ? 'Hide ' : 'Show ') + secretName
+          }
           aria-pressed={visible}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setVisible((v) => !v)}

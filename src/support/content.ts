@@ -9,7 +9,8 @@ export const publicLinks = {
 }
 
 export function revisionLabel(page: 'privacy' | 'terms') {
-  const approval = page === 'privacy' ? product.privacyApprovedRevision : product.termsApprovedRevision
+  const approval =
+    page === 'privacy' ? product.privacyApprovedRevision : product.termsApprovedRevision
   const reviewed = approved(product.revision, approval)
   const date = new Date(product.revision)
   const revision = Number.isFinite(date.getTime())
@@ -153,6 +154,10 @@ export const articles = {
       [
         'Device features',
         'If you enable device unlock, Android or your passkey provider verifies you. Pocket Vault uses the result and protected key material to unlock the vault. It does not receive your fingerprint or face image. Your provider may sync passkeys or device backups according to your settings.',
+      ],
+      [
+        'Optional voice search',
+        'When you tap the microphone, Pocket Vault requests on-device speech recognition. If unavailable, use typed search. The app does not save recordings or a search history. Language choices are saved on this device. Searching other profiles in the unlocked vault requires confirmation.',
       ],
       [
         'Scanning and the clipboard',

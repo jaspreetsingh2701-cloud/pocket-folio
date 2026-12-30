@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { FillGuide, RenameRelated, TransferDetail } from './DetailSheets'
 import { RelatedCardSheet } from './RelatedCardSheet'
 import type { RelatedCardMode } from './walletRecords'
@@ -84,6 +85,7 @@ const requiredFields: Record<string, string[]> = {
 }
 
 export function MobileWalletDetail(props: Props) {
+  const { t } = useLanguage()
   const {
     wallet,
     selectedFields,
@@ -148,31 +150,36 @@ export function MobileWalletDetail(props: Props) {
           )
         }
       >
-        <button className="soft-button tw:ml-auto" aria-label="Add detail" onClick={onAddField}>
+        <button
+          className="soft-button tw:ml-auto"
+          aria-label={t('Add detail')}
+          onClick={onAddField}
+        >
           <Plus size={16} />
-          Detail
+          {t('Detail')}
         </button>
         {!isSubcard && (
           <button
             className="soft-button add-related"
-            aria-label="Add related card"
+            aria-label={t('Add related card')}
             onClick={() => setAdding('related')}
           >
-            <Plus size={16} /> Related
+            <Plus size={16} /> {t('Related')}
           </button>
         )}
-        <IconButton label="More actions" onClick={() => setMore(true)}>
+        <IconButton label={t('More actions')} onClick={() => setMore(true)}>
           <Ellipsis size={19} />
         </IconButton>
       </CardDetailHeader>
       {props.workspace && wallet.fields.length > 0 && (
         <div className="desk-tabs">
           <button aria-pressed={!filesOpen} onClick={() => setFilesOpen(false)}>
-            Details
+            {t('Details')}
           </button>
           <button aria-pressed={filesOpen} onClick={() => setFilesOpen(true)}>
             <Paperclip size={15} />
-            Files ({fileCount})
+            {t('Files (')}
+            {fileCount})
           </button>
         </div>
       )}
@@ -181,14 +188,14 @@ export function MobileWalletDetail(props: Props) {
           <DocumentList cards={[wallet]} />
           <button className="desk-link" onClick={() => setFileScope('')}>
             <Plus size={16} />
-            {fileCount ? 'Manage files' : 'Attach file'}
+            {fileCount ? t('Manage files') : t('Attach file')}
           </button>
         </section>
       ) : (
         <>
           {props.onOverview && (
             <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
-              <Layers size={17} /> View card and related details
+              <Layers size={17} /> {t('View card and related details')}
             </button>
           )}
           {props.timelineNote && (
@@ -197,7 +204,7 @@ export function MobileWalletDetail(props: Props) {
                 <p>{props.timelineNote.message}</p>
                 {explanation && props.timelineNote.kind === 'gap' && (
                   <button className="text-action" onClick={() => props.onEditField(explanation)}>
-                    {explanation.value ? 'Edit gap explanation' : 'Explain this gap'}
+                    {explanation.value ? t('Edit gap explanation') : t('Explain this gap')}
                   </button>
                 )}
               </div>
@@ -206,10 +213,10 @@ export function MobileWalletDetail(props: Props) {
           {visible.length > 0 && (
             <>
               <div className="section-heading">
-                <h2 className={props.workspace ? 'tw:sr-only' : undefined}>Details</h2>
+                <h2 className={props.workspace ? 'tw:sr-only' : undefined}>{t('Details')}</h2>
                 {emptyCount > 0 && (
                   <button className="text-action" onClick={() => setGuide(true)}>
-                    {visible.length === emptyCount ? 'Fill in details' : 'Continue filling'} ·{' '}
+                    {visible.length === emptyCount ? t('Fill in details') : t('Continue filling')} ·{' '}
                     {emptyCount}
                   </button>
                 )}
@@ -219,12 +226,12 @@ export function MobileWalletDetail(props: Props) {
                   {selectedCount
                     ? selectedCount + ' selected'
                     : props.tapToEdit
-                      ? 'Tap to edit or press and hold to select.'
-                      : 'Tap a saved answer to select it for copying.'}
+                      ? t('Tap to edit or press and hold to select.')
+                      : t('Tap a saved answer to select it for copying.')}
                 </p>
               )}
               {!fields.length ? (
-                <p className="muted">Empty details are hidden.</p>
+                <p className="muted">{t('Empty details are hidden.')}</p>
               ) : (
                 <div className="wallet-panel">
                   <DetailRows fields={fields} showSections>
@@ -254,7 +261,7 @@ export function MobileWalletDetail(props: Props) {
           {!!subcards.length && (
             <>
               <div className="section-heading">
-                <h2>{wallet.id === 'work' ? 'Employment records' : 'Related cards'}</h2>
+                <h2>{wallet.id === 'work' ? t('Employment records') : t('Related cards')}</h2>
               </div>
               <div className="wallet-panel">
                 {subcards.map((card) => (
@@ -274,20 +281,20 @@ export function MobileWalletDetail(props: Props) {
           {!visible.length && !subcards.length && (
             <div className="tw:text-center tw:my-10">
               <FolderOpen size={30} />
-              <h2>What do you want to save?</h2>
-              <p className="muted tw:my-3">Type a detail or paste several, one per line.</p>
+              <h2>{t('What do you want to save?')}</h2>
+              <p className="muted tw:my-3">{t('Type a detail or paste several, one per line.')}</p>
               <button className="primary-action" onClick={onAddField}>
                 <Plus size={17} />
-                Add your first detail
+                {t('Add your first detail')}
               </button>
               <button className="text-action" onClick={props.onScan}>
                 <ScanLine size={16} />
-                Scan a document
+                {t('Scan a document')}
               </button>
             </div>
           )}
           <DetailAction selecting={selectedCount > 0} onClick={onAllDetails}>
-            View all details
+            {t('View all details')}
           </DetailAction>
         </>
       )}
@@ -359,12 +366,12 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 {wallet.hideEmpty ? <Eye size={17} /> : <EyeOff size={17} />}
-                {wallet.hideEmpty ? 'Show empty details' : 'Hide empty details'}
+                {wallet.hideEmpty ? t('Show empty details') : t('Hide empty details')}
               </button>
             )}
             {filled.length > 0 && (
               <button disabled={allPicked} onClick={selectFilled}>
-                <ListChecks size={17} /> Select all filled details
+                <ListChecks size={17} /> {t('Select all filled details')}
               </button>
             )}
             {isSubcard && (
@@ -375,13 +382,13 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 <Pencil size={16} />
-                Rename related card
+                {t('Rename related card')}
               </button>
             )}
             {!isSubcard && (
               <button onClick={onEditCard}>
                 <Pencil size={16} />
-                Edit card
+                {t('Edit card')}
               </button>
             )}
             {!isSubcard && (
@@ -392,7 +399,7 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 <Layers size={17} />
-                Add related card
+                {t('Add related card')}
               </button>
             )}
             <button
@@ -403,7 +410,8 @@ export function MobileWalletDetail(props: Props) {
               }}
             >
               <Paperclip size={17} />
-              View attachments ({fileCount})
+              {t('View attachments (')}
+              {fileCount})
             </button>
             <button
               onClick={() => {
@@ -412,7 +420,7 @@ export function MobileWalletDetail(props: Props) {
               }}
             >
               <FileDown size={17} />
-              Save as PDF
+              {t('Save as PDF')}
             </button>
             {canDeleteCard && (
               <>
@@ -423,7 +431,7 @@ export function MobileWalletDetail(props: Props) {
                   }}
                 >
                   <Copy size={17} />
-                  Duplicate card
+                  {t('Duplicate card')}
                 </button>
                 <button
                   onClick={() => {
@@ -432,7 +440,7 @@ export function MobileWalletDetail(props: Props) {
                   }}
                 >
                   <Archive size={17} />
-                  Archive card
+                  {t('Archive card')}
                 </button>
               </>
             )}
@@ -443,21 +451,21 @@ export function MobileWalletDetail(props: Props) {
                   setAdding('employer')
                 }}
               >
-                <BriefcaseBusiness size={17} /> Add employer
+                <BriefcaseBusiness size={17} /> {t('Add employer')}
               </button>
             )}
             <button onClick={props.onSchedule}>
               <CalendarClock size={17} />
-              Schedule
+              {t('Schedule')}
             </button>
             <button onClick={props.onScan}>
               <ScanLine size={17} />
-              Scan a document
+              {t('Scan a document')}
             </button>
             {wallet.id === 'work' && (
               <button onClick={props.onViewEmploymentHistory}>
                 <BriefcaseBusiness size={17} />
-                Employment history
+                {t('Employment history')}
               </button>
             )}
             {(canDeleteCard || isSubcard) && (
@@ -469,7 +477,7 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 <Trash2 size={17} />
-                {isSubcard ? 'Delete related card' : 'Move to recycle bin'}
+                {isSubcard ? t('Delete related card') : t('Move to recycle bin')}
               </button>
             )}
           </div>

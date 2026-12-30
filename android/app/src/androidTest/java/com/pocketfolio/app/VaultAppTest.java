@@ -96,6 +96,27 @@ public class VaultAppTest {
     }
 
     @Test
+    public void languageSwitchWorksBeforeUnlockWithoutStartingSpeech() throws Exception {
+        try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(app, "!!document.querySelector('#vault-password') && !!window.Capacitor?.Plugins?.VaultSpeech");
+            evaluate(app, "document.querySelector('.vault-language').click()");
+            waitFor(app, "!!document.querySelector('dialog[open] .language-choice')");
+            evaluate(app, "document.querySelector('.language-choice button[lang=hi]').click()");
+            evaluate(app, "document.querySelector('dialog[open] .primary-action').click()");
+            waitFor(app, """
+                document.documentElement.lang === 'hi' &&
+                !document.querySelector('.voice-button') &&
+                document.documentElement.scrollWidth <= window.innerWidth + 1
+                """);
+            evaluate(app, "document.querySelector('.vault-language').click()");
+            waitFor(app, "!!document.querySelector('dialog[open] .language-choice')");
+            evaluate(app, "document.querySelector('.language-choice button[lang=en]').click()");
+            evaluate(app, "document.querySelector('dialog[open] .primary-action').click()");
+            waitFor(app, "document.documentElement.lang === 'en' && !!document.querySelector('#vault-password')");
+        }
+    }
+
+    @Test
     public void bundledPagesApplyPolicyAndDropLegacySessionOnReload() throws Exception {
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             waitFor(app, "!!document.querySelector('#vault-password')");

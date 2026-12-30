@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useState } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { isAndroidApp } from './androidBiometrics'
@@ -14,6 +15,7 @@ import { unlockVault, type VaultSession } from '../../security/vaultLifecycle'
 import { WalletSheet } from './WalletSheet'
 
 export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
+  const { t } = useLanguage()
   const [enabled, setEnabled] = useState(() => hasDeviceUnlock(session.vaultId))
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -69,7 +71,7 @@ export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
       <div>
         <label className="data-row">
           <Fingerprint size={18} />
-          Device unlock
+          {t('Device unlock')}{' '}
           <input
             type="checkbox"
             role="switch"
@@ -88,7 +90,7 @@ export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
         </label>
         <p className="muted tw:pb-3 tw:text-sm">
           {availability === undefined
-            ? 'Checking device support…'
+            ? t('Checking device support…')
             : availability ||
               (isAndroidApp
                 ? 'Any eligible fingerprint or face enrolled on this phone can open your vault. Your vault password still works.'
@@ -98,15 +100,19 @@ export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
       {!open && error && <p role="alert">{error}</p>}
       {open && (
         <WalletSheet
-          title="Device unlock"
+          title={t('Device unlock')}
           onClose={() => {
             if (!busy) setOpen(false)
           }}
         >
           <p>
             {isAndroidApp
-              ? 'Confirm your vault password, then use your fingerprint or face when Android asks.'
-              : 'Confirm your vault password and approve the passkey prompts. You may be asked to verify twice.'}
+              ? t(
+                  'Confirm your vault password, then use your fingerprint or face when Android asks.',
+                )
+              : t(
+                  'Confirm your vault password and approve the passkey prompts. You may be asked to verify twice.',
+                )}
           </p>
           <form
             className="tw:mt-4 tw:grid tw:gap-3"
@@ -119,7 +125,7 @@ export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
           >
             <div className="form-label">
               <PasswordInput
-                label="Vault password"
+                label={t('Vault password')}
                 name="password"
                 required
                 autoComplete="current-password"
@@ -128,7 +134,7 @@ export function DeviceUnlockSettings({ session }: { session: VaultSession }) {
             </div>
             {error && <p role="alert">{error}</p>}
             <button className="primary-action" disabled={busy}>
-              {busy ? 'Verifying…' : 'Set up device unlock'}
+              {busy ? t('Verifying…') : t('Set up device unlock')}
             </button>
           </form>
         </WalletSheet>

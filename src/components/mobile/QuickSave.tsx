@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
+  const { t } = useLanguage()
   const [text, setText] = useState('')
   const [batch, setBatch] = useState(false)
   const [rows, setRows] = useState<EntryLine[]>([])
@@ -81,17 +83,21 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
     <main className="mobile-content quick-save">
       <PageHeader title={wallet.title} onBack={onCancel} />
       <div className="tw:grid tw:gap-4">
-        <div className="entry-modes tw:grid tw:grid-cols-2" role="group" aria-label="Add details">
+        <div
+          className="entry-modes tw:grid tw:grid-cols-2"
+          role="group"
+          aria-label={t('Add details')}
+        >
           <button aria-pressed={!batch} onClick={() => changeMode(false)}>
-            Quick save
+            {t('Quick save')}
           </button>
           <button aria-pressed={batch} onClick={() => changeMode(true)}>
-            Paste several
+            {t('Paste several')}
           </button>
         </div>
         <label className="form-label">
           <span className="entry-prompt">
-            {batch ? 'Paste your details' : 'What do you want to save?'}
+            {batch ? t('Paste your details') : t('What do you want to save?')}
           </span>
           <textarea
             autoFocus
@@ -99,7 +105,9 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
             autoComplete="off"
             spellCheck={false}
             autoCapitalize="off"
-            placeholder={batch ? 'One detail per line' : 'Type or paste a number, address or note'}
+            placeholder={
+              batch ? t('One detail per line') : t('Type or paste a number, address or note')
+            }
             value={text}
             onChange={(event) =>
               changeText(
@@ -126,14 +134,16 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
               ))}
             </div>
           ) : (
-            <small>Use one line per detail. You can change each suggestion before saving.</small>
+            <small>
+              {t('Use one line per detail. You can change each suggestion before saving.')}
+            </small>
           )
         ) : (
           <>
             <div
               className="entry-kinds tw:flex tw:flex-wrap tw:gap-2"
               role="group"
-              aria-label="Save as"
+              aria-label={t('Save as')}
             >
               {choices.map((option) => (
                 <button
@@ -150,10 +160,10 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
             </div>
             {kind === 'Other' && (
               <label className="form-label">
-                Give it a name (optional)
+                {t('Give it a name (optional)')}{' '}
                 <input
                   value={name}
-                  placeholder="e.g. Parking spot"
+                  placeholder={t('e.g. Parking spot')}
                   onChange={(event) => {
                     setName(event.target.value)
                     setIssue(undefined)
@@ -170,23 +180,23 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
             checked={sensitive}
             onChange={(event) => setSensitive(event.target.checked)}
           />
-          {batch ? 'Hide these details after saving' : 'Hide this detail after saving'}
+          {batch ? t('Hide these details after saving') : t('Hide this detail after saving')}
         </label>
         <button className="primary-action" disabled={!text.trim()} onClick={save}>
           {batch
             ? rows.length
               ? 'Save ' + rows.length + (rows.length === 1 ? ' detail' : ' details')
-              : 'Save details'
+              : t('Save details')
             : 'Save to ' + wallet.title}
         </button>
         {!batch && (
           <button className="text-action tw:justify-self-center" onClick={() => setAdvanced(true)}>
-            <SlidersHorizontal size={16} /> More options
+            <SlidersHorizontal size={16} /> {t('More options')}
           </button>
         )}
         <small className="tw:flex tw:items-center tw:justify-center tw:gap-2">
           <ShieldCheck size={15} />
-          Encrypted on this device
+          {t('Encrypted on this device')}
         </small>
       </div>
     </main>
@@ -204,6 +214,7 @@ function ReviewRow({
   error?: string
   onChange: (patch: Partial<EntryLine>) => void
 }) {
+  const { t } = useLanguage()
   return (
     <div className="tw:grid tw:gap-2 tw:py-2">
       <div className="tw:flex tw:items-center tw:justify-between tw:gap-3">
@@ -219,14 +230,14 @@ function ReviewRow({
       {row.kind === 'Other' && (
         <input
           aria-label={'Name for line ' + (index + 1)}
-          placeholder="Give it a name (optional)"
+          placeholder={t('Give it a name (optional)')}
           value={row.name}
           onChange={(event) => onChange({ name: event.target.value })}
         />
       )}
       {error && (
         <p role="alert" ref={(element) => element?.scrollIntoView({ block: 'center' })}>
-          Line {index + 1} · {error}
+          {t('Line')} {index + 1} · {error}
         </p>
       )}
     </div>

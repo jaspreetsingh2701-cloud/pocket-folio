@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { FileDown, LockKeyhole, Paperclip } from 'lucide-react'
 import type { Wallet } from './mobileData'
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function ExportDetails({ cards, title, picked = [], query, onClose }: Props) {
+  const { t } = useLanguage()
   const sections = exportSections(cards, query)
   const [preview, setPreview] = useState(false)
   const [includeFiles, setIncludeFiles] = useState(false)
@@ -59,9 +61,9 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
     )
 
   return (
-    <WalletSheet title="Export details" onClose={onClose}>
+    <WalletSheet title={t('Export details')} onClose={onClose}>
       {!sections.length ? (
-        <p className="muted">No saved details to export.</p>
+        <p className="muted">{t('No saved details to export.')}</p>
       ) : (
         <>
           <div className="tw:flex tw:items-center tw:justify-between tw:gap-2">
@@ -73,10 +75,10 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
               disabled={!allKeys.length}
               onClick={() => toggle(allKeys)}
             >
-              {count === allKeys.length && count ? 'Clear all' : 'Select all'}
+              {count === allKeys.length && count ? t('Clear all') : t('Select all')}
             </button>
           </div>
-          <p className="muted">Choose what goes in the PDF. Private values start masked.</p>
+          <p className="muted">{t('Choose what goes in the PDF. Private values start masked.')}</p>
           {hasFiles && (
             <label className="data-row">
               <input
@@ -96,7 +98,7 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
                   }
                 }}
               />
-              Include images and attached PDF names
+              {t('Include images and attached PDF names')}
             </label>
           )}
           <div className="export-sections tw:grid tw:gap-3 tw:my-3">
@@ -113,7 +115,9 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
                           disabled={!keys.length}
                           onClick={() => toggle(keys)}
                         >
-                          {keys.length && keys.every((key) => selected.has(key)) ? 'Clear' : 'All'}
+                          {keys.length && keys.every((key) => selected.has(key))
+                            ? t('Clear')
+                            : t('All')}
                         </button>
                       )}
                     </div>
@@ -132,7 +136,7 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
                         <span className="tw:flex-1 tw:min-w-0">
                           <strong>{field.label}</strong>
                           <small className="tw:block tw:truncate">
-                            {fileOnly ? 'Attachment only' : displayValue(field)}
+                            {fileOnly ? t('Attachment only') : displayValue(field)}
                           </small>
                         </span>
                         {!!field.attachments?.length && <Paperclip size={15} />}
@@ -146,7 +150,8 @@ export function ExportDetails({ cards, title, picked = [], query, onClose }: Pro
           </div>
           <button className="primary-action" disabled={!count} onClick={() => setPreview(true)}>
             <FileDown size={17} />
-            Preview PDF ({count})
+            {t('Preview PDF (')}
+            {count})
           </button>
         </>
       )}

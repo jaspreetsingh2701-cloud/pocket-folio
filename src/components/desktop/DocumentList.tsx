@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/language'
+import { matchesTerms, searchIntent } from '../search/intent'
 import { useState } from 'react'
 import { ChevronRight, FileText } from 'lucide-react'
 import { AttachmentViewer } from '../mobile/AttachmentViewer'
@@ -10,8 +12,10 @@ interface Props {
 }
 
 export function DocumentList({ cards, query = '', includeRelated = false }: Props) {
+  const { t } = useLanguage()
   const [previewId, setPreviewId] = useState<string>()
   const term = query.trim().toLowerCase()
+  const { terms } = searchIntent(term)
   const files = cards.flatMap((parent) => {
     const sections = includeRelated ? [parent, ...(parent.subcards ?? [])] : [parent]
     return sections.flatMap((card) =>
@@ -20,9 +24,7 @@ export function DocumentList({ cards, query = '', includeRelated = false }: Prop
           .filter(Boolean)
           .join(' · ')
         return (field.attachments ?? [])
-          .filter(
-            (file) => !term || [path, file.name].some((text) => text.toLowerCase().includes(term)),
-          )
+          .filter((file) => !term || matchesTerms(path + ' ' + file.name, terms))
           .map((file) => ({ file, path }))
       }),
     )
@@ -33,8 +35,8 @@ export function DocumentList({ cards, query = '', includeRelated = false }: Prop
       {files.length === 0 && (
         <p className="desk-empty">
           {term
-            ? 'No matching documents.'
-            : 'No files yet. Attach a PDF or image to a card detail.'}
+            ? t('No matching documents.')
+            : t('No files yet. Attach a PDF or image to a card detail.')}
         </p>
       )}
       {files.map(({ file, path }) => (

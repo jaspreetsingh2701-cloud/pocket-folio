@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { Download, Share2 } from 'lucide-react'
 import type { VaultSession } from '../../security/vaultLifecycle'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function BackupActions({ session, disabled, onComplete }: Props) {
+  const { t } = useLanguage()
   const [file, setFile] = useState<File>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -99,16 +101,18 @@ export function BackupActions({ session, disabled, onComplete }: Props) {
 
   return (
     <div className="wallet-panel backup-actions tw:mb-3">
-      <h3 className="tw:font-semibold tw:mb-1">Encrypted backup</h3>
+      <h3 className="tw:font-semibold tw:mb-1">{t('Encrypted backup')}</h3>
       <p>
-        One file holds all your profiles, cards and attachments. Keep your recovery key separate.
+        {t(
+          'One file holds all your profiles, cards and attachments. Keep your recovery key separate.',
+        )}{' '}
       </p>
       <button className="primary-action" onClick={create} disabled={disabled || busy}>
-        {busy && !file ? 'Creating backup…' : 'Create backup'}
+        {busy && !file ? t('Creating backup…') : t('Create backup')}
       </button>
       {file ? (
         <WalletSheet
-          title="Backup ready"
+          title={t('Backup ready')}
           onClose={() => {
             if (!busy) close()
           }}
@@ -119,11 +123,11 @@ export function BackupActions({ session, disabled, onComplete }: Props) {
           <div className="wallet-panel action-list">
             <button disabled={busy} onClick={() => deliver('save')}>
               <Download size={18} />
-              Save to device
+              {t('Save to device')}
             </button>
             <button disabled={busy} onClick={() => deliver('share')}>
               <Share2 size={18} />
-              Share with another app
+              {t('Share with another app')}
             </button>
           </div>
           {feedback}

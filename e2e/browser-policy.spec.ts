@@ -27,7 +27,9 @@ test('H05 @critical vault and public pages deliver the browser policy', async ({
     expect(policy).not.toContain("'unsafe-eval'")
     expect(headers['x-frame-options']).toBe('DENY')
     expect(headers['x-content-type-options']).toBe('nosniff')
-    expect(headers['permissions-policy']).toContain('microphone=()')
+    expect(headers['permissions-policy']).toContain(
+      'microphone=(self), on-device-speech-recognition=(self)',
+    )
     expect(headers['referrer-policy']).toBe('no-referrer')
     if (path.endsWith('.js')) continue
     const html = await response.text()

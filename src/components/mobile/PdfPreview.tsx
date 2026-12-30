@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { useEffect, useState, useRef } from 'react'
 import {
   getDocument,
@@ -9,6 +10,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 GlobalWorkerOptions.workerSrc = workerUrl
 
 export default function PdfPreview({ dataUrl }: { dataUrl: string }) {
+  const { t } = useLanguage()
   const [pdf, setPdf] = useState<PDFDocumentProxy>()
   const [page, setPage] = useState(1)
   const [failed, setFailed] = useState(false)
@@ -61,23 +63,24 @@ export default function PdfPreview({ dataUrl }: { dataUrl: string }) {
       render?.cancel()
     }
   }, [pdf, page])
-  if (failed) return <p>Unable to preview this PDF. Download it to open it on your device.</p>
+  if (failed)
+    return <p>{t('Unable to preview this PDF. Download it to open it on your device.')}</p>
   return (
     <>
       {pdf && pdf.numPages > 1 && (
         <div className="tw:flex tw:items-center tw:gap-2 tw:mb-2">
           <button className="text-action" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Previous
+            {t('Previous')}
           </button>
           <small>
-            Page {page} / {pdf.numPages}
+            {t('Page')} {page} / {pdf.numPages}
           </small>
           <button
             className="text-action"
             disabled={page === pdf.numPages}
             onClick={() => setPage(page + 1)}
           >
-            Next
+            {t('Next')}
           </button>
         </div>
       )}

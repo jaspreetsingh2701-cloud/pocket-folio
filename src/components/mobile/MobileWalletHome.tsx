@@ -1,3 +1,6 @@
+import { LanguageButton } from '../i18n/LanguageButton'
+import { useLanguage } from '../i18n/language'
+import { VoiceButton } from '../search/VoiceButton'
 import { useState } from 'react'
 import {
   CalendarClock,
@@ -17,7 +20,7 @@ import { activeCards, pinLimit } from './walletDisplay'
 interface HeaderProps {
   userName: string
   onProfile: () => void
-  onSearch: () => void
+  onSearch: (text?: string) => void
   onSchedule: () => void
   onSettings: () => void
 }
@@ -29,26 +32,35 @@ export function WalletHomeHeader({
   onSettings,
   onSchedule,
 }: HeaderProps) {
+  const { hi, t } = useLanguage()
   return (
-    <header className="folio-header tw:flex tw:items-center tw:gap-2">
-      <div className="folio-name tw:min-w-0 tw:flex-1">
-        <p>Personal vault</p>
-        <h1>
-          <button onClick={onProfile} title="All details">
-            {userName}’s pocket
-          </button>
-        </h1>
+    <>
+      <header className="folio-header tw:flex tw:items-center tw:gap-2">
+        <div className="folio-name tw:min-w-0 tw:flex-1">
+          <p>{t('Personal vault')}</p>
+          <h1>
+            <button onClick={onProfile} title={t('All details')}>
+              {userName}
+              {hi ? ' का वॉल्ट' : '’s pocket'}
+            </button>
+          </h1>
+        </div>
+        <IconButton label={t('Schedule')} onClick={onSchedule}>
+          <CalendarClock size={19} />
+        </IconButton>
+        <LanguageButton />
+        <IconButton label={t('Settings')} onClick={onSettings}>
+          <Settings size={19} />
+        </IconButton>
+      </header>
+      <div className="home-search">
+        <button className="search-box-wallet" aria-label={t('Search')} onClick={() => onSearch()}>
+          <Search size={18} />
+          {t('Search cards and files')}
+        </button>
+        <VoiceButton onType={() => onSearch()} onSearch={onSearch} />
       </div>
-      <IconButton label="Schedule" onClick={onSchedule}>
-        <CalendarClock size={19} />
-      </IconButton>
-      <IconButton label="Search" onClick={onSearch}>
-        <Search size={19} />
-      </IconButton>
-      <IconButton label="Settings" onClick={onSettings}>
-        <Settings size={19} />
-      </IconButton>
-    </header>
+    </>
   )
 }
 
@@ -70,6 +82,7 @@ interface Props {
 }
 
 export function MobileWalletHome(props: Props) {
+  const { t, hi } = useLanguage()
   const {
     cards,
     compact,
@@ -90,11 +103,11 @@ export function MobileWalletHome(props: Props) {
   const pinned = active.filter((card) => card.pinned)
   const emptyState = !active.length && (
     <div className="tw:relative tw:my-auto tw:px-4 tw:py-12 tw:text-center">
-      <h2>{cards.length ? 'All cards are archived' : 'No cards in your wallet'}</h2>
+      <h2>{cards.length ? t('All cards are archived') : t('No cards in your wallet')}</h2>
       <p>
         {cards.length
-          ? 'Open All cards to unarchive a card.'
-          : 'Choose Add card to get started, or check the Recycle bin in Settings.'}
+          ? t('Open All cards to unarchive a card.')
+          : t('Choose Add card to get started, or check the Recycle bin in Settings.')}
       </p>
     </div>
   )
@@ -108,23 +121,25 @@ export function MobileWalletHome(props: Props) {
       {selectedCount ? (
         <>
           <span aria-live="polite" className="tw:mr-auto">
-            {selectedCount} selected
+            {selectedCount} {t('selected')}
           </span>
-          <button onClick={onClear}>Clear</button>
-          <button onClick={onReview}>Review</button>
+          <button onClick={onClear}>{t('Clear')}</button>
+          <button onClick={onReview}>{t('Review')}</button>
         </>
       ) : (
         <>
           <button onClick={onShowAllCards}>
             {compact ? <Layers size={17} /> : null}
             {!compact && remaining
-              ? `+${remaining} more ${remaining === 1 ? 'card' : 'cards'}`
-              : 'All cards'}
+              ? hi
+                ? `+${remaining} और कार्ड`
+                : `+${remaining} more ${remaining === 1 ? 'card' : 'cards'}`
+              : t('All cards')}
             {!compact && <ChevronRight size={16} />}
           </button>
           <button onClick={onAddCard}>
             <Plus size={17} />
-            Add card
+            {t('Add card')}
           </button>
         </>
       )}
@@ -147,24 +162,29 @@ export function MobileWalletHome(props: Props) {
               <div className="compact-heading">
                 <strong>
                   <Pin size={14} />
-                  Pinned
+                  {t('Pinned')}
                 </strong>
                 <button onClick={onShowAllCards}>
-                  {pinned.length} of {pinLimit}
+                  {pinned.length} {t('of')} {pinLimit}
                 </button>
               </div>
               {renderRows(pinned)}
             </>
           )}
           <div className="compact-heading">
-            <strong>{pinned.length ? 'Other cards' : 'My cards'}</strong>
-            <small>{active.length - pinned.length} cards</small>
+            <strong>{pinned.length ? t('Other cards') : t('My cards')}</strong>
+            <small>
+              {active.length - pinned.length} {t('cards')}
+            </small>
           </div>
           {emptyState}
           {renderRows(active.filter((card) => !card.pinned))}
           <button className="text-action tw:w-full" onClick={props.onExpiry}>
             <CalendarClock size={17} />
-            Document expiry <small className="tw:ml-auto">{props.expiryCount} alerts</small>
+            {t('Document expiry')}{' '}
+            <small className="tw:ml-auto">
+              {props.expiryCount} {t('alerts')}
+            </small>
             <ChevronRight size={15} />
           </button>
         </div>
@@ -174,7 +194,7 @@ export function MobileWalletHome(props: Props) {
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
           >
-            <h2>Grab a set</h2>
+            <h2>{t('Grab a set')}</h2>
             <ChevronUp size={19} className={expanded ? 'tw:rotate-180' : ''} />
           </button>
           {expanded && (
@@ -183,11 +203,11 @@ export function MobileWalletHome(props: Props) {
               <div className="tw:flex tw:justify-between">
                 <button className="text-action" onClick={onForms}>
                   <Layers size={16} />
-                  My sets
+                  {t('My sets')}
                 </button>
                 <button className="text-action" onClick={onNewForm}>
                   <Plus size={16} />
-                  New
+                  {t('New')}
                 </button>
               </div>
             </>
@@ -198,29 +218,32 @@ export function MobileWalletHome(props: Props) {
     )
   return (
     <main className="folio-home">
-      <section className="folio-stack" aria-label="Your cards">
+      <section className="folio-stack" aria-label={t('Your cards')}>
         <WalletLining />
         {emptyState}
         {visible.map((card) => (
           <div className="folio-slot" key={card.id}>
-            <button aria-label={`Open ${card.title}`} onClick={() => onOpen(card)}>
+            <button
+              aria-label={hi ? `${card.title} खोलें` : `Open ${card.title}`}
+              onClick={() => onOpen(card)}
+            >
               <WalletCard card={card} variant="stack" />
             </button>
           </div>
         ))}
       </section>
-      <section className="folio-pocket" aria-label="My sets">
+      <section className="folio-pocket" aria-label={t('My sets')}>
         <MobileWalletLeatherPocket />
         <button className="set-title" onClick={onForms}>
-          <h2>Grab a set</h2>
+          <h2>{t('Grab a set')}</h2>
           <Layers size={19} />
         </button>
         {sets.length > 0 && <div className="folio-sets">{sets.slice(0, 2)}</div>}
         <div className="folio-sets">
           {sets.slice(2)}
-          {!sets.length && <button onClick={onForms}>Pin a set</button>}
-          <button onClick={onNewForm} aria-label="New set">
-            <Plus size={14} /> New
+          {!sets.length && <button onClick={onForms}>{t('Pin a set')}</button>}
+          <button onClick={onNewForm} aria-label={t('New set')}>
+            <Plus size={14} /> {t('New')}
           </button>
         </div>
         {footer}

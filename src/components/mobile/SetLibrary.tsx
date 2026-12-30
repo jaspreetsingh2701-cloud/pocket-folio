@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/language'
 import { ArrowDown, ArrowUp, Ellipsis, Pencil, Plus, Pin, PinOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { FormTemplate, Wallet, WalletField } from './mobileData'
@@ -27,6 +28,7 @@ export function SetLibrary({
   onDelete,
   onClose,
 }: Props) {
+  const { t } = useLanguage()
   const [managing, setManaging] = useState<FormTemplate>()
   const pinned = homeSets(forms)
   const others = forms.filter((item) => !item.pinned)
@@ -51,7 +53,7 @@ export function SetLibrary({
               <button className="tw:flex-1 tw:min-w-0 tw:text-left" onClick={() => onOpen(item)}>
                 <strong>{item.name}</strong>
                 <small className="tw:block">
-                  {count} of {item.fieldIds.length + item.customFields.length} ready
+                  {count} {t('of')} {item.fieldIds.length + item.customFields.length} {t('ready')}
                 </small>
               </button>
               <IconButton label={'Manage ' + item.name} onClick={() => setManaging(item)}>
@@ -66,22 +68,22 @@ export function SetLibrary({
   return (
     <main className="mobile-content set-library">
       <PageHeader
-        title="My sets"
+        title={t('My sets')}
         onBack={onClose}
         action={
           <button className="text-action" onClick={() => onEdit()}>
             <Plus size={17} />
-            Create a set
+            {t('Create a set')}
           </button>
         }
       />
       <p className="muted">
-        Bring details from different cards together. Pin up to four sets to Grab a set.
+        {t('Bring details from different cards together. Pin up to four sets to Grab a set.')}
       </p>
       {!!recent.length && (
         <>
           <div className="section-heading">
-            <h2>Recently used</h2>
+            <h2>{t('Recently used')}</h2>
           </div>
           <div className="tw:flex tw:gap-2 tw:flex-wrap">
             {recent.map((item) => (
@@ -98,21 +100,21 @@ export function SetLibrary({
       )}
       <section>
         <div className="section-heading">
-          <h2>On Home</h2>
+          <h2>{t('On Home')}</h2>
           <small>
-            {pinned.length} of {setLimit}
+            {pinned.length} {t('of')} {setLimit}
           </small>
         </div>
         {pinned.length ? (
           list(pinned)
         ) : (
-          <p className="muted">Use the menu beside a set to pin it here.</p>
+          <p className="muted">{t('Use the menu beside a set to pin it here.')}</p>
         )}
       </section>
       {!!others.length && (
         <section>
           <div className="section-heading">
-            <h2>Other sets</h2>
+            <h2>{t('Other sets')}</h2>
           </div>
           {list(others)}
         </section>
@@ -120,7 +122,7 @@ export function SetLibrary({
       {!!suggestions.length && (
         <section>
           <div className="section-heading">
-            <h2>Based on your cards</h2>
+            <h2>{t('Based on your cards')}</h2>
           </div>
           <div className="wallet-panel action-list">
             {suggestions.map((item) => (
@@ -130,7 +132,9 @@ export function SetLibrary({
               >
                 <span className="tw:flex-1 tw:text-left">
                   <strong>{item.name}</strong>
-                  <small className="tw:block">{item.fieldIds.length} details</small>
+                  <small className="tw:block">
+                    {item.fieldIds.length} {t('details')}
+                  </small>
                 </span>
                 <Plus size={18} />
               </button>
@@ -140,7 +144,9 @@ export function SetLibrary({
       )}
       {managing && (
         <WalletSheet title={managing.name} onClose={() => setManaging(undefined)}>
-          {!managing.pinned && full && <p className="muted">Unpin one set to make room on Home.</p>}
+          {!managing.pinned && full && (
+            <p className="muted">{t('Unpin one set to make room on Home.')}</p>
+          )}
           <div className="wallet-panel action-list">
             <button
               disabled={!managing.pinned && full}
@@ -150,11 +156,11 @@ export function SetLibrary({
               }}
             >
               {managing.pinned ? <PinOff size={17} /> : <Pin size={17} />}
-              {managing.pinned ? 'Unpin from Home' : 'Pin to Home'}
+              {managing.pinned ? t('Unpin from Home') : t('Pin to Home')}
             </button>
             <button onClick={() => onEdit(managing)}>
               <Pencil size={17} />
-              Rename or edit
+              {t('Rename or edit')}
             </button>
             {([-1, 1] as const).map((step) => (
               <button
@@ -166,7 +172,7 @@ export function SetLibrary({
                 }}
               >
                 {step === -1 ? <ArrowUp size={17} /> : <ArrowDown size={17} />}
-                {step === -1 ? 'Move up' : 'Move down'}
+                {step === -1 ? t('Move up') : t('Move down')}
               </button>
             ))}
             <button
@@ -177,7 +183,7 @@ export function SetLibrary({
               }}
             >
               <Trash2 size={17} />
-              Delete set
+              {t('Delete set')}
             </button>
           </div>
         </WalletSheet>
