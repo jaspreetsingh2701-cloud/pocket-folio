@@ -68,29 +68,15 @@ test('D02 invalid attachment rejected, generated PDF renders next to image', asy
   await tap(page, 'Previous file')
   await expect(page.getByRole('img', { name: 'pocket-vault-192.png' })).toBeVisible()
 })
-test('D03 real local OCR, mandatory review and correction before save', async ({
+test('D03 paused scanning is absent from launch routes and the offline manifest', async ({
   wallet: page,
 }) => {
-  const source = await page.context().newPage()
-  await source.setContent(
-    '<div style="padding:32px;background:white;color:black;font:52px Arial">EXAMPLE POLICY 2345</div>',
-  )
-  const buffer = await source.locator('div').screenshot()
-  await source.close()
   await tap(page, 'Add card')
-  await tap(page, 'Scan a document')
-  await page
-    .getByLabel('Choose photo')
-    .setInputFiles({ name: 'policy.png', mimeType: 'image/png', buffer })
-  const text = page.getByLabel('Extracted text')
-  await expect(text).toHaveValue(/POLICY/i, { timeout: 30000 })
-  const confirm = button(page, 'Check duplicates & save')
-  await expect(confirm).toBeDisabled()
-  await page.getByLabel('Detail name').fill('Policy reference')
-  await text.fill('Corrected value')
-  await page.getByRole('checkbox', { name: 'I checked the details' }).check()
-  await confirm.click()
-  await expect(button(page, 'Manage Policy reference')).toBeVisible()
+  await expect(button(page, 'Scan a document')).toHaveCount(0)
+  await expect(button(page, 'Custom card')).toBeVisible()
+  const manifest = await page.request.get('/offline-assets.js')
+  expect(manifest.ok()).toBe(true)
+  expect(await manifest.text()).not.toMatch(/traineddata|tesseract|readDocument-/)
 })
 test('D04 @portable selective PDF preview excludes unselected answers and private details', async ({
   wallet: page,

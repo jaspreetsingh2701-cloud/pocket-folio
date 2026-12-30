@@ -820,3 +820,26 @@ body:has(.mobile-experience) {
     color: #333;
   }
 }
+
+.card-inline-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+  padding-inline: 12px 0;
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.card-inline-tip span {
+  flex: 1;
+  padding-block: 6px;
+}
+.card-inline-tip button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}

@@ -1,5 +1,6 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
-import { LanguageButton } from '../i18n/LanguageButton'
+import { LanguageSettings } from '../i18n/LanguageSettings'
 import { clipboardIntervals } from './sensitiveClipboard'
 import { Plans } from './Plans'
 import { Profiles } from './Profiles'
@@ -38,7 +39,6 @@ import {
   HardDrive,
   CalendarClock,
   Check,
-  ScanLine,
   Download,
   Plus,
   Pencil,
@@ -59,7 +59,7 @@ interface Props {
   preferences: WalletPreferences
   updatePreferences: (patch: Partial<WalletPreferences>) => void
   expiryCount: number
-  onScan: () => void
+
   profiles: ComponentProps<typeof Profiles>
   onOpenDocument: ComponentProps<typeof DocumentExpiry>['onOpen']
   onBin: () => void
@@ -83,10 +83,8 @@ const offlineMessages = {
   native: 'App files are installed on this device.',
   development: 'Development mode requires a connection to your computer.',
   preparing: 'Saving app files. Stay connected until the app is ready.',
-  scanner:
-    'Wallet ready offline. Keep the cable connected to finish downloading the document scanner.',
-  'wallet-only':
-    'Wallet ready offline. Reconnect and reopen to finish downloading the document scanner.',
+  scanner: 'Saving offline PDF previews…',
+  'wallet-only': 'Wallet ready offline. Reconnect to finish downloading PDF previews.',
   ready: 'Ready offline. You can disconnect the USB cable.',
   unavailable: 'Offline setup is incomplete. Reconnect and reopen the app to retry.',
   updated: 'Update downloaded. Close and reopen Pocket Vault to use it.',
@@ -113,7 +111,7 @@ export function MobileSettings({
   preferences,
   updatePreferences,
   expiryCount,
-  onScan,
+
   onBin,
   profiles,
   onOpenDocument,
@@ -142,8 +140,13 @@ export function MobileSettings({
   const offlineStatus = useOfflineStatus()
   const [newCategory, setNewCategory] = useState('')
   const addCategory = () => {
-    const name = newCategory.trim().slice(0, 40)
-    if (!name || categories.some((item) => item.toLowerCase() === name.toLowerCase())) return
+    const name = newCategory.trim()
+    if (
+      !name ||
+      name.length > limits.category ||
+      categories.some((item) => item.toLowerCase() === name.toLowerCase())
+    )
+      return
     onCategoriesChange([...categories, name])
     setNewCategory('')
   }
@@ -262,11 +265,6 @@ export function MobileSettings({
         {navigation}
       </main>
     )
-  const action = page === 'Document expiry' && (
-    <button className="text-action" onClick={onScan}>
-      <ScanLine size={17} /> {t('Scan')}
-    </button>
-  )
   const details = (
     <>
       {page === 'Profiles' && <Profiles {...profiles} />}
@@ -281,6 +279,7 @@ export function MobileSettings({
       {page === 'Plans & upgrade' && <Plans />}
       {page === 'Personalization' && (
         <div className="personalization">
+          <LanguageSettings />
           <section>
             <h2>{t('App layout')}</h2>
             <div className="tw:grid tw:grid-cols-2 tw:gap-3">
@@ -435,10 +434,6 @@ export function MobileSettings({
               <Trash2 size={17} />
               {t('Recycle bin')}
             </button>
-            <button onClick={onScan}>
-              <ScanLine size={17} />
-              {t('Scan a document')}
-            </button>
             {frequency('expiryDays', 'Expiry reminders', [0, 7, 15, 30, 60])}
             {frequency('backupDays', 'Backup reminders', [0, 7, 30, 90])}
           </div>
@@ -472,7 +467,7 @@ export function MobileSettings({
               <input
                 aria-label={t('New category name')}
                 value={newCategory}
-                maxLength={40}
+                maxLength={limits.category}
                 onChange={(event) => setNewCategory(event.target.value)}
                 placeholder={t('New category')}
               />
@@ -525,7 +520,7 @@ export function MobileSettings({
             <label className="form-label">
               {t('Category name')}{' '}
               <input
-                maxLength={40}
+                maxLength={limits.category}
                 required
                 value={draftName}
                 onChange={(event) => setDraftName(event.target.value)}
@@ -549,7 +544,7 @@ export function MobileSettings({
             <AppInformation />
             <div className="wallet-panel tw:mb-4">
               <p role="status" className="tw:pt-3">
-                {offlineMessages[offlineStatus]}
+                {t(offlineMessages[offlineStatus])}
               </p>
             </div>
           </div>
@@ -590,7 +585,6 @@ export function MobileSettings({
       <PageHeader
         title={workspace ? t('Settings') : t(page)}
         onBack={workspace ? onBack : () => changePage(null)}
-        action={!workspace && (page === 'Personalization' ? <LanguageButton full /> : action)}
       />
       {workspace ? (
         <div className="settings-split">
@@ -598,14 +592,7 @@ export function MobileSettings({
             {navigation}
           </nav>
           <section aria-label={t(page)} className="settings-detail">
-            {action ? (
-              <div className="settings-heading">
-                <h2>{t(page)}</h2>
-                {action}
-              </div>
-            ) : (
-              <h2>{t(page)}</h2>
-            )}
+            <h2>{t(page)}</h2>
             {details}
           </section>
         </div>

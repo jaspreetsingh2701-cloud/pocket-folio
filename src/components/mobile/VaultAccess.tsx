@@ -1,5 +1,4 @@
 import { useLanguage } from '../i18n/language'
-import { LanguageButton } from '../i18n/LanguageButton'
 import { isAndroidApp } from './androidBiometrics'
 import { PasswordInput } from './PasswordInput'
 import { BackupRecovery } from './BackupRecovery'
@@ -179,9 +178,7 @@ export function VaultAccess({ onUnlocked, copyRecoveryKey }: Props) {
   return (
     <main className="vault-access" data-stage={stage}>
       <section className="vault-access-panel">
-        <div className="tw:flex tw:justify-end">
-          <LanguageButton />
-        </div>
+        <div className="tw:flex tw:justify-end"></div>
         <WalletLogo className="vault-emblem" />
         <h1>{t(heading)}</h1>
         {stage === 'recover' && (

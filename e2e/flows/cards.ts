@@ -14,9 +14,9 @@ export async function createList(page: Page, name: string, items: string[]) {
 }
 export async function related(page: Page, name: string, blank = false) {
   await tap(page, 'More actions')
-  await tap(page.getByRole('dialog'), 'Add related card')
-  await page.getByLabel('Related card name').fill(name)
+  await tap(page.getByRole('dialog'), 'Add linked card')
+  await page.getByLabel(/Linked card name|Company name/).fill(name)
   if (blank) await page.getByText('Start from scratch', { exact: true }).click()
-  await tap(page.getByRole('dialog'), 'Add related card')
+  await tap(page.getByRole('dialog'), 'Add linked card')
   await expect(page.getByRole('dialog')).toBeHidden()
 }

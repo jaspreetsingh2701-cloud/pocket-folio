@@ -48,7 +48,7 @@ test('C02 F04 create education templates from All cards', async ({ wallet: page 
     await reopen(page)
   }
 })
-test('C03 create from template or blank, aggregate, favourite and restore a related card', async ({
+test('C03 create from template or blank, aggregate, favourite and restore a linked card', async ({
   wallet: page,
 }) => {
   await tap(page, 'Open Career')
@@ -58,7 +58,7 @@ test('C03 create from template or blank, aggregate, favourite and restore a rela
   await related(page, 'First job')
   await expect(page.getByText('Atlas', { exact: true })).toHaveCount(0)
   await fillField(page, 'Company', 'Sunshine')
-  await tap(page, 'View card and related details')
+  await tap(page, 'View all Career details')
   for (const value of ['Atlas', 'Sunshine'])
     await expect(page.getByText(value, { exact: true })).toBeVisible()
   await tap(page, 'Favourites')
@@ -66,11 +66,11 @@ test('C03 create from template or blank, aggregate, favourite and restore a rela
   await tap(page, 'Show all details')
   await back(page)
   await tap(page, 'More actions')
-  await tap(page, 'Rename related card')
-  await page.getByLabel('Related card name').fill('Earlier role')
+  await tap(page, 'Rename linked card')
+  await page.getByLabel('Linked card name').fill('Earlier role')
   await tap(page, 'Save changes')
   await tap(page, 'More actions')
-  await tap(page, 'Delete related card')
+  await tap(page, 'Delete linked card')
   await tap(page, 'Move to recycle bin')
   await reopen(page)
   await settings(page, 'Data')

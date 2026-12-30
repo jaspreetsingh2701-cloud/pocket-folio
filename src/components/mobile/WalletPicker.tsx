@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
@@ -135,6 +136,7 @@ export function PickerOptions<T extends Choice>({
         <div className="picker-search tw:relative tw:flex tw:items-center">
           <Search size={17} className="tw:absolute tw:left-4 tw:pointer-events-none" aria-hidden />
           <input
+            maxLength={limits.search}
             type="search"
             placeholder={t('Search options')}
             aria-label={t('Search options')}

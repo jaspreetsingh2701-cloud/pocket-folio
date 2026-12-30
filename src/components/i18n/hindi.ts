@@ -825,4 +825,43 @@ export const hindi: Record<string, string> = {
   Vaccine: 'टीका',
   'Given on': 'टीके की तारीख',
   'Vet name': 'पशु चिकित्सक का नाम',
+
+  'Select the cards you want. You can add or reorder cards later.':
+    'कार्ड चुनें। आप बाद में और कार्ड जोड़ या क्रम बदल सकते हैं।',
+  'Grocery list': 'किराने की सूची',
+  Checklist: 'चेकलिस्ट',
+  'Manage profile': 'प्रोफ़ाइल प्रबंधित करें',
+  'Rename profile': 'प्रोफ़ाइल का नाम बदलें',
+  'Delete profile': 'प्रोफ़ाइल हटाएँ',
+  'Shorten the profile name.': 'प्रोफ़ाइल का नाम छोटा करें।',
+  'Switching to': 'अब यह प्रोफ़ाइल खुलेगी',
+  'Could not verify the master password.': 'मास्टर पासवर्ड की पुष्टि नहीं हुई।',
+  'You will lose all cards, files, lists, sets and appointments in this profile. Other profiles and exported backups are unchanged. This cannot be undone.':
+    'इस प्रोफ़ाइल के सभी कार्ड, फ़ाइलें, सूचियाँ, सेट और अपॉइंटमेंट हट जाएँगे। दूसरी प्रोफ़ाइल और निर्यात किए बैकअप नहीं बदलेंगे। यह कार्रवाई वापस नहीं ली जा सकती।',
+  'Add linked card': 'लिंक किया कार्ड जोड़ें',
+  'Linked cards': 'लिंक किए कार्ड',
+  'Linked card name': 'लिंक किए कार्ड का नाम',
+  'Rename linked card': 'लिंक किए कार्ड का नाम बदलें',
+  'Delete linked card': 'लिंक किया कार्ड हटाएँ',
+  'View all {card} details': '{card} की सभी जानकारियाँ देखें',
+  'All profile details': 'प्रोफ़ाइल की सभी जानकारियाँ',
+  'Dismiss tip': 'सुझाव छिपाएँ',
+  'Another school? Choose Add linked card under ⋯.': 'दूसरा स्कूल? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
+  'Another bank account? Choose Add linked card under ⋯.': 'दूसरा बैंक खाता? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
+  'Another vehicle? Choose Add linked card under ⋯.': 'दूसरी गाड़ी? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
+  'Another course? Choose Add linked card under ⋯.': 'दूसरा कोर्स? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
+  'Previous employer? Choose ⋯ → Add linked card → Copy template.':
+    'पिछली नौकरी? ⋯ → लिंक किया कार्ड जोड़ें → टेम्पलेट कॉपी करें।',
+  'Anyone with the PDF can read these details.':
+    'पीडीएफ़ पाने वाला कोई भी व्यक्ति ये जानकारियाँ पढ़ सकता है।',
+  'Printing unavailable. Check your print service and try again.': 'प्रिंट सेवा जाँचें और फिर कोशिश करें।',
+  'Use your vault offline on this device and export encrypted backups.':
+    'ऑफ़लाइन वॉल्ट इस्तेमाल करें और एन्क्रिप्टेड बैकअप बनाएँ।',
+  'Encrypted sync across your devices with 30 days of version history.':
+    'डिवाइसों के बीच एन्क्रिप्टेड सिंक और 30 दिन का इतिहास।',
+  'Everything in Premium, plus duplicate checks and optional document Q&A.':
+    'Premium के साथ डुप्लिकेट की जाँच और दस्तावेज़ों पर वैकल्पिक सवाल-जवाब।',
+  'This value is too long.': 'यह मान बहुत लंबा है।',
+  'This label is too long.': 'नाम बहुत लंबा है।',
+  '{user}’s pocket': '{user} का वॉल्ट',
 }

@@ -184,7 +184,7 @@ test('W06 @portable secondary pages keep desktop navigation and use the availabl
   }
 })
 
-test('W07 plans survive resizing and open the public site without vault context', async ({
+test('W07 only Free is active across breakpoints and no purchase links are exposed', async ({
   wallet: page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
@@ -193,25 +193,13 @@ test('W07 plans survive resizing and open the public site without vault context'
   const link = page.getByRole('link', { name: 'View plans on pocketvault.com' })
   for (const width of [320, 760, 1280, 390]) {
     await page.setViewportSize({ width, height: 800 })
-    await expect(link).toBeVisible()
+    await expect(link).toHaveCount(0)
     await expect(page.getByText('Current plan', { exact: true })).toBeVisible()
-    await expect(page.getByText('Coming soon', { exact: true })).toBeVisible()
+    await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(2)
+    for (const plan of ['Premium', 'AI Pro'])
+      await expect(page.getByRole('heading', { name: plan, exact: true })).toBeVisible()
     await noOverflow(page)
   }
-  const url = 'https://pocketvault.com/'
-  await expect(link).toHaveAttribute('href', url)
-  await page
-    .context()
-    .route('https://pocketvault.com/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: 'Plan placeholder' }),
-    )
-  const popup = page.waitForEvent('popup')
-  await link.click()
-  const site = await popup
-  await expect(site).toHaveURL(url)
-  expect(await site.evaluate(() => [window.opener === null, document.referrer])).toEqual([true, ''])
-  await site.close()
-  await expect(link).toBeVisible()
 })
 
 test('W08 workspace keeps data tools, set creation and lock in context', async ({
@@ -223,7 +211,7 @@ test('W08 workspace keeps data tools, set creation and lock in context', async (
   await tap(nav, 'Recovery')
   await tap(main, 'Data')
   await expect(button(nav, 'Settings')).toHaveAttribute('aria-current', 'page')
-  for (const name of ['Recycle bin', 'Scan a document']) {
+  for (const name of ['Recycle bin']) {
     await tap(main, name)
     await expect(main.getByRole('heading', { name, exact: true })).toBeVisible()
     await expect(nav).toBeVisible()
@@ -233,8 +221,7 @@ test('W08 workspace keeps data tools, set creation and lock in context', async (
   }
   await tap(main, 'Document expiry')
   await expect(main.getByRole('heading', { name: 'Document expiry' })).toBeVisible()
-  await tap(main, 'Scan')
-  await tap(main, 'Go back')
+  await expect(button(main, 'Scan')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Document expiry' })).toBeVisible()
   const sections = page.getByRole('navigation', { name: 'Settings sections' })
   await tap(sections, 'Profiles')

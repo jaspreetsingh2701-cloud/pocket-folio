@@ -1,3 +1,5 @@
+import { templateLabel } from '../i18n/templateLabel'
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import {
@@ -62,7 +64,7 @@ export function MobileProfile({
   onCopy,
   onClear,
 }: Props) {
-  const { t } = useLanguage()
+  const { t, preferences } = useLanguage()
   const [revealed, toggle] = useReveal(autoHide)
   const [exporting, setExporting] = useState(false)
   const [local, setLocal] = useState<ProfileFilters>({
@@ -101,7 +103,7 @@ export function MobileProfile({
   return (
     <main className="mobile-content">
       <PageHeader
-        title={overview ? overview.title + ' overview' : t('All details')}
+        title={overview ? overview.title + ' · ' + t('Overview') : t('All details')}
         onBack={onBack}
         action={
           <IconButton label={t('Save as PDF')} onClick={() => setExporting(true)}>
@@ -113,6 +115,7 @@ export function MobileProfile({
         <label className="search-box-wallet tw:flex tw:items-center tw:gap-2">
           <Search size={18} />
           <input
+            maxLength={limits.search}
             aria-label={t('Filter details')}
             type="search"
             placeholder={t('Find a card or detail')}
@@ -150,7 +153,7 @@ export function MobileProfile({
           }}
         >
           {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
-          {revealed ? t('Hide') : t('Show')} {t('sensitive details')}
+          {revealed ? t('Hide sensitive details') : t('Show sensitive details')}
         </button>
         {!overview && !!groups.length && (
           <button className="text-action" onClick={() => (allOpen ? setOpen([]) : expand())}>
@@ -161,7 +164,7 @@ export function MobileProfile({
       {groups.some(({ card }) => overview || open.includes(card.id)) && (
         <p className="muted tw:mb-3">
           {selectedCount
-            ? selectedCount + ' selected'
+            ? selectedCount + ' ' + t('selected')
             : t('Tap a saved answer to select it for copying.')}
         </p>
       )}
@@ -234,7 +237,7 @@ export function MobileProfile({
                                 ? field.listItem.checked
                                   ? t('Checked')
                                   : t('To do')
-                                : field.label}
+                                : templateLabel(child, field.label, preferences.app)}
                             </span>
                             <strong>
                               {field.value ? displayValue(field, revealed) : t('Open detail')}

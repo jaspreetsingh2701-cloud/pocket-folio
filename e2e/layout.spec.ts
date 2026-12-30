@@ -16,7 +16,7 @@ test('U02 keyboard picker, Escape and focus return', async ({ wallet: page }) =>
   await expect(picker).toBeFocused()
 })
 test('U03 long names, large text and narrow settings panels', async ({ page }) => {
-  await createVault(page, 'A very long synthetic profile name')
+  await createVault(page, 'A'.repeat(30))
   await page.setViewportSize({ width: 320, height: 568 })
   await settings(page, 'Personalization')
   await page.getByRole('switch', { name: 'Larger text' }).check()

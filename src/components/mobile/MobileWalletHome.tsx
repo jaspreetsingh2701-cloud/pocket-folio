@@ -1,4 +1,3 @@
-import { LanguageButton } from '../i18n/LanguageButton'
 import { useLanguage } from '../i18n/language'
 import { VoiceButton } from '../search/VoiceButton'
 import { useState } from 'react'
@@ -32,7 +31,7 @@ export function WalletHomeHeader({
   onSettings,
   onSchedule,
 }: HeaderProps) {
-  const { hi, t } = useLanguage()
+  const { t } = useLanguage()
   return (
     <>
       <header className="folio-header tw:flex tw:items-center tw:gap-2">
@@ -40,15 +39,13 @@ export function WalletHomeHeader({
           <p>{t('Personal vault')}</p>
           <h1>
             <button onClick={onProfile} title={t('All details')}>
-              {userName}
-              {hi ? ' का वॉल्ट' : '’s pocket'}
+              {t('{user}’s pocket').replace('{user}', () => userName)}
             </button>
           </h1>
         </div>
         <IconButton label={t('Schedule')} onClick={onSchedule}>
           <CalendarClock size={19} />
         </IconButton>
-        <LanguageButton />
         <IconButton label={t('Settings')} onClick={onSettings}>
           <Settings size={19} />
         </IconButton>
@@ -224,7 +221,7 @@ export function MobileWalletHome(props: Props) {
         {visible.map((card) => (
           <div className="folio-slot" key={card.id}>
             <button
-              aria-label={hi ? `${card.title} खोलें` : `Open ${card.title}`}
+              aria-label={hi ? `${card.title} खोलें` : `${t('Open')} ${card.title}`}
               onClick={() => onOpen(card)}
             >
               <WalletCard card={card} variant="stack" />

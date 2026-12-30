@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { WalletPicker } from './WalletPicker'
 import { useMemo, useState } from 'react'
@@ -64,7 +65,12 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
       {adding && (
         <section className="history-card history-add-form">
           <label>
-            {t('Company')} <input value={company} onChange={(e) => setCompany(e.target.value)} />
+            {t('Company')}{' '}
+            <input
+              maxLength={limits.value.input}
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+            />
           </label>
           <label>
             {t('Joining date')}{' '}
@@ -80,10 +86,19 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           </label>
           <label>
             {t('Work location')}{' '}
-            <input value={workLocation} onChange={(e) => setWorkLocation(e.target.value)} />
+            <input
+              maxLength={limits.value.input}
+              value={workLocation}
+              onChange={(e) => setWorkLocation(e.target.value)}
+            />
           </label>
           <label>
-            {t('Address')} <input value={address} onChange={(e) => setAddress(e.target.value)} />
+            {t('Address')}{' '}
+            <input
+              maxLength={limits.address}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
           </label>
           <WalletPicker
             label={t('UAN available')}
@@ -97,7 +112,11 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           {hasUan === 'Yes' && (
             <label>
               {t('Member ID')}{' '}
-              <input value={memberId} onChange={(e) => setMemberId(e.target.value)} />
+              <input
+                maxLength={limits.value.input}
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+              />
             </label>
           )}
           <label>
@@ -109,7 +128,11 @@ export function MobileEmploymentHistory({ records, onBack, onAdd }: Props) {
           </label>
           <label>
             {t('Last drawn salary')}{' '}
-            <input value={lastDrawnSalary} onChange={(e) => setLastDrawnSalary(e.target.value)} />
+            <input
+              maxLength={limits.value.input}
+              value={lastDrawnSalary}
+              onChange={(e) => setLastDrawnSalary(e.target.value)}
+            />
           </label>
           <button
             className="save-form-button"

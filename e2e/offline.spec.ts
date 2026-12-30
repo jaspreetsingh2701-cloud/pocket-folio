@@ -12,7 +12,7 @@ const ready = (page: Page) =>
 async function serve() {
   // Keep the service worker and cache logic real. Only the origin simulates an outage.
   const build = await readFile('dist/offline-assets.js', 'utf8')
-  const state = { scannerAvailable: true, incompleteUpdate: false }
+  const state = { pdfAvailable: true, incompleteUpdate: false }
   const server = await preview({
     configFile: false,
     logLevel: 'error',
@@ -22,7 +22,7 @@ async function serve() {
         name: 'release-fixture',
         configurePreviewServer(server) {
           server.middlewares.use((req, res, next) => {
-            if (!state.scannerAvailable && req.url?.endsWith('.traineddata.gz')) {
+            if (!state.pdfAvailable && req.url?.includes('pdf.worker.min-')) {
               res.statusCode = 503
               return res.end()
             }
@@ -98,16 +98,16 @@ test('P01 @critical full browser restart, unlock, edit and restart with the orig
   }
 })
 
-test('P02 interrupted scanner download does not block the wallet and can resume', async ({
+test('P02 interrupted PDF worker download does not block the wallet and can resume', async ({
   page,
 }) => {
   const server = await serve()
   try {
-    server.state.scannerAvailable = false
+    server.state.pdfAvailable = false
     await createVault(page, 'Sample', [], server.url)
     await settings(page, 'App')
-    await expect(page.getByText(/Reconnect and reopen to finish/)).toBeVisible({ timeout: 30000 })
-    server.state.scannerAvailable = true
+    await expect(page.getByText(/Reconnect to finish/)).toBeVisible({ timeout: 30000 })
+    server.state.pdfAvailable = true
     await page.reload()
     await enterPassword(page)
     await settings(page, 'App')

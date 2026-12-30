@@ -135,13 +135,13 @@ export function CardLink({
   manage?: boolean
   current?: boolean
 }) {
-  const { hi } = useLanguage()
+  const { hi, t } = useLanguage()
   return (
     <button
       className={compact ? 'compact-card' : 'tw:block tw:w-full'}
       onClick={onOpen}
       aria-current={current}
-      aria-label={hi ? `${card.title} खोलें` : `Open ${card.title}`}
+      aria-label={hi ? `${card.title} खोलें` : `${t('Open')} ${card.title}`}
     >
       {compact ? (
         <>

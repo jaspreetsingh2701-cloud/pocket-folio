@@ -31,17 +31,12 @@ test('F01 @portable adjacent dates, validation, filtering and persistence', asyn
   await tap(page, 'Show empty details')
   await expect(button(page, 'Manage Employee ID')).toBeVisible()
 })
-test('F02 guided entry, transfer, nested delete cancellation and undo', async ({
+test('F02 direct entry, transfer, nested delete cancellation and undo', async ({
   wallet: page,
 }) => {
   await tap(page, 'Open Career')
-  await button(page, /Fill in details/)
-    .first()
-    .click()
-  await page.getByLabel('Company', { exact: true }).fill('Demo Company')
-  await tap(page, 'Save and next')
-  await tap(page, 'Skip for now')
-  await tap(page, 'Finish later')
+  await expect(button(page, /Fill in details|Continue filling/)).toHaveCount(0)
+  await fillField(page, 'Company', 'Demo Company')
   await tap(page, 'Manage Company')
   await tap(page, 'Move to another card')
   await tap(page, 'Finance')

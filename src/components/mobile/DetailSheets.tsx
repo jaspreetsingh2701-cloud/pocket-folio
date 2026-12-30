@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -21,7 +22,7 @@ export function RenameRelated({
   const { t } = useLanguage()
   const [name, setName] = useState(card.title)
   return (
-    <WalletSheet title={t('Rename related card')} onClose={onClose}>
+    <WalletSheet title={t('Rename linked card')} onClose={onClose}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -29,8 +30,12 @@ export function RenameRelated({
         }}
       >
         <label className="form-label">
-          {t('Related card name')}{' '}
-          <input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
+          {t('Linked card name')}{' '}
+          <input
+            value={name}
+            maxLength={limits.card}
+            onChange={(event) => setName(event.target.value)}
+          />
         </label>
         <button className="primary-action tw:mt-4" disabled={!name.trim()}>
           {t('Save changes')}

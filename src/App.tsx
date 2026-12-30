@@ -12,6 +12,7 @@ export default function App() {
   const [preferences, setPreferences] = useState(readPreferences)
   useLayoutEffect(() => {
     document.documentElement.lang = preferences.app
+    document.documentElement.dir = ['ar', 'ur'].includes(preferences.app) ? 'rtl' : 'ltr'
   }, [preferences.app])
   function update(next: Preferences) {
     setPreferences(next)

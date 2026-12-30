@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Mic, MicOff, RotateCcw, Search, ShieldCheck } from 'lucide-react'
 import { WalletSheet } from '../mobile/WalletSheet'
-import { LanguageChoice } from '../i18n/LanguageButton'
-import { useLanguage, type Language } from '../i18n/language'
+import { languages, useLanguage } from '../i18n/language'
 import { listen, type SpeechError } from './speech'
 
 const heights = [9, 15, 25, 14, 31, 49, 22, 38, 56, 30, 18, 40, 25, 12]
@@ -30,7 +29,8 @@ export function VoiceButton({
   onSearch: (text: string) => void
   onType: () => void
 }) {
-  const { preferences, update, t } = useLanguage()
+  const { preferences, t } = useLanguage()
+  const language = preferences.speech === 'auto' ? preferences.app : preferences.speech
   const [state, setState] = useState<'closed' | 'listening' | 'review' | SpeechError>('closed')
   const [text, setText] = useState('')
   const stop = useRef<() => void>(undefined)
@@ -51,9 +51,8 @@ export function VoiceButton({
       stop.current?.()
     }
   }, [])
-  function start(language: Language) {
+  function start() {
     stop.current?.()
-    if (language !== preferences.speech) update({ ...preferences, speech: language })
     setState('listening')
     setText('')
     stop.current = listen(
@@ -74,18 +73,14 @@ export function VoiceButton({
         className="voice-button"
         aria-label={title}
         title={title}
-        onClick={() => start(preferences.speech)}
+        onClick={() => start()}
       >
         <Mic size={20} />
       </button>
       {state !== 'closed' && (
         <WalletSheet title={title} onClose={close}>
           <div className="voice-sheet">
-            <LanguageChoice
-              label={t('Voice search language', 'बोलकर खोजने की भाषा')}
-              value={preferences.speech}
-              onChange={start}
-            />
+            <strong>{languages[language]}</strong>
             {failed ? (
               <div role="status">
                 <MicOff size={28} className="tw:mx-auto tw:my-3" />
@@ -105,7 +100,7 @@ export function VoiceButton({
                     : state === 'retry'
                       ? t('Try again or type your search.', 'फिर कोशिश करें या टाइप करें।')
                       : t(
-                          'Offline speech recognition is unavailable in this language. You can still type in English or Hindi.',
+                          'Offline speech recognition is unavailable in this language. You can still type.',
                           'इस भाषा में ऑफ़लाइन आवाज़ की पहचान उपलब्ध नहीं है। हिंदी या अंग्रेज़ी में टाइप करें।',
                         )}
                 </p>
@@ -125,7 +120,7 @@ export function VoiceButton({
               </>
             )}
             {state !== 'listening' && (
-              <button className="text-action tw:mx-auto" onClick={() => start(preferences.speech)}>
+              <button className="text-action tw:mx-auto" onClick={() => start()}>
                 <RotateCcw size={14} />
                 {t('Try again')}
               </button>
