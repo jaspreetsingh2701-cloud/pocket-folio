@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ClipboardPaste, ExternalLink, MapPin } from 'lucide-react'
@@ -49,7 +50,7 @@ function ChooseLocation({ value, onChange, onClose }: Props & { onClose: () => v
           <input
             value={search}
             placeholder={t('Place or address')}
-            maxLength={500}
+            maxLength={limits.address}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>

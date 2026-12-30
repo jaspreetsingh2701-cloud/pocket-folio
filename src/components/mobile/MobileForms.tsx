@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { Pencil, Plus, X } from 'lucide-react'
@@ -87,7 +88,7 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
       />
       <label className="tw:relative tw:block">
         <input
-          maxLength={48}
+          maxLength={limits.setName}
           aria-label={t('Set name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -141,10 +142,19 @@ export function MobileForms({ cards, initialForm, onNotify, onSave, onBack }: Pr
           <div className="tw:grid tw:gap-3 tw:pb-4">
             <label className="form-label">
               {t('Question')}{' '}
-              <input value={question} onChange={(e) => setQuestion(e.target.value)} />
+              <input
+                maxLength={limits.label}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+              />
             </label>
             <label className="form-label">
-              {t('Answer')} <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
+              {t('Answer')}{' '}
+              <input
+                maxLength={limits.value.input}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+              />
             </label>
             <button className="add-question" onClick={addQuestion}>
               <Plus size={16} /> {t('Add question')}

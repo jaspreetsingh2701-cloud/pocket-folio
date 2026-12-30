@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ShieldCheck, SlidersHorizontal } from 'lucide-react'
@@ -108,6 +109,7 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
             placeholder={
               batch ? t('One detail per line') : t('Type or paste a number, address or note')
             }
+            maxLength={limits.paste}
             value={text}
             onChange={(event) =>
               changeText(
@@ -162,6 +164,7 @@ export function QuickSave({ wallet, cards, onSave, onCancel }: Props) {
               <label className="form-label">
                 {t('Give it a name (optional)')}{' '}
                 <input
+                  maxLength={limits.label}
                   value={name}
                   placeholder={t('e.g. Parking spot')}
                   onChange={(event) => {
@@ -231,6 +234,7 @@ function ReviewRow({
         <input
           aria-label={'Name for line ' + (index + 1)}
           placeholder={t('Give it a name (optional)')}
+          maxLength={limits.label}
           value={row.name}
           onChange={(event) => onChange({ name: event.target.value })}
         />

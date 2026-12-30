@@ -69,7 +69,7 @@ export function subscribeToReset(
     if (channel === listener) channel = undefined
   }
 }
-export async function resetVault(session: VaultSession, password: string, pending: Promise<void>) {
+export async function verifyVaultPassword(session: VaultSession, password: string) {
   const descriptor = await loadVaultDescriptor()
   if (!descriptor || descriptor.id !== session.vaultId)
     throw Error('The active vault changed. Reopen Pocket Vault.')
@@ -77,6 +77,10 @@ export async function resetVault(session: VaultSession, password: string, pendin
     throw Error('Could not verify the master password.')
   })
   verification.lock()
+}
+
+export async function resetVault(session: VaultSession, password: string, pending: Promise<void>) {
+  await verifyVaultPassword(session, password)
   // An explicit erase can still proceed if the last save ran out of space.
   await pending.catch(() => undefined)
   await eraseVault(session)

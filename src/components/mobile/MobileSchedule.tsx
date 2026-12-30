@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useConfirmation } from './useConfirmation'
 import { useState } from 'react'
@@ -320,7 +321,7 @@ function EventEditor({
           {t('Title')}{' '}
           <input
             required
-            maxLength={100}
+            maxLength={limits.appointment}
             placeholder={t('e.g. Check-up')}
             value={draft.title}
             onChange={(e) => update({ title: e.target.value })}
@@ -380,7 +381,7 @@ function EventEditor({
         <label className="form-label">
           {t('Location (optional)')}{' '}
           <input
-            maxLength={500}
+            maxLength={limits.address}
             value={draft.location}
             onChange={(e) => update({ location: e.target.value })}
             placeholder={t('Place, address or Maps link')}

@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useRef, useState } from 'react'
 import {
@@ -66,50 +67,66 @@ function ItemEntry({
   const setText = (value: string) => setDrafts((current) => ({ ...current, [listId]: value }))
   const input = useRef<HTMLTextAreaElement>(null)
   const insertingNewline = useRef(false)
+  const tooLong =
+    text.length > limits.paste ||
+    text.split(/\r?\n/).some((line) => line.trim().length > limits.listItem)
   function add() {
+    if (tooLong) return
     const items = parseItems(text)
     if (items.length) onAdd(items)
     setText('')
     input.current?.focus()
   }
   return (
-    <div className="tw:flex tw:items-end tw:gap-2 tw:mt-[17px]">
-      <textarea
-        key={listId}
-        ref={input}
-        aria-label={t('Add an item')}
-        placeholder={t('Add an item…')}
-        rows={Math.min(5, text.split('\n').length)}
-        autoFocus={initialFocus}
-        autoComplete="off"
-        enterKeyHint="done"
-        value={text}
-        onChange={(e) => {
-          // Some Android keyboards emit insertLineBreak without an Enter keydown.
-          const event = e.nativeEvent as InputEvent
-          if (
-            event.inputType === 'insertLineBreak' &&
-            !event.isComposing &&
-            !insertingNewline.current
-          )
-            add()
-          else setText(e.target.value)
-        }}
-        onKeyUp={() => {
-          insertingNewline.current = false
-        }}
-        onKeyDown={(e) => {
-          insertingNewline.current = e.shiftKey
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            add()
-          }
-        }}
-      />
-      <button aria-label={t('Add item')} className="primary-action list-add" onClick={add}>
-        <Plus size={22} />
-      </button>
-    </div>
+    <>
+      <div className="tw:flex tw:items-end tw:gap-2 tw:mt-[17px]">
+        <textarea
+          key={listId}
+          ref={input}
+          aria-label={t('Add an item')}
+          placeholder={t('Add an item…')}
+          rows={Math.min(5, text.split('\n').length)}
+          autoFocus={initialFocus}
+          autoComplete="off"
+          enterKeyHint="done"
+          value={text}
+          onChange={(e) => {
+            // Some Android keyboards emit insertLineBreak without an Enter keydown.
+            const event = e.nativeEvent as InputEvent
+            if (
+              event.inputType === 'insertLineBreak' &&
+              !event.isComposing &&
+              !insertingNewline.current
+            )
+              add()
+            else setText(e.target.value)
+          }}
+          onKeyUp={() => {
+            insertingNewline.current = false
+          }}
+          onKeyDown={(e) => {
+            insertingNewline.current = e.shiftKey
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              add()
+            }
+          }}
+        />
+        <button
+          aria-label={t('Add item')}
+          className="primary-action list-add"
+          disabled={tooLong}
+          onClick={add}
+        >
+          <Plus size={22} />
+        </button>
+      </div>
+      {tooLong && (
+        <p role="alert">
+          {t('This value is too long.')} ({limits.listItem})
+        </p>
+      )}
+    </>
   )
 }
 
