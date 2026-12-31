@@ -104,11 +104,11 @@ test('L12 Career overview stays scoped while all profile details is secondary', 
   await expect(page.getByRole('heading', { name: 'All details' })).toBeVisible()
 })
 
-for (const [code, name, dir] of [
-  ['es', 'Español', 'ltr'],
-  ['fr', 'Français', 'ltr'],
-  ['ar', 'العربية', 'rtl'],
-  ['ur', 'اردو', 'rtl'],
+for (const [code, name, dir, finance, terms] of [
+  ['es', 'Español', 'ltr', 'Finanzas', 'Condiciones'],
+  ['fr', 'Français', 'ltr', 'Finances', 'Conditions'],
+  ['ar', 'العربية', 'rtl', 'المال', 'الشروط'],
+  ['ur', 'اردو', 'rtl', 'مالیات', 'شرائط'],
 ]) {
   test(
     'L13 ' + code + ' survives restart and keeps private text unchanged',
@@ -130,9 +130,11 @@ for (const [code, name, dir] of [
       await page.reload()
       await expect(page.locator('html')).toHaveAttribute('lang', code)
       await expect(page.locator('#vault-password')).toBeVisible()
+      await expect(button(page, terms)).toBeVisible()
       await noOverflow(page)
       await enterPassword(page)
       await expect(page.locator('.folio-name')).toContainText('Jaspreet')
+      await expect(page.locator('.folio-stack')).toContainText(finance)
       await noOverflow(page)
     },
   )

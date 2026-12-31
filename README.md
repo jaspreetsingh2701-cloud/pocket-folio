@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jaspreetsingh2701-cloud/pocket-folio/actions/workflows/ci.yml)
 <!-- coverage-badges:start -->
-![Unit line coverage](https://img.shields.io/badge/unit_lines-47.85%25-orange)
+![Unit line coverage](https://img.shields.io/badge/unit_lines-47.87%25-orange)
 ![Vitest tests](https://img.shields.io/badge/Vitest-292_passed-brightgreen)
 <!-- coverage-badges:end -->
 

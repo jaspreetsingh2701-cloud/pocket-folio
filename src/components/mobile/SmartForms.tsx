@@ -64,7 +64,7 @@ export function SmartForms({
   onCopy,
   onSaveAnswer,
 }: Props) {
-  const { t } = useLanguage()
+  const { t, setTitle } = useLanguage()
   const [id, setId] = useState(initialId)
   const form = forms.find((item) => item.id === id)
   const [preview, setPreview] = useState<number | null>(null)
@@ -96,7 +96,7 @@ export function SmartForms({
   if (review)
     return (
       <ReviewAnswers
-        title={form.name}
+        title={setTitle(form)}
         fields={answers.filter((f) => f.value)}
         onBack={() => setReview(false)}
         onCopy={onCopy}
@@ -105,7 +105,7 @@ export function SmartForms({
   return (
     <main className="mobile-content form-overview">
       <PageHeader
-        title={form.name}
+        title={setTitle(form)}
         onBack={initialId === form.id ? onClose : () => setId(undefined)}
         action={
           <button className="text-action" onClick={() => setId(undefined)}>

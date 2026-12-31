@@ -658,14 +658,15 @@ body:has(.mobile-experience) {
   min-width: 0;
 }
 .mobile-shell .vault-password-control input {
-  padding-right: 52px;
+  padding-inline-end: 52px;
 }
 .vault-password-control input::-ms-reveal {
   display: none;
 }
 .mobile-shell .vault-password-toggle {
   position: absolute;
-  inset: 0 2px 0 auto;
+  inset-block: 0;
+  inset-inline-end: 2px;
   display: grid;
   place-items: center;
   color: var(--secondary);

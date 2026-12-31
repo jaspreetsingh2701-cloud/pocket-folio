@@ -78,11 +78,11 @@ export function WalletCard({
   accessory?: ReactNode
   variant?: 'full' | 'stack'
 }) {
-  const { t } = useLanguage()
+  const { t, cardTitle } = useLanguage()
   return (
     <span className={`saddle-card saddle-card--${variant}`} data-tone={card.tone}>
       {variant === 'full' && <span className="card-kicker">{t('Personal vault')}</span>}
-      <strong className="engraved tw:truncate">{card.title}</strong>
+      <strong className="engraved tw:truncate">{cardTitle(card)}</strong>
       {variant === 'full' && <span className="card-owner engraved tw:truncate">{card.owner}</span>}
       <span className="card-caption tw:truncate">
         <CardSummary card={card} />
@@ -107,11 +107,12 @@ export function CardHeading({
   compact: boolean
   accessory?: ReactNode
 }) {
+  const { cardTitle } = useLanguage()
   return compact ? (
     <div className="summary-heading tw:flex tw:items-center tw:gap-3">
       <CardBadge card={card} />
       <div>
-        <h1>{card.title}</h1>
+        <h1>{cardTitle(card)}</h1>
         <small>
           <CardSummary card={card} />
         </small>
@@ -135,13 +136,13 @@ export function CardLink({
   manage?: boolean
   current?: boolean
 }) {
-  const { hi, t } = useLanguage()
+  const { hi, t, cardTitle } = useLanguage()
   return (
     <button
       className={compact ? 'compact-card' : 'tw:block tw:w-full'}
       onClick={onOpen}
       aria-current={current}
-      aria-label={hi ? `${card.title} खोलें` : `${t('Open')} ${card.title}`}
+      aria-label={hi ? `${cardTitle(card)} खोलें` : `${t('Open')} ${cardTitle(card)}`}
     >
       {compact ? (
         <>
@@ -153,7 +154,7 @@ export function CardLink({
                 : 'tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-1 tw:min-w-0'
             }
           >
-            <strong className="tw:block tw:truncate">{card.title}</strong>
+            <strong className="tw:block tw:truncate">{cardTitle(card)}</strong>
             <small>
               <CardSummary card={card} />
             </small>

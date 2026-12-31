@@ -79,7 +79,7 @@ interface Props {
 }
 
 export function MobileWalletHome(props: Props) {
-  const { t, hi } = useLanguage()
+  const { t, hi, cardTitle, setTitle } = useLanguage()
   const {
     cards,
     compact,
@@ -110,7 +110,7 @@ export function MobileWalletHome(props: Props) {
   )
   const sets = props.sets.map((set) => (
     <button className="tw:min-w-0" key={set.id} onClick={() => onGrabSet(set.id)}>
-      <span className="tw:truncate">{set.name}</span>
+      <span className="tw:truncate">{setTitle(set)}</span>
     </button>
   ))
   const footer = (
@@ -221,7 +221,7 @@ export function MobileWalletHome(props: Props) {
         {visible.map((card) => (
           <div className="folio-slot" key={card.id}>
             <button
-              aria-label={hi ? `${card.title} खोलें` : `${t('Open')} ${card.title}`}
+              aria-label={hi ? `${cardTitle(card)} खोलें` : `${t('Open')} ${cardTitle(card)}`}
               onClick={() => onOpen(card)}
             >
               <WalletCard card={card} variant="stack" />

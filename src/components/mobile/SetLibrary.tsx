@@ -28,7 +28,7 @@ export function SetLibrary({
   onDelete,
   onClose,
 }: Props) {
-  const { t } = useLanguage()
+  const { t, setTitle } = useLanguage()
   const [managing, setManaging] = useState<FormTemplate>()
   const pinned = homeSets(forms)
   const others = forms.filter((item) => !item.pinned)
@@ -51,12 +51,12 @@ export function SetLibrary({
           return (
             <div className="data-row" key={item.id}>
               <button className="tw:flex-1 tw:min-w-0 tw:text-left" onClick={() => onOpen(item)}>
-                <strong>{item.name}</strong>
+                <strong>{setTitle(item)}</strong>
                 <small className="tw:block">
                   {count} {t('of')} {item.fieldIds.length + item.customFields.length} {t('ready')}
                 </small>
               </button>
-              <IconButton label={'Manage ' + item.name} onClick={() => setManaging(item)}>
+              <IconButton label={t('Manage') + ' ' + setTitle(item)} onClick={() => setManaging(item)}>
                 <Ellipsis size={18} />
               </IconButton>
             </div>
@@ -92,7 +92,7 @@ export function SetLibrary({
                 key={item.id}
                 onClick={() => onOpen(item)}
               >
-                {item.name}
+                {setTitle(item)}
               </button>
             ))}
           </div>
@@ -131,7 +131,7 @@ export function SetLibrary({
                 onClick={() => onEdit({ ...item, id: makeId(), pinned: !full })}
               >
                 <span className="tw:flex-1 tw:text-left">
-                  <strong>{item.name}</strong>
+                  <strong>{setTitle(item)}</strong>
                   <small className="tw:block">
                     {item.fieldIds.length} {t('details')}
                   </small>
@@ -143,7 +143,7 @@ export function SetLibrary({
         </section>
       )}
       {managing && (
-        <WalletSheet title={managing.name} onClose={() => setManaging(undefined)}>
+        <WalletSheet title={setTitle(managing)} onClose={() => setManaging(undefined)}>
           {!managing.pinned && full && (
             <p className="muted">{t('Unpin one set to make room on Home.')}</p>
           )}

@@ -70,5 +70,12 @@ export function useLanguage() {
   function t(message: string, translation?: string) {
     return translate(preferences.app, message, translation)
   }
-  return { preferences, update, hi, t }
+  // Localize built-in names only while they still match their original template.
+  function cardTitle(card: { title: string; templateName?: string }) {
+    return card.title === card.templateName ? t(card.title) : card.title
+  }
+  function setTitle(set: { name: string; suggestion?: string }) {
+    return set.name === set.suggestion ? t(set.name) : set.name
+  }
+  return { preferences, update, hi, t, cardTitle, setTitle }
 }
