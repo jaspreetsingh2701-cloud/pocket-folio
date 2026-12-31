@@ -80,7 +80,12 @@ const words = (text: string) =>
   text
     .normalize()
     .toLowerCase()
-    .replace(/جواز(?:ات)? السفر/gu, 'جواز')
+    .replace(/جواز(?:ات)? (?:ال)?سفر(?=\s|$|[?؟!.،])/gu, 'جواز')
+    // Strip connectors only in their phrase context. Keep initials and names searchable.
+    .replace(/\bde la (familia|famille)\b/gu, '$1')
+    .replace(/\bviaje a /gu, 'viaje ')
+    .replace(/\b(?:le )?voyage à /gu, 'voyage ')
+    .replace(/السفر إلى /gu, 'السفر ')
     .replace(/[?؟!.۔।,،]+$/u, '')
     .trim()
     .split(/\s+/)
