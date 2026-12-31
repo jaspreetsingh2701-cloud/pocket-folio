@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Wallet, WalletField } from './mobileData'
 import { useReveal } from './useReveal'
 import { IconButton } from './WalletUI'
-import { displayValue } from './walletDisplay'
+import { displayValue, valueDirection } from './walletDisplay'
 import { FieldValue } from './FieldValue'
 import { validateValue } from './validateValue'
 import { isLocation, mapsUrl } from './schedule'
@@ -170,7 +170,7 @@ export function DetailRow({
               {field.favourite && <Star size={13} fill="currentColor" />}
               {label}
             </small>
-            <span className="field-text">
+            <span className="field-text" dir={field.value ? valueDirection(field.type) : undefined}>
               {field.value ? displayValue(field, revealed) : t('Tap to fill')}
             </span>
             {expiry && (

@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react'
 import { hindi } from './hindi'
-
 import { translations } from './translations'
 
 export const languages = {
@@ -20,6 +19,10 @@ export const speechLocales: Record<Language, string> = {
   ur: 'ur-PK',
   ar: 'ar-SA',
 }
+export function textDirection(language: Language) {
+  return language === 'ar' || language === 'ur' ? 'rtl' : 'ltr'
+}
+
 function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && Object.hasOwn(languages, value)
 }

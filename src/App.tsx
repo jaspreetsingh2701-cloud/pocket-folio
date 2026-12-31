@@ -3,6 +3,7 @@ import {
   LanguageContext,
   readPreferences,
   savePreferences,
+  textDirection,
   type Preferences,
 } from './components/i18n/language'
 import './components/search/search.css'
@@ -12,7 +13,7 @@ export default function App() {
   const [preferences, setPreferences] = useState(readPreferences)
   useLayoutEffect(() => {
     document.documentElement.lang = preferences.app
-    document.documentElement.dir = ['ar', 'ur'].includes(preferences.app) ? 'rtl' : 'ltr'
+    document.documentElement.dir = textDirection(preferences.app)
   }, [preferences.app])
   function update(next: Preferences) {
     setPreferences(next)

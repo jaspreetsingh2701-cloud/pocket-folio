@@ -27,7 +27,7 @@ export function CardSummary({ card }: { card: Wallet }) {
   const related = card.subcards?.length ?? 0
   return [
     count ? count + (count === 1 ? ' जानकारी' : ' जानकारियाँ') : related ? '' : 'भरने के लिए तैयार',
-    related ? related + ' संबंधित कार्ड' : '',
+    related ? related + ' लिंक किए कार्ड' : '',
   ]
     .filter(Boolean)
     .join(' · ')

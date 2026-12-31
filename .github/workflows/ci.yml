@@ -103,7 +103,11 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd vault -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'adb emu kill || true' EXIT
           timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
-          adb shell input keyevent 82
+          # Clipboard checks require a focused activity for both runs, including tablet resize.
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
           adb install -t app/build/outputs/apk/debug/app-debug.apk
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w -e coverage true -e coverageFile /data/data/com.pocketfolio.app/files/coverage.ec com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
@@ -112,6 +116,7 @@ jobs:
           # Repeat the release metadata, native bridge and policy checks at tablet width.
           adb shell wm size 1920x1200
           adb shell wm density 220
+          adb shell wm dismiss-keyguard
           adb shell am instrument -w -e layout tablet -e class com.pocketfolio.app.VaultAppTest com.pocketfolio.app.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/tablet.txt"
           grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/tablet.txt"
           bash gradlew -PvaultCoverage :app:vaultCoverageReport

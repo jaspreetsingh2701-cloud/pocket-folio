@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { languages, useLanguage, type Language, type Preferences } from './language'
+import { languages, textDirection, useLanguage, type Language, type Preferences } from './language'
 
 export function LanguageSettings() {
   const { preferences, update, t } = useLanguage()
@@ -18,6 +18,7 @@ export function LanguageSettings() {
                 type="button"
                 className={language === 'auto' ? 'language-auto' : undefined}
                 aria-pressed={active}
+                dir={language === 'auto' ? undefined : textDirection(language)}
                 lang={language === 'auto' ? preferences.app : language}
                 onClick={() => {
                   if (key === 'app' && language !== 'auto')

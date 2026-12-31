@@ -117,6 +117,15 @@ for (const [code, name, dir] of [
       await settings(page, 'Personalization')
       await tap(page.getByRole('group', { name: 'App language' }), name)
       await expect(page.locator('html')).toHaveAttribute('dir', dir)
+      await expect(page.locator('body')).toHaveCSS('direction', dir)
+      await expect(page.locator('.language-choice button[lang=en]').first()).toHaveCSS(
+        'direction',
+        'ltr',
+      )
+      await expect(page.locator('.language-choice button[lang=ur]').first()).toHaveCSS(
+        'direction',
+        'rtl',
+      )
       await noOverflow(page)
       await page.reload()
       await expect(page.locator('html')).toHaveAttribute('lang', code)

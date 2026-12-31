@@ -12,6 +12,8 @@ test('public help and policy documents can be read without loading the vault', (
     for (const page of articleIds) assert.ok(html.includes(`href="${page}.html"`))
   }
   assert.match(publicPage('privacy'), /Privacy Policy/)
+  assert.match(publicPage('delete-data'), /Delete one profile/)
+  assert.match(publicPage('delete-data'), /Delete linked card/)
   assert.match(publicPage('delete-data'), /Erase all profiles on this device/)
 })
 

@@ -82,10 +82,15 @@ export function cardSummary(card: Wallet) {
   const count = visibleFields(card.fields).filter(hasDetail).length
   return [
     count || !children ? detailCount(count) : '',
-    children ? children + (children === 1 ? ' related card' : ' related cards') : '',
+    children ? children + (children === 1 ? ' linked card' : ' linked cards') : '',
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+// Phone prefixes and URLs keep their order inside Arabic and Urdu screens.
+export function valueDirection(type: WalletField['type']) {
+  return type === 'tel' || type === 'email' || type === 'url' ? 'ltr' : 'auto'
 }
 
 export function isPrivate(field: WalletField) {

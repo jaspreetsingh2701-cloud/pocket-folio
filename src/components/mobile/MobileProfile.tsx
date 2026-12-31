@@ -18,7 +18,7 @@ import { DetailRows } from './DetailRows'
 import { ExportDetails } from './ExportDetails'
 import { PageHeader, CardBadge, WalletCard, SelectionBar, IconButton } from './WalletUI'
 import { useReveal } from './useReveal'
-import { displayValue, searchCards, detailCount, hasDetail } from './walletDisplay'
+import { valueDirection, displayValue, searchCards, detailCount, hasDetail } from './walletDisplay'
 import type { Wallet, WalletField } from './mobileData'
 
 export type ProfileFilters = {
@@ -239,7 +239,7 @@ export function MobileProfile({
                                   : t('To do')
                                 : templateLabel(child, field.label, preferences.app)}
                             </span>
-                            <strong>
+                            <strong dir={field.value ? valueDirection(field.type) : undefined}>
                               {field.value ? displayValue(field, revealed) : t('Open detail')}
                             </strong>
                           </button>

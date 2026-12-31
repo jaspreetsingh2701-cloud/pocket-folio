@@ -5,7 +5,7 @@ import { useBackAction } from './useBackAction'
 import { ArrowLeft, Eye, EyeOff, Printer } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ExportSection } from './cardExport'
-import { displayValue, isPrivate } from './walletDisplay'
+import { valueDirection, displayValue, isPrivate } from './walletDisplay'
 
 interface Props {
   cards: ExportSection[]
@@ -75,7 +75,9 @@ export function MobileProfilePreview({
                 .map((field) => (
                   <div className="profile-preview-field" key={field.id}>
                     <span>{field.label}</span>
-                    <strong>{displayValue(field, revealSensitive)}</strong>
+                    <strong dir={valueDirection(field.type)}>
+                      {displayValue(field, revealSensitive)}
+                    </strong>
                     {field.attachments?.map((file) =>
                       (field.sensitive || field.type === 'password') && !revealSensitive ? (
                         <small key={file.id}>{t('Private attachment hidden')}</small>

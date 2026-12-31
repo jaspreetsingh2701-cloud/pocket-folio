@@ -19,6 +19,7 @@ import {
   searchCards,
   daysUntil,
   cardCount,
+  cardSummary,
   detailCount,
   displayValue,
   visibleFields,
@@ -166,6 +167,8 @@ test('card captions handle empty, single and multiple details', () => {
   assert.equal(detailCount(0), 'Ready to fill')
   assert.equal(detailCount(1), '1 detail')
   assert.equal(detailCount(2), '2 details')
+  assert.equal(cardSummary({ fields: [], subcards: [{}] }), '1 linked card')
+  assert.equal(cardSummary({ fields: [], subcards: [{}, {}] }), '2 linked cards')
 })
 
 test('card counts include subcards and respect conditional employment fields', () => {

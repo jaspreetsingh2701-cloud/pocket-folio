@@ -842,12 +842,14 @@ export const hindi: Record<string, string> = {
   'Linked cards': 'लिंक किए कार्ड',
   'Linked card name': 'लिंक किए कार्ड का नाम',
   'Rename linked card': 'लिंक किए कार्ड का नाम बदलें',
+  'Linked card moved to recycle bin': 'लिंक किया कार्ड रीसायकल बिन में भेजा गया',
   'Delete linked card': 'लिंक किया कार्ड हटाएँ',
   'View all {card} details': '{card} की सभी जानकारियाँ देखें',
   'All profile details': 'प्रोफ़ाइल की सभी जानकारियाँ',
   'Dismiss tip': 'सुझाव छिपाएँ',
   'Another school? Choose Add linked card under ⋯.': 'दूसरा स्कूल? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
-  'Another bank account? Choose Add linked card under ⋯.': 'दूसरा बैंक खाता? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
+  'Another bank account? Choose Add linked card under ⋯.':
+    'दूसरा बैंक खाता? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
   'Another vehicle? Choose Add linked card under ⋯.': 'दूसरी गाड़ी? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
   'Another course? Choose Add linked card under ⋯.': 'दूसरा कोर्स? ⋯ में लिंक किया कार्ड जोड़ें चुनें।',
   'Previous employer? Choose ⋯ → Add linked card → Copy template.':

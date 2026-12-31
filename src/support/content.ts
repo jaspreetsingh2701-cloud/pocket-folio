@@ -73,7 +73,7 @@ export const articles = {
       ],
       [
         'Can I use Pocket Vault offline?',
-        'In the web app, check Settings → App for offline readiness before disconnecting. The scanner needs its own files. Opening online maps, updating the app or sending email may require a connection.',
+        'In the web app, check Settings → App for offline readiness before disconnecting. Opening online maps, updating the app or sending email may require a connection.',
       ],
     ],
   },
@@ -114,7 +114,11 @@ export const articles = {
     sections: [
       [
         'Remove a card',
-        'Open the card menu and choose Move to recycle bin. For a related card, choose Delete related card and confirm. You can restore cards and their files for up to 30 days in Settings → Data → Recycle bin. The app removes expired entries during cleanup. Archiving only hides a card.',
+        'Open the card menu and choose Move to recycle bin. For a linked card, choose Delete linked card and confirm. You can restore cards and their files for up to 30 days in Settings → Data → Recycle bin. The app removes expired entries during cleanup. Archiving only hides a card.',
+      ],
+      [
+        'Delete one profile',
+        'If you have more than one profile, go to Settings → Profiles and open the menu beside the profile name. Choose Delete profile and confirm with your master password. This permanently removes the profile and its records, including its recycle bin. Existing backups are unchanged.',
       ],
       [
         'Erase this vault',
@@ -160,8 +164,8 @@ export const articles = {
         'When you tap the microphone, Pocket Vault requests on-device speech recognition. If unavailable, use typed search. The app does not save recordings or a search history. Language choices are saved on this device. Searching other profiles in the unlocked vault requires confirmation.',
       ],
       [
-        'Scanning and the clipboard',
-        'The camera or file picker supplies images and files you choose. Document text recognition runs on your device. Copying places readable information on the system clipboard. The app can read the clipboard when you paste a Maps link or when checking whether a copy is still yours to clear. Answers use a 30-second default and clear on lock when enabled. Recovery keys have a maximum delay of 30 seconds. Clearing depends on app focus and permissions. Clipboard history and other apps can retain copies even if clearing succeeds.',
+        'Attachments and the clipboard',
+        'The camera or file picker supplies images and files you choose. Copying places readable information on the system clipboard. The app can read the clipboard when you paste a Maps link or when checking whether a copy is still yours to clear. Answers use a 30-second default and clear on lock when enabled. Recovery keys have a maximum delay of 30 seconds. Clearing depends on app focus and permissions. Clipboard history and other apps can retain copies even if clearing succeeds.',
       ],
       [
         'Connections and other services',
@@ -216,7 +220,7 @@ export const articles = {
       ],
       [
         'Check your records',
-        'Keep independent copies of important documents. Check scanned text, copied answers, dates and exported forms before relying on them. Confirm appointments and alerts in your calendar. Do not rely solely on Pocket Vault for emergencies, medical decisions or critical deadlines.',
+        'Keep independent copies of important documents. Check copied answers, dates and exported forms before relying on them. Confirm appointments and alerts in your calendar. Do not rely solely on Pocket Vault for emergencies, medical decisions or critical deadlines.',
       ],
       [
         'External services',
@@ -228,7 +232,7 @@ export const articles = {
       ],
       [
         'Availability and responsibility',
-        'We cannot guarantee uninterrupted operation, error-free scans or recovery after data loss. To the extent permitted by law, the app is provided as available without additional warranties. These terms do not limit mandatory consumer rights or exclude liability that cannot legally be excluded.',
+        'We cannot guarantee uninterrupted operation or recovery after data loss. To the extent permitted by law, the app is provided as available without additional warranties. These terms do not limit mandatory consumer rights or exclude liability that cannot legally be excluded.',
       ],
       [
         'Ending use and changes',

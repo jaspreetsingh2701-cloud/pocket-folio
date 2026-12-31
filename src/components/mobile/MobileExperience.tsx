@@ -866,7 +866,7 @@ export function MobileExperience() {
       setCards((current) => recycleRelated(current, parentWallet.id, card.id, deletedAt))
       setSelectedFields((current) => current.filter((id) => !card.fields.some((f) => f.id === id)))
       setSelectedSubcardId(null)
-      notify('Related card moved to recycle bin', {
+      notify(t('Linked card moved to recycle bin'), {
         kind: 'undo',
         cardId: card.id,
       })

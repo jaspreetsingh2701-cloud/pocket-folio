@@ -11,7 +11,7 @@ const tips: Record<string, string> = {
 }
 export function CardTip({ card, employment }: { card: Wallet; employment: boolean }) {
   const { t } = useLanguage()
-  const key = 'pocket-vault-tip-' + (employment ? 'employment' : card.templateName)
+  const key = 'pocket-folio-tip-' + (employment ? 'employment' : card.templateName)
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(key) === 'hidden'
