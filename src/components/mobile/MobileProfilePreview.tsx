@@ -1,10 +1,11 @@
+import { printPreview } from './printPreview'
 import { useLanguage } from '../i18n/language'
 import { useReveal } from './useReveal'
 import { useBackAction } from './useBackAction'
 import { ArrowLeft, Eye, EyeOff, Printer } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ExportSection } from './cardExport'
-import { displayValue, isPrivate } from './walletDisplay'
+import { valueDirection, displayValue, isPrivate } from './walletDisplay'
 
 interface Props {
   cards: ExportSection[]
@@ -25,6 +26,21 @@ export function MobileProfilePreview({
   const printableCards = cards.filter((card) =>
     card.fields.some((field) => field.value || field.attachments?.length),
   )
+  const content = useRef<HTMLDivElement>(null)
+  const [printing, setPrinting] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function print() {
+    if (!content.current || printing) return
+    setFailed(false)
+    setPrinting(true)
+    try {
+      await printPreview(content.current)
+    } catch {
+      setFailed(true)
+    } finally {
+      setPrinting(false)
+    }
+  }
   const overlay = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     overlay.current?.focus()
@@ -42,7 +58,7 @@ export function MobileProfilePreview({
       aria-modal="true"
       aria-label={t('PDF preview')}
     >
-      <div className="profile-preview-print">
+      <div ref={content} className="profile-preview-print">
         <header className="profile-preview-header">
           <div>
             <span>POCKET VAULT</span>
@@ -59,7 +75,9 @@ export function MobileProfilePreview({
                 .map((field) => (
                   <div className="profile-preview-field" key={field.id}>
                     <span>{field.label}</span>
-                    <strong>{displayValue(field, revealSensitive)}</strong>
+                    <strong dir={valueDirection(field.type)}>
+                      {displayValue(field, revealSensitive)}
+                    </strong>
                     {field.attachments?.map((file) =>
                       (field.sensitive || field.type === 'password') && !revealSensitive ? (
                         <small key={file.id}>{t('Private attachment hidden')}</small>
@@ -83,6 +101,10 @@ export function MobileProfilePreview({
         ))}
       </div>
       <div className="profile-preview-actions">
+        <small className="tw:basis-full">{t('Anyone with the PDF can read these details.')}</small>
+        {failed && (
+          <p role="alert">{t('Printing unavailable. Check your print service and try again.')}</p>
+        )}
         <button type="button" className="profile-preview-close" onClick={onClose}>
           <ArrowLeft size={16} /> {t('Back')}
         </button>
@@ -92,7 +114,12 @@ export function MobileProfilePreview({
             {revealSensitive ? t('Mask sensitive values') : t('Reveal sensitive values')}
           </button>
         )}
-        <button type="button" className="profile-preview-export" onClick={() => window.print()}>
+        <button
+          type="button"
+          className="profile-preview-export"
+          disabled={printing || !printableCards.length}
+          onClick={print}
+        >
           <Printer size={15} /> {t('Save as PDF / Print')}
         </button>
       </div>

@@ -79,7 +79,7 @@ test('P05 offline list changes survive rotation, Back and reload without network
   await expect(checked).toBeChecked()
 })
 
-test('P06 a previously cached scanner asset can be evicted and downloaded again', async ({
+test('P06 a previously cached PDF worker can be evicted and downloaded again', async ({
   wallet: page,
 }) => {
   await settings(page, 'App')
@@ -87,7 +87,7 @@ test('P06 a previously cached scanner asset can be evicted and downloaded again'
   const asset = await page.evaluate(async () => {
     const name = (await caches.keys()).find((key) => key.startsWith('pocket-folio-shell-'))!
     const cache = await caches.open(name)
-    const request = (await cache.keys()).find((r) => r.url.endsWith('.traineddata.gz'))!
+    const request = (await cache.keys()).find((r) => r.url.includes('pdf.worker.min-'))!
     await cache.delete(request)
     return request.url
   })

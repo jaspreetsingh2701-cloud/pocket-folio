@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
-import type { Language } from '../i18n/language'
+import { speechLocales, type Language } from '../i18n/language'
 export type SpeechError = 'unavailable' | 'denied' | 'retry'
 interface Recognition {
   processLocally: boolean
@@ -48,7 +48,7 @@ export function listen(
   }
   const timeout = setTimeout(() => fail('retry'), 20000)
   async function start() {
-    const lang = language === 'hi' ? 'hi-IN' : 'en-IN'
+    const lang = speechLocales[language]
     if (android) {
       result((await native.listen({ language: lang })).text)
       return

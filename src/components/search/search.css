@@ -1,6 +1,5 @@
 .mobile-shell
   :is(
-    .vault-language,
     .voice-button,
     .scope-options button,
     .language-choice button,
@@ -13,7 +12,6 @@
   min-height: 40px;
   font-weight: 600;
 }
-.mobile-shell .vault-language,
 .scope-options button {
   border-radius: 22px;
   padding: 0 12px;
@@ -43,9 +41,6 @@
 }
 .desk-search > svg {
   flex-shrink: 0;
-}
-.desk-top .vault-language {
-  background: var(--bg);
 }
 .scope-options {
   display: flex;
@@ -158,12 +153,6 @@
   .voice-wave i {
     width: 2px;
   }
-  .mobile-shell .folio-header .vault-language {
-    padding: 0 7px;
-  }
-  .folio-header .vault-language svg {
-    display: none;
-  }
 }
 .mobile-shell .search-box-wallet input:focus-visible {
   outline: none;
@@ -172,4 +161,31 @@
 .mobile-shell .home-search .search-box-wallet {
   min-height: 48px;
   padding-block: 0;
+}
+
+.language-choice .language-auto {
+  grid-column: 1/-1;
+}
+.mobile-shell .language-choice button {
+  min-height: 44px;
+  padding: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[dir='rtl']
+  .mobile-shell
+  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .mobile-shell :is(button, label, p, h1, h2, h3, strong, small) {
+  letter-spacing: normal;
+}
+[dir='rtl'] .mobile-shell .tw\:text-left {
+  text-align: start;
+}
+[dir='rtl'] :is(input[type='email'], input[type='tel'], input[type='url'], .vault-recovery-key) {
+  direction: ltr;
+}
+[dir='rtl'] .mobile-shell :is(input, textarea) {
+  unicode-bidi: plaintext;
 }

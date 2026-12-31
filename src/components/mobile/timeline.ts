@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits.ts'
 import type { Wallet, WalletField } from './mobileData'
 
 const day = 86400000
@@ -42,6 +43,7 @@ export function moveDetailRow(fields: WalletField[], id: string, direction: -1 |
 }
 
 export function validateDetail(fields: WalletField[], draft: WalletField) {
+  if (draft.label.trim().length > limits.label) return 'This label is too long.'
   if (!draft.value) return ''
   const label = draft.label.trim().toLowerCase()
   if (

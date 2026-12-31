@@ -1,6 +1,6 @@
 import { useLanguage } from '../i18n/language'
 import { ConfirmationSheet } from './ConfirmationSheet'
-import { LayoutGrid, ListChecks, Plus, ScanLine } from 'lucide-react'
+import { LayoutGrid, ListChecks, Plus } from 'lucide-react'
 import type { Wallet } from './mobileData'
 import { WalletSheet } from './WalletSheet'
 import { PageHeader, CardBadge } from './WalletUI'
@@ -14,7 +14,6 @@ interface CardActionProps {
   onList: () => void
   onTemplate: () => void
   onCreate: () => void
-  onScan: () => void
   onRemove: (card: Wallet) => void
 }
 
@@ -24,7 +23,6 @@ export function CardActionSheet({
   onList,
   onTemplate,
   onCreate,
-  onScan,
   onRemove,
 }: CardActionProps) {
   const { t } = useLanguage()
@@ -56,18 +54,15 @@ export function CardActionSheet({
               open: onCreate,
             },
           ].map(({ title, description, Icon, open }) => (
-            <button key={title} aria-label={title} onClick={() => proceed(open)}>
+            <button key={title} aria-label={t(title)} onClick={() => proceed(open)}>
               <Icon size={20} />
               <span className="tw:py-1">
-                {title}
-                <small className="tw:block tw:font-normal">{description}</small>
+                {t(title)}
+                <small className="tw:block tw:font-normal">{t(description)}</small>
               </span>
             </button>
           ))}
         </div>
-        <button className="text-action tw:w-full tw:mt-3" onClick={() => proceed(onScan)}>
-          <ScanLine size={17} /> {t('Scan a document')}
-        </button>
       </WalletSheet>
     )
   return (

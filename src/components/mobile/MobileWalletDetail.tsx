@@ -1,5 +1,6 @@
 import { useLanguage } from '../i18n/language'
-import { FillGuide, RenameRelated, TransferDetail } from './DetailSheets'
+import { CardTip } from './CardTip'
+import { RenameRelated, TransferDetail } from './DetailSheets'
 import { RelatedCardSheet } from './RelatedCardSheet'
 import type { RelatedCardMode } from './walletRecords'
 import { DocumentList } from '../desktop/DocumentList'
@@ -19,7 +20,6 @@ import {
   FileDown,
   Layers,
   FolderOpen,
-  ScanLine,
   Pencil,
   Plus,
   Trash2,
@@ -39,10 +39,11 @@ interface Props {
   tapToEdit: boolean
   autoHide: boolean
   focusId?: string
-  onScan: () => void
   onSchedule: () => void
   wallet: Wallet
   timelineNote?: TimelineNote
+  overviewTitle?: string
+  onSaveValue: (field: WalletField) => void
   onCheckTimeline: (field: WalletField) => string | undefined
   onOverview?: () => void
   selectedFields: string[]
@@ -56,7 +57,6 @@ interface Props {
   onCopy?: () => void
   onClear: () => void
   onEditCard: () => void
-  onSaveValue: (field: WalletField) => void
   onDuplicate: () => void
   onArchive: () => void
   onEditField: (field: WalletField) => void
@@ -104,7 +104,6 @@ export function MobileWalletDetail(props: Props) {
   } = props
   const [renaming, setRenaming] = useState(false)
   const [transfer, setTransfer] = useState<WalletField>()
-  const [guide, setGuide] = useState(false)
   const visible = visibleFields(wallet.fields)
   const emptyCount = visible.filter((field) => !hasDetail(field)).length
   const fields = wallet.hideEmpty
@@ -124,7 +123,7 @@ export function MobileWalletDetail(props: Props) {
   const [filesOpen, setFilesOpen] = useState(false)
   const [fileScope, setFileScope] = useState<string | null>(null)
   const fileCount = wallet.fields.reduce((sum, field) => sum + (field.attachments?.length ?? 0), 0)
-  const [adding, setAdding] = useState<'related' | 'employer'>()
+  const [adding, setAdding] = useState(false)
   const explanation = wallet.fields.find((f) => f.label === 'Gap explanation')
   const employment = isEmployment(wallet) || wallet.id === 'work'
   const [more, setMore] = useState(false)
@@ -156,17 +155,8 @@ export function MobileWalletDetail(props: Props) {
           onClick={onAddField}
         >
           <Plus size={16} />
-          {t('Detail')}
+          {t('Add detail')}
         </button>
-        {!isSubcard && (
-          <button
-            className="soft-button add-related"
-            aria-label={t('Add related card')}
-            onClick={() => setAdding('related')}
-          >
-            <Plus size={16} /> {t('Related')}
-          </button>
-        )}
         <IconButton label={t('More actions')} onClick={() => setMore(true)}>
           <Ellipsis size={19} />
         </IconButton>
@@ -193,10 +183,8 @@ export function MobileWalletDetail(props: Props) {
         </section>
       ) : (
         <>
-          {props.onOverview && (
-            <button className="soft-button tw:w-full tw:mt-3" onClick={props.onOverview}>
-              <Layers size={17} /> {t('View card and related details')}
-            </button>
+          {!isSubcard && !subcards.length && (
+            <CardTip key={wallet.id} card={wallet} employment={employment} />
           )}
           {props.timelineNote && (
             <div className="wallet-panel tw:mt-3" role="status">
@@ -214,12 +202,7 @@ export function MobileWalletDetail(props: Props) {
             <>
               <div className="section-heading">
                 <h2 className={props.workspace ? 'tw:sr-only' : undefined}>{t('Details')}</h2>
-                {emptyCount > 0 && (
-                  <button className="text-action" onClick={() => setGuide(true)}>
-                    {visible.length === emptyCount ? t('Fill in details') : t('Continue filling')} ·{' '}
-                    {emptyCount}
-                  </button>
-                )}
+                {/* Guided filling is paused for launch. Empty rows stay directly editable. */}
               </div>
               {!props.workspace && !!filled.length && (
                 <p className="muted tw:mb-2">
@@ -261,7 +244,7 @@ export function MobileWalletDetail(props: Props) {
           {!!subcards.length && (
             <>
               <div className="section-heading">
-                <h2>{wallet.id === 'work' ? t('Employment records') : t('Related cards')}</h2>
+                <h2>{wallet.id === 'work' ? t('Employment records') : t('Linked cards')}</h2>
               </div>
               <div className="wallet-panel">
                 {subcards.map((card) => (
@@ -287,15 +270,16 @@ export function MobileWalletDetail(props: Props) {
                 <Plus size={17} />
                 {t('Add your first detail')}
               </button>
-              <button className="text-action" onClick={props.onScan}>
-                <ScanLine size={16} />
-                {t('Scan a document')}
-              </button>
             </div>
           )}
-          <DetailAction selecting={selectedCount > 0} onClick={onAllDetails}>
-            {t('View all details')}
-          </DetailAction>
+          {props.onOverview && (
+            <DetailAction selecting={selectedCount > 0} onClick={props.onOverview}>
+              {t('View all {card} details').replace(
+                '{card}',
+                () => props.overviewTitle ?? wallet.title,
+              )}
+            </DetailAction>
+          )}
         </>
       )}
       {!!selectedCount && (
@@ -321,17 +305,9 @@ export function MobileWalletDetail(props: Props) {
       {adding && (
         <RelatedCardSheet
           parent={wallet}
-          employer={adding === 'employer'}
-          onClose={() => setAdding(undefined)}
+          employer={employment}
+          onClose={() => setAdding(false)}
           onAdd={onAddSubcard}
-        />
-      )}
-      {guide && (
-        <FillGuide
-          card={wallet}
-          onSave={props.onSaveValue}
-          onCheckTimeline={props.onCheckTimeline}
-          onClose={() => setGuide(false)}
         />
       )}
       {transfer && (
@@ -382,7 +358,7 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 <Pencil size={16} />
-                {t('Rename related card')}
+                {t('Rename linked card')}
               </button>
             )}
             {!isSubcard && (
@@ -395,11 +371,11 @@ export function MobileWalletDetail(props: Props) {
               <button
                 onClick={() => {
                   setMore(false)
-                  setAdding('related')
+                  setAdding(true)
                 }}
               >
                 <Layers size={17} />
-                {t('Add related card')}
+                {t('Add linked card')}
               </button>
             )}
             <button
@@ -444,23 +420,17 @@ export function MobileWalletDetail(props: Props) {
                 </button>
               </>
             )}
-            {!isSubcard && employment && (
-              <button
-                onClick={() => {
-                  setMore(false)
-                  setAdding('employer')
-                }}
-              >
-                <BriefcaseBusiness size={17} /> {t('Add employer')}
-              </button>
-            )}
+            <button
+              onClick={() => {
+                setMore(false)
+                onAllDetails()
+              }}
+            >
+              <Layers size={17} /> {t('All profile details')}
+            </button>
             <button onClick={props.onSchedule}>
               <CalendarClock size={17} />
               {t('Schedule')}
-            </button>
-            <button onClick={props.onScan}>
-              <ScanLine size={17} />
-              {t('Scan a document')}
             </button>
             {wallet.id === 'work' && (
               <button onClick={props.onViewEmploymentHistory}>
@@ -477,7 +447,7 @@ export function MobileWalletDetail(props: Props) {
                 }}
               >
                 <Trash2 size={17} />
-                {isSubcard ? t('Delete related card') : t('Move to recycle bin')}
+                {isSubcard ? t('Delete linked card') : t('Move to recycle bin')}
               </button>
             )}
           </div>

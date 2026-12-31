@@ -20,13 +20,9 @@ export function restoreWallet(card: Wallet): Wallet {
   return { ...card, archived: false, deletedAt: undefined, updatedAt: new Date().toISOString() }
 }
 
-export type RelatedCardMode = 'blank' | 'template' | 'employer'
+export type RelatedCardMode = 'blank' | 'template'
 
-export function relatedCard(
-  parent: Wallet,
-  title: string,
-  mode: Exclude<RelatedCardMode, 'employer'>,
-): Wallet {
+export function relatedCard(parent: Wallet, title: string, mode: RelatedCardMode): Wallet {
   const copy = mode === 'template'
   return {
     id: makeId(),

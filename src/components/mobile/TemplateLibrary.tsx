@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -24,6 +25,7 @@ export function TemplateLibrary({
     <main className="mobile-content">
       <PageHeader title={t('Card templates')} onBack={onBack} />
       <input
+        maxLength={limits.search}
         type="search"
         aria-label={t('Find a template')}
         placeholder={t('Search templates or details')}

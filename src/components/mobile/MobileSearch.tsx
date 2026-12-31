@@ -1,5 +1,5 @@
+import { limits } from './fieldLimits'
 import { templateLabel } from '../i18n/templateLabel'
-import { LanguageButton } from '../i18n/LanguageButton'
 import { useLanguage } from '../i18n/language'
 import { VoiceButton } from '../search/VoiceButton'
 import type { Pocket } from '../mobile/vaultProfiles'
@@ -41,7 +41,7 @@ export function MobileSearch({
   onOpen,
   onClose,
 }: Props) {
-  const { t, hi } = useLanguage()
+  const { t, hi, preferences } = useLanguage()
   const input = useRef<HTMLInputElement>(null)
   const state = useSearchScope(query, onQuery, profiles.length > 1)
   const active = activeCards(cards)
@@ -88,9 +88,9 @@ export function MobileSearch({
                         {child ? section.title + (field ? ' · ' : '') : ''}
                         {field?.listItem && !field.sensitive && field.type !== 'password'
                           ? field.value
-                          : field && hi
-                            ? templateLabel(section, field.label)
-                            : field?.label}
+                          : field
+                            ? templateLabel(section, field.label, preferences.app)
+                            : null}
                         {field?.expiresOn && (
                           <small className="tw:block">
                             {t('Expires')} {field.expiresOn}
@@ -109,11 +109,12 @@ export function MobileSearch({
   )
   return (
     <main className="mobile-content">
-      <PageHeader title={t('Search vault')} onBack={onClose} action={<LanguageButton />} />
+      <PageHeader title={t('Search vault')} onBack={onClose} />
       <div className="tw:flex tw:items-center tw:gap-2">
         <label className="search-box-wallet tw:flex tw:items-center tw:gap-2">
           <Search size={19} />
           <input
+            maxLength={limits.search}
             type="search"
             autoComplete="off"
             spellCheck={false}

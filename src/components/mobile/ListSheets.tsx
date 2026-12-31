@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import {
@@ -78,7 +79,7 @@ export function CategorySheet({ item, categories, onClose, onMove }: CategoryPro
             {t('Category name')}{' '}
             <input
               value={name}
-              maxLength={40}
+              maxLength={limits.category}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('Bakery')}
               autoComplete="off"
@@ -163,7 +164,7 @@ export function ListEditor({ title, item, onSave, onClose }: EditorProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="off"
-            maxLength={item ? Math.max(item.value.length, 250) : 60}
+            maxLength={item ? Math.max(item.value.length, limits.listItem) : limits.card}
           />
         </label>
         {item && (
@@ -173,7 +174,7 @@ export function ListEditor({ title, item, onSave, onClose }: EditorProps) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t('Size, brand or other details')}
-              maxLength={250}
+              maxLength={limits.listNote}
             />
           </label>
         )}

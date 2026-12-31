@@ -25,6 +25,7 @@ import {
   loadRestoredData,
   notifyVaultChange,
   resetVault,
+  verifyVaultPassword,
 } from './resetVault'
 import { decryptJson, encryptJson, type EncryptedRecord } from '../../security/crypto'
 import type { VaultDescriptor, VaultSession } from '../../security/vaultLifecycle'
@@ -37,14 +38,14 @@ import {
 } from './sessionTimeout'
 import { SmartForms, ReviewAnswers } from './SmartForms'
 import { isDue, eventEnd } from './schedule'
-import { DocumentScan } from './DocumentScan'
+// DocumentScan stays out of the launch bundle until camera OCR passes device testing.
 import { readLastBackup } from './backupReminder'
 import { useAnswerCopy } from './useAnswerCopy'
 import { activeCards, changePin, documentDates, isPrivate } from './walletDisplay'
 import { Check } from 'lucide-react'
 import { usePockets } from './usePockets'
 import { TemplateLibrary } from './TemplateLibrary'
-import { createCard, employmentTemplate, upgradeTemplate } from './cardTemplates'
+import { createCard, upgradeTemplate } from './cardTemplates'
 import { timelineNote, checkTimelineChange, moveDetailRow, detailRows } from './timeline'
 import { homeSets } from './walletSets'
 import {
@@ -121,7 +122,6 @@ type Screen =
   | 'SmartForms'
   | 'Expiry'
   | 'Schedule'
-  | 'Scan'
   | 'Bin'
   | 'Forms'
   | 'AllCards'
@@ -180,6 +180,8 @@ export function MobileExperience() {
     loadProfiles,
     createProfile,
     switchProfile,
+    renameProfile,
+    deleteProfile,
     setCards,
     setSavedForms,
     setCategories,
@@ -230,7 +232,6 @@ export function MobileExperience() {
   const [noticeAction, setNoticeAction] = useState<NoticeAction>()
   const [detailOrigin, setDetailOrigin] = useState<Screen>('Home')
   const [fromProfile, setFromProfile] = useState(false)
-  const [scanOrigin, setScanOrigin] = useState<Screen>('Home')
   const [settingsOrigin, setSettingsOrigin] = useState(false)
   const [creatingSet, setCreatingSet] = useState(false)
   const noticeTimer = useRef<number>(undefined)
@@ -530,12 +531,6 @@ export function MobileExperience() {
     setProfilePage(null)
     setScreen('Expiry')
   }
-  const openScan = () => {
-    setScanOrigin(screen)
-    if (screen !== 'Expiry') setSettingsOrigin(inSettings)
-    setProfilePage(null)
-    setScreen('Scan')
-  }
   function selectSettingsPage(next: SettingsPage | null) {
     if (next === 'Document expiry') {
       if (screen !== 'Expiry') openExpiry()
@@ -571,16 +566,7 @@ export function MobileExperience() {
 
   const addSubcard = (title: string, mode: RelatedCardMode) => {
     if (!parentWallet || selectedSubcardId || !title) return
-    const child =
-      mode === 'employer'
-        ? createCard(employmentTemplate, parentWallet.owner)
-        : relatedCard(parentWallet, title, mode)
-    if (mode === 'employer') {
-      child.title = title
-      child.fields = child.fields.map((field) =>
-        field.label === 'Company' ? { ...field, value: title } : field,
-      )
-    }
+    const child = relatedCard(parentWallet, title, mode)
     setFocusId(undefined)
     setSelectedSubcardId(child.id)
     setCards((current) =>
@@ -880,7 +866,7 @@ export function MobileExperience() {
       setCards((current) => recycleRelated(current, parentWallet.id, card.id, deletedAt))
       setSelectedFields((current) => current.filter((id) => !card.fields.some((f) => f.id === id)))
       setSelectedSubcardId(null)
-      notify('Related card moved to recycle bin', {
+      notify(t('Linked card moved to recycle bin'), {
         kind: 'undo',
         cardId: card.id,
       })
@@ -1246,8 +1232,8 @@ export function MobileExperience() {
         existing={!profileName && !!(allCards.length || savedForms.length)}
         otherNames={[active, ...others].map((p) => p.profileName)}
         onCancel={profileName ? () => selectSettingsPage('Profiles') : undefined}
-        onContinue={(name, selection) => {
-          createProfile(name, selection)
+        onContinue={(name, selection, grocery) => {
+          createProfile(name, selection, grocery)
           resetProfileScreen()
         }}
       />
@@ -1289,6 +1275,13 @@ export function MobileExperience() {
             setProfilePage(null)
             setScreen('AddProfile')
           },
+          onRename: renameProfile,
+          onDelete: async (id, password, signal) => {
+            await verifyVaultPassword(vaultSession, password)
+            if (signal.aborted || lockInProgressRef.current || !vaultSession.isUnlocked) return
+            deleteProfile(id)
+            resetProfileScreen()
+          },
           onSelect: (profile) => {
             switchProfile(profile)
             resetProfileScreen()
@@ -1300,7 +1293,6 @@ export function MobileExperience() {
         preferences={preferences}
         updatePreferences={updatePreferences}
         expiryCount={expiryAlerts.length}
-        onScan={openScan}
         onBin={() => {
           setProfilePage(null)
           setScreen('Bin')
@@ -1453,9 +1445,11 @@ export function MobileExperience() {
         compact={compact}
         focusId={focusId}
         autoHide={preferences.conceal}
-        onScan={openScan}
         onSchedule={() => openSchedule(true)}
         onAllDetails={() => setProfilePage('profile')}
+        onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
+        onCheckTimeline={(field) => checkTimelineChange(selectedWallet, cards, field)}
+        overviewTitle={parentWallet?.title}
         onOverview={parentWallet?.subcards?.length ? () => setProfilePage('overview') : undefined}
         onFavourite={(field) => {
           void saveAnswer(selectedWallet, {
@@ -1466,7 +1460,6 @@ export function MobileExperience() {
         }}
         wallet={selectedWallet}
         timelineNote={timelineNote(selectedWallet, cards)}
-        onCheckTimeline={(field) => checkTimelineChange(selectedWallet, cards, field)}
         selectedFields={selectedFields}
         selectedCount={pickedFields.length}
         onToggle={toggleField}
@@ -1476,7 +1469,6 @@ export function MobileExperience() {
         onCopy={quickCopy}
         onClear={clearPickedFields}
         onEditCard={() => openCardEditor(selectedWallet)}
-        onSaveValue={(field) => void saveAnswer(selectedWallet, field)}
         onDuplicate={() => duplicateCard(selectedWallet)}
         onArchive={() => archiveCard(selectedWallet)}
         onEditField={openFieldEditor}
@@ -1604,27 +1596,6 @@ export function MobileExperience() {
             .find((card) => card.fields.some((f) => f.id === answer.id))
           if (!owner) throw Error('Missing destination')
           await saveAnswer(owner, answer, file)
-        }}
-      />
-    )
-  else if (screen === 'Scan')
-    content = (
-      <DocumentScan
-        cards={cards.filter((card) => !card.list)}
-        initial={selectedWallet}
-        onBack={() => {
-          setScreen(scanOrigin)
-          if (settingsOrigin && scanOrigin === 'Home') {
-            setProfilePage('settings', wide ? 'Data' : null)
-          }
-        }}
-        onSave={async (target, field, file) => {
-          await saveAnswer(target, field, file)
-          const parent = cards.find((card) =>
-            card.subcards?.some((child) => child.id === target.id),
-          )
-          openWallet(parent ?? target, target, field)
-          setDetailOrigin('Home')
         }}
       />
     )
@@ -1792,7 +1763,6 @@ export function MobileExperience() {
               setScreen('Templates')
             }}
             onCreate={() => openCardEditor()}
-            onScan={openScan}
             onRemove={deleteCard}
           />
         )}

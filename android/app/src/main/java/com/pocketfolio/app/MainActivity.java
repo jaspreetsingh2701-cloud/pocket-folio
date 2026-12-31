@@ -1,6 +1,7 @@
 package com.pocketfolio.app;
 
 import android.os.Bundle;
+import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
@@ -9,6 +10,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        registerPlugin(VaultPrintPlugin.class);
         registerPlugin(AppInfoPlugin.class);
         registerPlugin(VaultSpeechPlugin.class);
         registerPlugin(DeviceCalendarPlugin.class);

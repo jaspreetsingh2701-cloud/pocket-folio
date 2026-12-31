@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react'
 import { WalletLogo } from '../WalletLogo'
-import { LanguageButton } from '../i18n/LanguageButton'
 import { useLanguage } from '../i18n/language'
 import { VoiceButton } from '../search/VoiceButton'
 import type { Pocket } from '../mobile/vaultProfiles'
@@ -159,7 +158,6 @@ export function Workspace(props: Props) {
           />
         </div>
         <div className="tw:flex tw:items-center tw:gap-3">
-          <LanguageButton />
           <span className="desk-status">
             <ShieldCheck size={17} />
             {t('Encrypted on this device')}
@@ -239,9 +237,7 @@ export function Workspace(props: Props) {
           <div className="tw:mt-auto" />
           <button
             aria-current={
-              ['settings', 'AddProfile', 'Expiry', 'Bin', 'Scan'].includes(props.page)
-                ? 'page'
-                : undefined
+              ['settings', 'AddProfile', 'Expiry', 'Bin'].includes(props.page) ? 'page' : undefined
             }
             onClick={() => navigate(props.onSettings)}
           >

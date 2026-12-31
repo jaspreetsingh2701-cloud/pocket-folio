@@ -118,7 +118,7 @@ test('H03 install prompt cancellation and completed installation', async ({ wall
   await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
 })
 
-test('H04 app version, support copy and offline update checks', async ({
+test('H04 app version, simplified actions and offline update checks', async ({
   wallet: page,
   context,
 }) => {
@@ -138,31 +138,7 @@ test('H04 app version, support copy and offline update checks', async ({
     /.+/,
   ])
   await noOverflow(page)
-  const copied: string[] = []
-  await page.exposeFunction('recordCopy', (value: string) => copied.push(value))
-  await page.evaluate(() => {
-    Object.defineProperty(navigator.clipboard, 'writeText', {
-      configurable: true,
-      value: Reflect.get(window, 'recordCopy'),
-    })
-  })
-  await tap(info, 'Copy app information')
-  await expect(info.getByText('App information copied.')).toBeVisible()
-  expect(copied).toEqual([
-    [
-      'Pocket Vault',
-      'Version: ' + version,
-      'Build: ' + release.build,
-      'Platform: Web browser',
-      'Environment: Internal',
-      'Built on: ' + (await info.locator('dd').last().textContent()),
-    ].join('\n'),
-  ])
-  await page.evaluate(() => {
-    Object.defineProperty(navigator.clipboard, 'writeText', { value: () => Promise.reject() })
-  })
-  await tap(info, 'Copy app information')
-  await expect(info.getByText(/Clipboard unavailable/)).toBeVisible()
+  await expect(info.getByText('Copy app information')).toHaveCount(0)
   await expect(page.getByText(/^Ready offline\./)).toBeVisible({ timeout: 30000 })
   await context.setOffline(true)
   await tap(info, 'Check for updates')

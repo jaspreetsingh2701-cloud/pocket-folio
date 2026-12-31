@@ -11,7 +11,9 @@ function matchesDetail(card: Wallet, field: WalletField, term: string) {
     matchesTerms(
       [
         field.label,
-        templateLabel(card, field.label),
+        ...(['hi', 'fr', 'es', 'ur', 'ar'] as const).map((language) =>
+          templateLabel(card, field.label, language),
+        ),
         ...(field.attachments ?? []).map((file) => file.name),
         ...(!isPrivate(field) ? [field.value, field.listItem?.note] : []),
       ].join(' '),

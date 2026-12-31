@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { WalletPicker } from './WalletPicker'
 import { useState } from 'react'
@@ -61,13 +62,15 @@ export function MobileCardEditor({
         className="tw:grid tw:gap-4 tw:mt-6"
         onSubmit={(e) => {
           e.preventDefault()
-          if (title.trim()) onSave(title.trim(), tone, category, icon)
+          if (title.trim() && (title.trim().length <= limits.card || title === initial?.title))
+            onSave(title.trim(), tone, category, icon)
         }}
       >
         <label className="form-label">
           {t('Card name')}{' '}
           <input
             required
+            maxLength={limits.card}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('e.g. Travel')}

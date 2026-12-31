@@ -4,9 +4,10 @@ import { chooseCards, fillField, reopen, settings, enterPassword } from './flows
 test('VS01 @portable local Hindi and Hinglish search and independent preferences survive locking', async ({
   wallet: page,
 }) => {
-  await tap(page, 'Language')
+  await expect(button(page, 'Language')).toHaveCount(0)
+  await settings(page, 'Personalization')
   await tap(page.getByRole('group', { name: 'Voice search language' }), 'हिन्दी')
-  await tap(page, 'Done')
+  await reopen(page)
   await tap(page, 'Search')
   const box = page.getByRole('searchbox')
   for (const query of [
@@ -18,13 +19,13 @@ test('VS01 @portable local Hindi and Hinglish search and independent preferences
     await box.fill(query)
     await expect(button(page, 'Open ID')).toBeVisible()
   }
-  await tap(page, 'Language')
+  await back(page)
+  await settings(page, 'Personalization')
   await tap(page.getByRole('group', { name: 'App language' }), 'हिन्दी')
-  await tap(page, 'Close')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await tap(page, 'Language')
-  await tap(page.getByRole('group', { name: 'App language' }), 'हिन्दी')
-  await tap(page, 'Done')
+  await tap(page, 'वापस जाएँ')
+  await tap(page, 'वापस जाएँ')
+  await tap(page, 'खोजें')
+  await box.fill('पासपोर्ट नंबर')
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi')
   await expect(page.getByRole('heading', { name: 'वॉल्ट में खोजें' })).toBeVisible()
   await expect(box).toHaveValue('पासपोर्ट नंबर')
@@ -39,12 +40,10 @@ test('VS01 @portable local Hindi and Hinglish search and independent preferences
   await enterPassword(page)
   await tap(page, 'सेटिंग')
   await tap(page, 'पसंद के अनुसार')
-  await tap(page, 'भाषा')
   await expect(
     button(page.getByRole('group', { name: 'बोलकर खोजने की भाषा' }), 'हिन्दी'),
   ).toHaveAttribute('aria-pressed', 'true')
   await tap(page.getByRole('group', { name: 'ऐप की भाषा' }), 'English')
-  await tap(page, 'हो गया')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
@@ -96,7 +95,12 @@ test('VS03 voice preview, locale, retry, abort and desktop results', async ({ wa
   await tap(page, 'Voice search')
   const sheet = page.getByRole('dialog')
   await expect(sheet).toContainText('Find my passport')
-  await tap(sheet, 'हिन्दी')
+  await back(page)
+  await settings(page, 'Personalization')
+  await tap(page.getByRole('group', { name: 'Voice search language' }), 'हिन्दी')
+  await tap(page, 'Go back')
+  await tap(page, 'Go back')
+  await tap(page, 'Voice search')
   await expect(sheet).toContainText('मेरा पासपोर्ट दिखाओ')
   await tap(sheet, 'Try again')
   await tap(sheet, 'Search')

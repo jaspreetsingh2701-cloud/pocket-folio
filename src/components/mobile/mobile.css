@@ -658,14 +658,15 @@ body:has(.mobile-experience) {
   min-width: 0;
 }
 .mobile-shell .vault-password-control input {
-  padding-right: 52px;
+  padding-inline-end: 52px;
 }
 .vault-password-control input::-ms-reveal {
   display: none;
 }
 .mobile-shell .vault-password-toggle {
   position: absolute;
-  inset: 0 2px 0 auto;
+  inset-block: 0;
+  inset-inline-end: 2px;
   display: grid;
   place-items: center;
   color: var(--secondary);
@@ -819,4 +820,27 @@ body:has(.mobile-experience) {
   .profile-preview-field span {
     color: #333;
   }
+}
+
+.card-inline-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+  padding-inline: 12px 0;
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.card-inline-tip span {
+  flex: 1;
+  padding-block: 6px;
+}
+.card-inline-tip button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
 }

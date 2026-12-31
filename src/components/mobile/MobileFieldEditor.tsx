@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import type { DetailInput } from './quickDetails'
 import { FieldValue } from './FieldValue'
@@ -59,6 +60,7 @@ export function MobileFieldEditor({
         {t('Name')}{' '}
         <input
           autoFocus
+          maxLength={limits.label}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
           placeholder={t('e.g. Passport number')}
@@ -94,6 +96,7 @@ export function MobileFieldEditor({
         <label className="form-label">
           {t('Options (comma separated)')}{' '}
           <input
+            maxLength={limits.value.textarea}
             value={optionsText}
             onChange={(event) => setOptionsText(event.target.value)}
             placeholder={t('e.g. Tourist, Business, Transit')}

@@ -1,3 +1,5 @@
+import { createList } from './listItems'
+import { cleanName, profileNameError } from './fieldLimits'
 import { useCallback, useMemo, useState } from 'react'
 import type { MobileAppData } from './mobileDatabase'
 import type { FormTemplate, Wallet, WalletAttachment, ScheduleItem } from './mobileData'
@@ -50,12 +52,20 @@ export function usePockets() {
     [select],
   )
 
-  function createProfile(name: string, selection: CardTemplate[]) {
+  function createProfile(name: string, selection: CardTemplate[], grocery = false) {
+    if (
+      profileNameError(
+        name,
+        [active, ...others].map((p) => p.profileName),
+      )
+    )
+      return
     if (!profileName && (allCards.length || savedForms.length)) {
       setProfileName(name)
       return
     }
     const wallets = selection.map((item) => createCard(item, name))
+    if (grocery) wallets.push({ ...createList(name, wallets), title: 'Grocery list' })
     select(
       {
         id: profileName ? makeId() : id,
@@ -69,6 +79,30 @@ export function usePockets() {
   }
   function switchProfile(next: Pocket) {
     if (next.id !== id) select(next, [active, ...others.filter((item) => item.id !== next.id)])
+  }
+  function renameProfile(id: string, value: string) {
+    const profileName = cleanName(value)
+    const profiles = [active, ...others]
+    if (
+      profileNameError(
+        profileName,
+        profiles.filter((p) => p.id !== id).map((p) => p.profileName),
+      )
+    )
+      return
+    const renameOwner = (card: Wallet): Wallet => ({
+      ...card,
+      owner: profileName,
+      subcards: card.subcards?.map(renameOwner),
+    })
+    const [current, ...remaining] = profiles.map((p) =>
+      p.id === id ? { ...p, profileName, wallets: p.wallets.map(renameOwner) } : p,
+    )
+    select(current, remaining)
+  }
+  function deleteProfile(id: string) {
+    const [current, ...remaining] = [active, ...others].filter((p) => p.id !== id)
+    if (current) select(current, remaining)
   }
   function removeAttachment(target: WalletAttachment) {
     function remove(card: Wallet): Wallet {
@@ -96,6 +130,8 @@ export function usePockets() {
     loadProfiles,
     createProfile,
     switchProfile,
+    renameProfile,
+    deleteProfile,
     setCards,
     setSavedForms,
     setSchedule,

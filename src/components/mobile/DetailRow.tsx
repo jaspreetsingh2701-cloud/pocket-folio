@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Wallet, WalletField } from './mobileData'
 import { useReveal } from './useReveal'
 import { IconButton } from './WalletUI'
-import { displayValue } from './walletDisplay'
+import { displayValue, valueDirection } from './walletDisplay'
 import { FieldValue } from './FieldValue'
 import { validateValue } from './validateValue'
 import { isLocation, mapsUrl } from './schedule'
@@ -60,7 +60,7 @@ export function DetailRow({
   autoHide,
   focused,
 }: FieldProps) {
-  const { t, hi } = useLanguage()
+  const { t, hi, preferences } = useLanguage()
   const hold = useRef<number | undefined>(undefined)
   const held = useRef(false)
   const cancelHold = () => window.clearTimeout(hold.current)
@@ -75,13 +75,13 @@ export function DetailRow({
     setTools(false)
   }
   const { expiresOn } = field
-  const label = hi ? templateLabel(actions.wallet, field.label) : field.label
+  const label = templateLabel(actions.wallet, field.label, preferences.app)
   const count = field.attachments?.length ?? 0
   const dateHint =
     draft !== null && draft !== field.value && actions.onCheckTimeline({ ...field, value: draft })
   const menu = (
     <IconButton
-      label={hi ? label + ' के विकल्प' : 'Manage ' + label}
+      label={hi ? label + ' के विकल्प' : t('Manage') + ' ' + label}
       aria-haspopup="dialog"
       onClick={() => setTools(true)}
     >
@@ -122,7 +122,7 @@ export function DetailRow({
               />
             </div>
             <div className="tw:flex tw:gap-1">
-              <IconButton type="submit" label={hi ? label + ' सहेजें' : 'Save ' + label}>
+              <IconButton type="submit" label={hi ? label + ' सहेजें' : t('Save') + ' ' + label}>
                 <Check size={18} />
               </IconButton>
               <IconButton label={t('Cancel edit')} onClick={() => setDraft(null)}>
@@ -170,7 +170,7 @@ export function DetailRow({
               {field.favourite && <Star size={13} fill="currentColor" />}
               {label}
             </small>
-            <span className="field-text">
+            <span className="field-text" dir={field.value ? valueDirection(field.type) : undefined}>
               {field.value ? displayValue(field, revealed) : t('Tap to fill')}
             </span>
             {expiry && (

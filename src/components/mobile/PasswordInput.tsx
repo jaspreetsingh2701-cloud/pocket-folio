@@ -8,7 +8,7 @@ type Props = Omit<ComponentProps<'input'>, 'type'> & {
 }
 
 export function PasswordInput({ label, secretName = 'password', id, ...props }: Props) {
-  const { hi } = useLanguage()
+  const { hi, t } = useLanguage()
   const generatedId = useId()
   const inputId = id ?? generatedId
   const [visible, setVisible] = useState(false)
@@ -41,7 +41,7 @@ export function PasswordInput({ label, secretName = 'password', id, ...props }: 
             hi
               ? (secretName === 'recovery key' ? 'रिकवरी कुंजी' : 'पासवर्ड') +
                 (visible ? ' छिपाएँ' : ' दिखाएँ')
-              : (visible ? 'Hide ' : 'Show ') + secretName
+              : t((visible ? 'Hide ' : 'Show ') + secretName)
           }
           aria-pressed={visible}
           onMouseDown={(e) => e.preventDefault()}

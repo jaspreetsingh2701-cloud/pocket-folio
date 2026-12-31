@@ -1,3 +1,4 @@
+import { limits } from './fieldLimits'
 import { useLanguage } from '../i18n/language'
 import { useState } from 'react'
 import { Copy, Plus } from 'lucide-react'
@@ -17,7 +18,7 @@ export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
   const canCopy = parent.fields.length > 0
   const [mode, setMode] = useState<RelatedCardMode>(canCopy ? 'template' : 'blank')
   const [name, setName] = useState('')
-  const title = employer ? 'Add employer' : 'Add related card'
+  const title = 'Add linked card'
   return (
     <WalletSheet title={title} onClose={onClose}>
       <form
@@ -25,20 +26,20 @@ export function RelatedCardSheet({ parent, employer, onAdd, onClose }: Props) {
         onSubmit={(event) => {
           event.preventDefault()
           if (!name.trim()) return
-          onAdd(name.trim(), employer ? 'employer' : mode)
+          onAdd(name.trim(), mode)
           onClose()
         }}
       >
         <label className="form-label">
-          {employer ? t('Company name') : t('Related card name')}
+          {employer ? t('Company name') : t('Linked card name')}
           <input
             required
-            maxLength={60}
+            maxLength={limits.card}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        {!employer && canCopy && (
+        {canCopy && (
           <fieldset className="wallet-panel related-choices">
             <legend className="tw:sr-only">{t('Start with')}</legend>
             <label className="data-row">

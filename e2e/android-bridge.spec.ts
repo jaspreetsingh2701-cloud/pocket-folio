@@ -23,6 +23,7 @@ async function android(page: Page, handle: (call: Call) => Reply) {
   })
   await page.addInitScript(() => {
     const plugins = {
+      VaultPrint: ['print'],
       VaultBiometrics: ['status', 'enroll', 'unlock', 'remove'],
       SensitiveClipboard: ['write', 'clearIfOwned'],
       DeviceCalendar: ['open'],
@@ -84,7 +85,7 @@ test('N01 Android cold WebView restart ignores tab credentials and uses the bund
   await settings(page, 'App')
   const info = page.getByRole('region', { name: 'App information' })
   await expect(info.locator('dd')).toHaveText(['1.2.3', '42', 'Android', 'Debug', 'Jan 15, 2027'])
-  await expect(info.getByText(/Install over this copy/)).toBeVisible()
+  await expect(info.getByText(/Install over this copy/)).toHaveCount(0)
   await expect(button(page, 'Check for updates')).toHaveCount(0)
   await expect(page.getByText('App files are installed on this device.')).toBeVisible()
   await expect(button(page, 'Install Pocket Vault')).toHaveCount(0)
@@ -276,4 +277,32 @@ test('N07 Play installs link to the store and a missing Android bridge falls bac
   await expect(info.getByText('Unknown')).toBeVisible()
   await expect(info.getByText('Built on')).toBeVisible()
   await expect(info.getByRole('link')).toHaveCount(0)
+})
+
+test('N09 Android printing hands off only the chosen preview and supports retry', async ({
+  page,
+}) => {
+  let fail = true
+  const calls = await android(page, ({ plugin }) =>
+    plugin === 'VaultPrint' && fail ? { code: 'unavailable' } : {},
+  )
+  await tap(page, 'Open Career')
+  await fillField(page, 'Company', 'Example <Company>')
+  await fillField(page, 'Job title', 'Excluded role')
+  await fillField(page, 'Employee ID', 'Secret9876')
+  await tap(page, 'More actions')
+  await tap(page, 'Save as PDF')
+  await page.getByRole('checkbox', { name: /Company/ }).check()
+  await tap(page, 'Preview PDF (1)')
+  await tap(page, 'Save as PDF / Print')
+  await expect(page.getByText(/Printing unavailable/)).toBeVisible()
+  fail = false
+  await tap(page, 'Save as PDF / Print')
+  await expect(page.getByText(/Printing unavailable/)).toHaveCount(0)
+  const prints = calls.filter((call) => call.plugin === 'VaultPrint')
+  expect(prints).toHaveLength(2)
+  for (const call of prints) {
+    expect(call.data.html).toContain('Example &lt;Company&gt;')
+    expect(call.data.html).not.toMatch(/Secret9876|Excluded role|Employee ID|Job title|<script/i)
+  }
 })
